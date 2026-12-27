@@ -50,7 +50,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 ### From a local clone
 
 ```bash
-git clone https://github.com/<your-username>/essentials.git
+git clone https://github.com/AeonChiron/essentials.git
 cd essentials
 claude plugin validate .
 ```
@@ -75,6 +75,18 @@ Then install or point Claude Code to the plugin directory according to your Clau
 ├── LICENSE
 └── README.md
 ```
+
+---
+
+## Development and evaluation
+
+Essentials evolved from separate skills backed by plain files into a consolidated plugin. Version 1.4.0 brought architectural rework, debugging and verification work; versions 1.4.1–1.4.5 restored a single source and fixed reproduced defects.
+
+The Essentials weekly progress report for 22–27 December 2026 records 404 of 404 tests across the proof, memory, reminder and new-chat suites, and 33 of 33 offline harness tests. It also records 45 skill-ablation and 21 routing stress trials (pp. 4, 51–53).
+
+The trials used scripted replies and do not measure general live Claude performance. The live Claude pilot was prepared but not started; daily token savings and individual skills’ effects on answer quality were unmeasured, and adaptive routing remained experimental.
+
+The report proposes evaluating real-work tasks against a live baseline, comparing matched runs with and without the plugin, removing one skill at a time, and retaining changes that survive independent evaluation. These historical results do not guarantee performance in every installation.
 
 ---
 
