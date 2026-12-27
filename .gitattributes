@@ -1,0 +1,3 @@
+# Preserve pinned canonical skill bytes on Windows and Linux.
+skills/** -text
+ports/openai/** text eol=lf
