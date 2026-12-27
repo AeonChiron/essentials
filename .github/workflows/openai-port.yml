@@ -1,0 +1,37 @@
+name: OpenAI port verification
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'ports/openai/**'
+      - '.github/workflows/openai-port.yml'
+  push:
+    paths:
+      - 'skills/**'
+      - 'ports/openai/**'
+      - '.github/workflows/openai-port.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -I ports/openai/tests/test_port.py
+      - run: python -I ports/openai/port.py --target all
+      - run: python -I ports/openai/benchmarks/run_eval.py --model gpt-6.3-astra --effort high --case root-cause --case quick-question
+      - uses: actions/upload-artifact@v4
+        with:
+          name: essentials-openai-${{ matrix.os }}-py${{ matrix.python }}
+          path: dist/*.zip
