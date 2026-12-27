@@ -20,3 +20,11 @@ Desktop.ini
 # Local logs & temporary files
 *.log
 *.tmp
+
+# Generated port distributions and local workflow state
+/dist/
+/dist-hooks/
+.essentials/
+.essentials-hook-probe.json
+.essentials-probe-*
+.essentials-backup-*/
