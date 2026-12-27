@@ -40,6 +40,15 @@ codex plugin add essentials@essentials-hooks-local
 
 Inspect and trust the actual hook configuration in Codex (`/hooks`) only if desired. In the intended project directory arm a fresh probe using the distributed script: `python -I /absolute/path/to/dist-hooks/codex-hooks/hooks/probe.py arm`. Start a new trusted Codex session in that directory, send a normal prompt, and run the same script with `check` within 15 minutes. Both real hook receipts must belong to the same fresh session; a direct invocation with synthetic input does not verify installation. The hook scripts do not inspect prompts, private traces or conversation history. The `SessionStart` event injects a small routing reminder; `UserPromptSubmit` only records an event when a probe has been armed. This avoids reintroducing an always-on transcript-scanning harness. The local hooks are optional and have not yet been validated in a real authenticated session.
 
+### Ready-made packages
+
+`ports/openai/packages/` holds the built files, based on Essentials 1.4.5:
+
+- `essentials-universal-skill.zip`: one skill with everything inside, for ChatGPT or any host that takes a single skill
+- `essentials-codex.zip`: Codex plugin without hooks (recommended)
+- `essentials-codex-hooks.zip`: Codex plugin with optional local hooks
+- `essentials-openai.zip`: portable OpenAI plugin
+
 ### Manual / universal skills
 
 When a native plugin is not available, use the hook-free Codex distribution's `skills/` directory in a host that supports Agent Skills. For Codex repository skills, choose the intended `.agents/skills` destination. The optional installer is non-destructive by default:
