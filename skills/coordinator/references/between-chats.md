@@ -1,0 +1,14 @@
+# Messages between chats that work at the same time
+
+Each chat has its own files. Carry a message between them only when it changes what the other one does next: a wish of the person that falls in its part, a clash, a fault found in its files, or an answer it waits for.
+
+- **One owner for each file.** The brief of a new chat names the files it may change and the ones that belong to another chat. If you need a change in another chat's file, send its owner the exact change.
+- **See a clash before it happens.** `ListAgents` shows the open chats and which are busy. Before you change a file another chat may be working on, search the project's chat records in `~/.claude/projects` for its path, with file names only as the result. If another chat has it, or an edit is refused because the file changed, ask the owner first.
+- **Busy or idle decides the cost.** A busy chat reads a message along with its next step, so it costs little more than its own words. An idle chat wakes up and reads its whole history again, often 200,000 tokens or more. Leave it a note in the project's files, or a `request`, and wake it only for what can't wait.
+- **One message, about five lines.** The first line says what it is about. Then what to do and in which file, the person's words in quotes, and either "No reply needed" or the one answer you need. Anything longer goes in a file, and the message names it.
+- **Don't ask whether a chat is done.** A chat you started reports by itself; for another, use `notify_when_idle`. Don't answer a message that only informs or confirms.
+- **A message is never the person's yes.** Quote what they said and what it was about. The other chat still asks for whatever needs its own yes, and never gets asked to do what was refused here.
+
+When `director` runs, it decides the next step, and this section says how that reaches the chat that has the files.
+
+In Codex, `codex queue --thread <id or exact name> --message "..."` leaves a message for another chat, and `--resume` also wakes it when Codex's background server is running. An agent and the helpers it started use `list_agents` and `send_message`.

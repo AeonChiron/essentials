@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.9] - 2026-12-27
+- `proof`: prefer one sharp, cheap test over many that repeat each other.
+- Renamed `debug` to `bug-free`, so Claude Code's own `/debug` stays available.
+- `coordinator`: control room for projects with several chats, messages between chats, and a check for double work.
+- `director`: takes the recommended answer on everyday questions and works through open requests; permissions stay with the user.
+- `memory-engine`: `now.md`, a current overview written at every save.
+- New `hooks/rules.py`: checks before finishing whether the pack's rules were kept.
+
 ## [1.4.5] - 2026-12-27
 - Corrected debugger loading and breakpoint instructions after live use.
 

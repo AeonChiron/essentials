@@ -55,7 +55,7 @@ PACKAGE = re.compile(r"npmjs\.com/package/|pypi\.org/project/|/plugin (?:install
 # A paste ends at the closing tag with its own id, as in proof.py: another tag can stand inside it.
 PASTED = re.compile(r'<pasted_content id="(\w+)"[^>]*>(?:[\s\S]*?</pasted_content id="\1"[^>]*>|[\s\S]*?</pasted_content>|[\s\S]*)|<pasted_content[^>]*>[\s\S]*?(?:</pasted_content[^>]*>|\Z)')
 SENTENCE = re.compile(r"[.!?]+[\"')\]]*\s+|\n+")
-REBUILDS = ("prompt-engineer", "essentials")               # opening one of these switches rebuilding on
+REBUILDS = ("prompt-engineer", "essentials", "memory-engine")    # real work: opening one of these switches rebuilding on
 TYPED = re.compile(r"/(?:essentials:)?(?:" + "|".join(REBUILDS) + r")(?!\S)")
 STOP = re.compile(r"(?<!n't )(?<!n\u2019t )(?<!not )(?<!never )(?<![\"'\u201c\u2018])\bstop\s+rewriting\b", re.I)
 PLAIN = re.compile(r"[^\W\d_]+(?:['\u2019-][^\W\d_]+)*")  # a word of ordinary writing
@@ -63,16 +63,113 @@ WORKS_ON = re.compile(
     r"""(?:(?:memory|project)\.py["']?|\$\{?\w+\}?["']?)\s+(?:start|brief|thread|new|look|topic|requests?|settle|check|recheck)\s+"""
     r"""("[^"]*"|'[^']*'|[^\s;&|)]+)"""
 )
-MOVED = re.compile(r"\W*(?:moved\b(?!\W+0\b)|nothing to move)|\s*$", re.I)
+MOVED = re.compile(r"\W*(?:moved\b(?!\W+0\b)|nothing to move)|.*\bis nested under\b|\s*$", re.I)     # a nested chat goes where its parent is
+
+
+# What an instruction sounds like. Wide on purpose: a wrong hit costs one word to sort, a miss loses the person's wish.
+COMMAND = re.compile(r"\b(?:(?:can|could|would) (?:i|you|we|he|it)|please|always|never|every ?time|whenever|from now on|should(?:n['\u2019]?t)?|must|make sure|ensure|i(?:['\u2019]d)? (?:want|like|need)|"
+                     r"we (?:want|need|ought)|needs? to|ha(?:ve|s) to|let['\u2019]?s|don['\u2019]?t|stop|remember|include|add|change|fix|use|emphasi[sz]e?)\b", re.I)
+MADE = re.compile(r"\*\*[^*\n]+\*\*|^#{1,4} |^\|.*\|$|^\s*[-*] \*\*", re.M)
 
 
 def own_words(text):
     return PASTED.sub(" ", text).strip()
 
 
+def machine_made(own):
+    """Another model's text without paste marks around it: nobody types bold marks, headings and tables in a message."""
+    return len(own) > LONG or len(MADE.findall(own)) >= 3
+
+
+def note_file(sid, **new):
+    """What the scripts remember about this chat between two calls, in one small file."""
+    path = SEEN / f"{sid}-now.json"
+    try:
+        now = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        now = {}
+    if new:
+        now.update(new)
+        SEEN.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(now), encoding="utf-8")
+    return now
+
+
+NEWS = 4        # how many new things from other chats are named; the rest is counted
+
+LOGGED = """# Commands
+
+Every instruction from the person, saved in their words by a script the moment it came in. `[ ]` isn't sorted yet; `[x]` says which requests came out of it.
+
+"""
+
+
+def flush(sid, project):
+    """Write the instructions that wait for this chat into its project."""
+    waiting = note_file(sid).get("commands") or []
+    if waiting and (PROJECTS / project / "CONTEXT.md").is_file():
+        lock = PROJECTS / "_meta" / "saving.lock"       # memory.py's own: while another chat saves, these wait here for the next moment
+        lock.parent.mkdir(exist_ok=True)
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
+        except OSError:
+            if not lock.exists() or time.time() - lock.stat().st_mtime < 60:
+                return
+        try:
+            write_commands(sid, project, waiting)
+        finally:
+            lock.unlink(missing_ok=True)
+
+
+def write_commands(sid, project, waiting):
+    if waiting:
+        path = PROJECTS / project / "commands.md"
+        text = path.read_text(encoding="utf-8") if path.is_file() else LOGGED
+        number = max([int(n) for n in re.findall(r"^- \[.\] c(\d+) ", text, re.M)], default=0)
+        for i, (day, said) in enumerate(waiting, 1):
+            text += f'- [ ] c{number + i} {day} chat {sid[:8]}: "{said}"\n'
+        path.write_text(text, encoding="utf-8", newline="\n")
+        note_file(sid, commands=[])
+
+
+def unsorted(project, sid):
+    try:
+        text = (PROJECTS / project / "commands.md").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return re.findall(rf"^- \[ \] (c\d+) \S+ chat {sid[:8]}:", text, re.M)
+
+
+def news(sid, project, mine="", quiet=False):
+    """What the person said or decided in other chats of this project since this chat last looked. The first look only remembers.
+    mine: what this chat wrote itself, so that isn't news. quiet: only remember that part."""
+    read = lambda name: (PROJECTS / project / name).read_text(encoding="utf-8") if (PROJECTS / project / name).is_file() else ""
+    bare = lambda text: re.sub(r"\W+", " ", text)        # quotes look different inside a tool call
+    found = {number: said for number, chat, said in re.findall(r'^- \[.\] (c\d+) \S+ chat (\w+): "(.*)"', read("commands.md"), re.M) if chat != sid[:8]}
+    for ln in re.findall(r"^- \[(?:decision|preference)\] (.+)$", read("CONTEXT.md"), re.M):
+        found[bare(ln)[:40]] = re.sub(r" \((?:said|observed|assumed), as of .*$", "", ln)
+    all_seen = note_file(sid).get("news") or {}
+    seen = all_seen.get(project)
+    mine = bare(mine)
+    own = [k for k in found if len(k) > 9 and k in mine]
+    if quiet and seen is None:
+        return ""
+    new = [] if seen is None else [k for k in found if k not in seen and k not in own]
+    keep = [*(seen or []), *own] if quiet else list(found)
+    note_file(sid, news={**all_seen, project: sorted(set(keep))})
+    if quiet or not new:
+        return ""
+    more = f"\n- and {len(new) - NEWS} more" if len(new) > NEWS else ""
+    return (f"New in {project}, from the person in other chats:\n" + "\n".join("- " + cut(found[k], 200) for k in new[-NEWS:]) + more +
+            "\nHold your work against it. If it clashes with something approved here, say so before you go on; their newest word counts. "
+            "Whole: commands.md and CONTEXT.md of the project.")
+
+
 def needs_prompt(text):
     """Is it longer than a sentence, counting only what the person wrote?"""
     own = own_words(text)
+    if machine_made(own):
+        return False
     count = len(own.split())
     return count > SHORT or (count > TINY and len(SENTENCE.split(own)) > 1)
 
@@ -245,6 +342,8 @@ def check_handed_over(text, sid):
     now = datetime.now()
     path = folder / f"{now:%Y-%m-%d-%H%M%S}-{sid[:8]}-{uuid4().hex[:10]}.md"
     path.write_text(f"Source: the person's message (saved {now:%Y-%m-%d})\n\n{text}\n", encoding="utf-8")
+    if repos:
+        note_file(sid, repos=", ".join(repos)[:200], repos_asked=False)
     return (
         f"Handed over: this message holds {str(len(repos)) + ' repo(s)' if repos else 'something to take in'}, "
         f"saved whole in {path.as_posix()}. "
@@ -301,6 +400,8 @@ def switch(r, c, waiting):
                 c["filed"] = to
         elif b.get("type") == "tool_use" and isinstance(b.get("name"), str) and isinstance(b.get("input"), dict):
             name, given = b["name"], b["input"]
+            if name == "AskUserQuestion" or name.endswith("wrap_up"):     # a button's words are Claude's, also when the person clicks it
+                c.setdefault("labels", set()).update(re.findall(r'"label": "([^"]+)"', json.dumps(given, ensure_ascii=False)))
             if name == "Skill" and str(given.get("skill", "")).split(":")[-1] in REBUILDS:
                 c["rebuild"] = not c["stopped"]         # only the person switches it on again
             elif name.endswith("move_sessions") and any(i in (given.get("session_ids") or []) for i in ("self", c["me"])):
@@ -420,7 +521,8 @@ def main():
     if not prompt or not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
 
-    notes = []
+    notes, big = [], ""
+    asks = needs_prompt(prompt) and COMMAND.search(own_words(prompt))
     handed = check_handed_over(prompt, sid)
     if handed:
         notes.append(handed)
@@ -454,6 +556,7 @@ def main():
             else:
                 note, (less, enough) = None, saving(tokens)
                 if tokens >= PART_TOKENS and less:
+                    big = size
                     if first_time(f"{sid}-open-{summaries}-{tokens // 25_000}"):
                         note = (
                             f"OPEN: a new chat would cost about {less}% less for an ordinary next part. Finish and save the part you are on. "
@@ -462,6 +565,8 @@ def main():
                             + (f"New work of fewer than about {enough} messages, such as a question, stays here, where it costs less. " if enough > 1 else "") +
                             "Tell the person now, in one line, that the next part will get a new chat and why."
                         )
+                    else:       # said before, but this message may be the one that starts the new part
+                        note = f"still OPEN, about {less}% less in a new chat. Something new: open the new chat first. The same part: carry on."
                 elif tokens >= PART_TOKENS:
                     if first_time(f"{sid}-part-{summaries}"):
                         note = "STAY: a new chat would cost about the same or more. Tell the person so in one line."
@@ -474,7 +579,26 @@ def main():
                     notes.append(f"Handoff moment: this chat is at {size}. {note}")
 
         notes.extend(skipped_notes(c, prompt, sid))
-
+        before = note_file(sid)
+        note_file(sid, open=big, asked=bool(c["working"] and before.get("asked")), plan=bool(c["working"] and before.get("plan")))
+        asks = asks and prompt.split("\n", 1)[0].strip() not in c.get("labels", ())
+    else:
+        c = {"project": ""}
+        note_file(sid, open="", asked=False, plan=False)
+    if asks:
+        said = " ".join(own_words(prompt).split()).replace('"', "'")
+        note_file(sid, commands=(note_file(sid).get("commands") or []) + [[f"{datetime.now():%Y-%m-%d}", cut(said, 6000)]])
+    if c["project"]:
+        flush(sid, c["project"])
+        told = news(sid, c["project"])
+        if told:
+            notes.append(told)
+    if re.match(r"/(?:essentials:)?(?:essentials|memory-engine)(?!\S)", prompt):      # typed, so no tool call will open it
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import rules
+        rules.up.SEEN = SEEN
+        notes.append(rules.coordinator(sid))
+        notes = [n for n in notes if n]
     if notes:
         print(json.dumps({
             "hookSpecificOutput": {

@@ -27,6 +27,7 @@ The card is a library note, made with `topic`, one page at most. Its description
 - **Best at:** the one or two things it does better than the others
 - **How it works:** its main parts, what it stores, and what it takes for granted
 - **We would take:** the idea or part, with the exact files and version
+- **How big here:** the number from step 1, and what was counted
 - **Tested by others:** what someone other than the maker measured, with the link, or "none found" after one search. The maker's own numbers are a claim, also when they come with a benchmark
 - **Its price:** the licence, what installing it changes, and whether it needs a key, a payment or the internet
 - **Where it stops:** what it can't do, and what you didn't check

@@ -26,7 +26,8 @@ From here to the end of the chat, show the rebuilt prompt in its own code block 
 - **Put a number on small words.** "A little" is about a quarter, at first never more than half. Write it as now and new. If one version was too much and another too little, go between them.
 - **Quote the exact spot** they tie something to: the word, time or place. If they point to two, follow the last and name the other under the prompt.
 - **Get the facts yourself.** Check the files and earlier messages so every name and path is real. Ask only when a decision is theirs and changes the result, and give your recommended answer.
-- **Say what done looks like,** as something that can be seen or checked.
+- **Say what done looks like,** as something that can be seen or checked. When it is about faults, name what the result is free of, with its check: "bug-free: every test passes and the error can't be made to happen again".
+- **Shift left** when something is built in several parts, or a late mistake is dear: ask for the checks and the riskiest part before the rest. Leave it out of small jobs.
 - **Trust Claude with the how.** Give the goal, the reason and the limits. Leave out steps it would work out alone, shouting, expert personas and "think step by step".
 
 ## For Claude Opus 5.6, only when it applies

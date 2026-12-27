@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.4.5** — A Claude Code plugin of 14 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.5.9** — A Claude Code plugin of 14 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -28,7 +28,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 | `handoff` | Calculates whether a new chat costs less and moves work when it does | By moment |
 | `internalize` | Saves handed-over material first and organizes each part | By moment |
 | `token-optimization` | Achieves the same result in fewer steps and filters noisy output | By moment |
-| `debug` | Traces root causes before anything is edited | By moment |
+| `bug-free` | Traces root causes before anything is edited | By moment |
 | `proof` | Agrees checks upfront, runs them, and records verifiable evidence | By moment |
 | `consultant` | Identifies the primary bottleneck of a project | Offered |
 | `x1` | Finds the best current method for a task | Offered |
@@ -64,7 +64,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 ```text
 .
 ├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest (v1.4.5)
+│   └── plugin.json          # Plugin manifest (v1.5.9)
 ├── hooks/
 │   ├── hooks.json           # SessionStart and UserPromptSubmit hook definitions
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders

@@ -1,6 +1,6 @@
 ---
 name: essentials
-description: One front door to the person's core skills (prompt-engineer, memory-engine, consultant, x1, breakdown, coordinator, plus debug for finding root causes, director for non-stop runs, internalize for taking in repos and other new things, proof for showing that the work was really done, token-optimization for spending fewer tokens, and handoff for keeping chats small; brings in skill-creator to make new skills, and pairs with essentials-design for visual work), with a real folder on their PC that remembers each project between chats. Use on /essentials, at the start of real work with several parts (a project, something to make, plan or decide, a change to their skills), or when the person says "essentials" or asks for their projects. Not for a quick question or a small fix.
+description: One front door to the person's core skills (prompt-engineer, memory-engine, consultant, x1, breakdown, coordinator, plus bug-free for finding root causes, director for non-stop runs, internalize for taking in repos and other new things, proof for showing that the work was really done, token-optimization for spending fewer tokens, and handoff for keeping chats small; brings in skill-creator to make new skills, and pairs with essentials-design for visual work), with a real folder on their PC that remembers each project between chats. Use on /essentials, at the start of real work with several parts (a project, something to make, plan or decide, a change to their skills), or when the person says "essentials" or asks for their projects. Not for a quick question or a small fix.
 argument-hint: "[what you want, a project name, or nothing to see your projects]"
 ---
 
@@ -27,7 +27,7 @@ To the person this should feel like ordinary Claude, with the pack working behin
 |---|---|
 | prompt-engineer | rebuilds every message longer than a sentence into a clear prompt, and writes every rule and skill |
 | memory-engine | remembers where things stand, how they like to work, and everything they asked to have better, each with a status |
-| coordinator | notices when another skill would help, and offers it once |
+| coordinator | notices when another skill would help, and offers it once; keeps the view over several chats, and finds what is done twice |
 
 **Run by themselves.** Their moment is clear, so asking would only be a nuisance. Use them, and say so in one line.
 
@@ -36,7 +36,7 @@ To the person this should feel like ordinary Claude, with the pack working behin
 | handoff | keeps chats small: a page for each aspect of a project, and a fresh chat when that costs less than staying | a "Handoff moment" note, a second aspect, or a finished part in a big chat |
 | internalize | takes in what they hand over, and finds each part its place | they give repos, files, another model's plan or ideas to build in |
 | token-optimization | gets the same work done for fewer tokens | work with many commands, pictures, logs or big files, or they ask to work cheaply |
-| debug | finds and fixes root causes without blind guess-and-check edits | a test, build, command, or `proof` check fails, or something behaves wrongly |
+| bug-free | finds and fixes root causes without blind guess-and-check edits | a test, build, command, or `proof` check fails, or something behaves wrongly |
 | proof | shows what was really done: checks agreed first, evidence they can open after | work with several parts is about to start, or is about to be called finished |
 | skill-creator *(Anthropic's, listed as `anthropic-skills:skill-creator`)* | makes a new skill and tries it out | they want a new skill, or something turned into one |
 
@@ -105,9 +105,10 @@ Whoever made something doesn't get to approve it. `proof` runs its checks for re
 
 ## 4. Use the skills well
 
-- Load `prompt-engineer`, `memory-engine` and `coordinator` with the Skill tool as soon as essentials opens, and every other skill only at its moment. They are listed as `essentials:x1`, `essentials:coordinator` and so on. If one is missing, say so and do its job from the stage's own instructions.
+- Load `prompt-engineer` and `memory-engine` with the Skill tool as soon as essentials opens, and every other skill only at its moment. A script opens coordinator's page by itself; load it only if that page isn't here. They are listed as `essentials:x1`, `essentials:coordinator` and so on. If one is missing, say so and do its job from the stage's own instructions.
 - prompt-engineer stays on for the whole conversation. Rebuild every message of theirs that is longer than a sentence with it, the way its page describes.
 - When the work is itself a skill, rule or agent, prompt-engineer writes it by its guide (skill-creator leads when the skill is new), and coordinator2 checks it against its Opus 5.6 page before it is saved.
+- Scripts check the rules that can be checked: before a skill is changed, before new work in a big chat, and before you finish. When one stops you, do what it asks; it names the rule.
 - One skill leads at a time. If two disagree, the order is: what the person just said, then the project's own decisions, then the leading skill.
 
 ## 5. Save before you stop

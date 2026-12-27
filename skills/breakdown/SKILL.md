@@ -58,7 +58,7 @@ Walk through it as the person doing it, holding only what the earlier steps prod
 
 ## 5. Put it in order
 
-Settle the biggest doubt first. Show what each step waits for and what can run at the same time. A step starts when the ones it waits for have passed their checks, not because a date arrived.
+Shift left: settle the biggest doubt first, and put each check at the earliest step that could fail it. Show what each step waits for and what can run at the same time. A step starts when the ones it waits for have passed their checks, not because a date arrived.
 
 ## 6. What you need from them
 

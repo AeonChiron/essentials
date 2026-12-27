@@ -1,6 +1,6 @@
 ---
 name: proof
-description: Shows the person that the work was really done. Turns what they asked into observable checks before the work starts, runs each one on the finished thing, proves the checks can catch faults, records what came out, and tells them what is proved, what isn't and what needs their eye. Use on /proof, before calling any app, website, tool, skill, research, deployment, film or other result with several parts finished, or when they ask "did you really do it?", "prove it", "show me" or "is it all done?". Not for finding root causes of bugs (debug) or remembering a project (memory-engine).
+description: Shows the person that the work was really done. Turns what they asked into observable checks before the work starts, runs each one on the finished thing, proves the checks can catch faults, records what came out, and tells them what is proved, what isn't and what needs their eye. Use on /proof, before calling any app, website, tool, skill, research, deployment, film or other result with several parts finished, or when they ask "did you really do it?", "prove it", "show me" or "is it all done?". Not for finding root causes of bugs (bug-free) or remembering a project (memory-engine).
 argument-hint: "[the work to prove]"
 ---
 
@@ -11,6 +11,8 @@ The work: $ARGUMENTS
 If that is empty, use what the conversation is about.
 
 The person can't watch the work being done, and has been told "it's finished" about things that weren't. So they don't get your word. They get what a script recorded: you choose the checks and do the work, and the script runs the commands, keeps the evidence and decides what counts as proved.
+
+**Test brilliantly, for almost no tokens.** For every check, find the extremely clever one: the small test that would expose the likeliest serious fault at once. Attack the riskiest part first, let one run answer several questions, let a script judge wherever it can, and print only the verdict and the failures. The savings come from cleverness: everything that matters still gets tested.
 
 Every command is `python -I "${CLAUDE_SKILL_DIR}/scripts/proof.py"` and then the words below. Run it alone for the full list. It runs the commands you give it, so they need the same approval as if you ran them directly: nothing goes in a check that you wouldn't run openly.
 
@@ -55,7 +57,7 @@ Give `plan` the list as JSON on stdin:
 - `project` only if `memory-engine` has that project.
 - Leave `run` out if the command doesn't exist yet, and give it with the first `run`.
 
-Then run the commands once, before changing anything. What you are about to fix should fail now, and what already works should pass. A check that was never seen failing may not be able to fail: if it passes too early, run `control ID "command"` against a known-bad input or break a copy to prove the check can catch a fault.
+Shift left: run the commands once, before changing anything, and again after each part instead of only at the end. What you are about to fix should fail now, and what already works should pass. A check that was never seen failing may not be able to fail: if it passes too early, run `control ID "command"` against a known-bad input or break a copy to prove the check can catch a fault.
 
 For work that is already finished, make the plan from their request, not from what you built. The page will say those checks were never seen failing unless calibrated with `control`.
 
@@ -68,7 +70,7 @@ For work that is already finished, make the plan from their request, not from wh
 - `ask ID "what to judge" FILE`, then ask them. `said ID yes|no "their exact words"` records the answer.
 - `change` and `drop` need a reason, and the person sees both. If a check turns out too hard, that is a result to report, not a check to soften.
 
-When a check fails, first make sure the check itself is right. If the check is valid, hand off to `debug` to find and fix the root cause, then return here for a fresh run (and promote the proof to **Big** if the same check fails twice).
+When a check fails, first make sure the check itself is right. If the check is valid, hand off to `bug-free` to find and fix the root cause, then return here for a fresh run (and promote the proof to **Big** if the same check fails twice).
 
 ## 3. A second pair of eyes, when the level is big
 

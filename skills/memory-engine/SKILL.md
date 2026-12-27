@@ -31,7 +31,8 @@ Every command is `python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py"` and then:
 | a new project | `new "Name"`, never a folder made by hand |
 | to log what they asked for | `request PROJECT "part" "what they want" "their words"`; the part is a skill or a section |
 | to see what was met | `requests PROJECT [part]` |
-| to settle one | `settle PROJECT ID done FILE "words in it that show it"`, or `not-met`, `dropped` or `open` with the reason |
+| to settle one | `settle PROJECT ID done FILE "words in it that show it"`, or `not-met`, `dropped` or `open` with the reason. A rule for every time also needs what keeps it: `"script FILE"` or `"judgement: why"` |
+| to sort a command | `sort PROJECT c1 "r5 r6"`, or `sort PROJECT c1 none "why"` |
 | to do a step | `brief PROJECT STEP`; [do-a-step.md](references/do-a-step.md) |
 | to show that a step is really done | the `proof` skill; its `proof.md` is the step's `evidence` |
 | to test a finished step again | `recheck PROJECT STEP pass\|fail "what you saw"` |
@@ -57,6 +58,10 @@ When `/essentials` is running, use its `project.py`; it takes the same commands.
 ## Save
 
 When the person decides something, write it down in the same turn: the fact in `CONTEXT.md`, the finished step with its proof, one entry in `log.md`. A preference about how they like to work is a `[preference]` fact.
+
+A script saves every instruction of theirs in the project's `commands.md`, in their words, the moment it comes in, and a check sends Claude back, twice at most, while one isn't sorted. Sort it into requests straight away, so nothing they said waits on your memory. Building it can come later.
+
+**The whole picture is in the project's `now.md`:** what waits for them, what was decided, said and finished last. A script writes it at every save, so it costs nothing to keep. When they ask where things stand, read that page and link it; don't put it together again from the other files, and don't edit it. When they decide something in one chat, a script tells the project's other chats at their next message and before they finish.
 
 Everything they want better, changed, redone or fixed, and every problem they mention, also in passing, gets its own `request` in that turn. A comment about a skill goes to the project for their skills. It is `done` only when a file shows it, and `check` looks again at every save. If they ask for the same thing again, log it again: it then counts as not met.
 

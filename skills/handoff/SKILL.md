@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Keeps chats small so they cost fewer tokens - a page for each aspect of a project, and a fresh chat at the moment when that costs less than staying. Use on /handoff, when a project has more than one aspect, when the person says "threads", "new tab", "hand this off" or "pick up", when a finished part leaves a big chat behind, or when a note says "Handoff moment". Not for only saving a project (memory-engine) or finding what burns the limit (usagelimit).
+description: Keeps chats small so they cost fewer tokens - a page for each aspect of a project, and a fresh chat at the moment when that costs less than staying. Use on /handoff, when a project has more than one aspect, when the person says "threads", "new tab", "hand this off" or "pick up", when a finished part leaves a big chat behind, when a message belongs in another chat, or when a note says "Handoff moment". Not for only saving a project (memory-engine) or finding what burns the limit (usagelimit).
 argument-hint: "[what the new tab is for, or: pick up <file>]"
 ---
 
@@ -10,9 +10,22 @@ The request: $ARGUMENTS
 
 For the next part of a project, follow [references/threads.md](references/threads.md) instead of the rest of this page. If it starts with "pick up", go to [Pick up](#pick-up). If the person asked for a handoff, go to [Hand off](#hand-off). Otherwise, [Open it](#open-it) says when.
 
+## Where a message belongs
+
+The person shouldn't have to pick the right chat. Before you start on something they ask for, see whose part it is:
+
+| It is about | Do this |
+|---|---|
+| this chat's part, or it is a question or a small fix | do it here |
+| a part whose files another open chat has, and that chat is busy | send it there with their words whole, the way `coordinator`'s [between-chats.md](../coordinator/references/between-chats.md) says |
+| the same, but that chat is idle | log it as a `request`, then start a fresh chat for it by the cost check below. Wake the old one only when it is small, rested less than an hour, or holds something no file has: it rereads its whole history at each step, and after an hour the first reading costs about 40 times as much |
+| something new | the cost check below |
+
+Tokens decide first. When they come out about equal, order decides: one part in one chat, so that whoever opens it finds only what that part needs. Say in one line where it went, with the link, so they never have to repeat it.
+
 ## Open it
 
-Cost decides whether a new chat opens, not a guess. A "Handoff moment" note already holds the answer: act on it, and say it in one line, so the person always knows whether the chat moves or stays. At other moments, run the check yourself before a task list or any reading:
+Cost decides whether a new chat opens, not a guess. In a big chat a script stops the first edit, helper or skill after a message of theirs, once, so that you decide; work that starts with commands or reading isn't stopped, so decide it yourself there: something new opens the new chat, and the same part goes on. A "Handoff moment" note already holds the answer: act on it, and say it in one line, so the person always knows whether the chat moves or stays. At other moments, run the check yourself before a task list or any reading:
 
 - the person asks for a thread, or for several things side by side
 - they start a different subject, project or skill, and the chat is over 150k tokens
@@ -30,7 +43,7 @@ python -I "${CLAUDE_SKILL_DIR}/scripts/cost.py" --work <messages of work left> -
 | It prints | Do this |
 |---|---|
 | OPEN | open it, without asking |
-| SAME COST | open it if they asked for one or it's a different project, otherwise stay |
+| SAME COST | open it if they asked for one, or it is another part, subject or project; stay when it continues this part |
 | STAY | stay, even when they asked for a thread, and give the reason in one line |
 
 Without a note, stay and say nothing in the middle of a step, for a small follow-up, or when the next part needs the exact words of this chat.

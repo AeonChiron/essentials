@@ -30,6 +30,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import unicodedata
 from pathlib import Path
 
@@ -425,6 +426,35 @@ def request(arg, part, want, words=""):
     print(f"{old['id']} [{old['state']}] {old['part']}: {old['want']}")
 
 
+A_RULE = re.compile(r"\b(?:always|never|every ?time|each time|whenever|from now on|automatic(?:ally)?|by itself)\b", re.I)
+
+
+def sort_command(arg, cid, what, why=""):
+    """Say what came out of one instruction in commands.md: the requests it became, or none and the reason."""
+    folder = find(arg)
+    path, known = folder / "commands.md", {r["id"] for r in requests(folder)[0]}
+    line = re.search(rf"^- \[.\] {re.escape(cid)} .*$", read(path), re.M)
+    if not line:
+        sys.exit(f"fail: there is no command {cid} in {folder.name}/commands.md")
+    ids = re.findall(r"r\d+", what)
+    if what.strip().lower() == "none":
+        if len(why.split()) < 2:
+            sys.exit("fail: none needs the reason, in a few words")
+        result = f"nothing to log: {' '.join(why.split())}"
+    elif not ids or set(ids) - known:
+        sys.exit(f"fail: name requests that exist, such as r1; log a new one with request first. Unknown: {', '.join(sorted(set(ids) - known)) or what}")
+    else:
+        result = ", ".join(ids)
+    said = re.sub(r" -> (?:r\d+(?:, r\d+)*|nothing to log: .*)$", "", line[0])
+    write(path, read(path).replace(line[0], said.replace("- [ ]", "- [x]", 1) + f" -> {result}"))
+    print(f"{cid} -> {result}")
+
+
+def check_commands(folder):
+    return [f"{cid} in commands.md, from {day}, was never sorted; use sort" for cid, day in
+            re.findall(rf"^- \[ \] (c\d+) ({DATE}) ", read(folder / "commands.md"), re.M) if day < TODAY]
+
+
 def show_requests(arg, part=""):
     items = [r for r in requests(find(arg))[0] if part.casefold() in r["part"].casefold()]
     count = {s: sum(r["state"] == s for r in items) for s in ("open", "not met", "done", "dropped")}
@@ -433,7 +463,7 @@ def show_requests(arg, part=""):
         print(f"- {r['id']} [{r['state']}] {r['part']}: {r['want']}")
 
 
-def settle(arg, rid, state, what, words=""):
+def settle(arg, rid, state, what, words="", held=""):
     folder = find(arg)
     items = requests_to_change(folder)
     r = next((r for r in items if r["id"] == rid), None)
@@ -446,12 +476,26 @@ def settle(arg, rid, state, what, words=""):
         problem = not_shown(what, words)
         if problem:
             sys.exit(f"fail: {rid} can't be called done: {problem}")
+        if A_RULE.search(" ".join([r["want"], *r["more"][:1]])):       # a rule is only met when something keeps it
+            problem = not_held(held) if held else "it is a rule for every time, so say what keeps it"
+            if problem:
+                sys.exit(f"fail: {rid} can't be called done: {problem}. Add \"script FILE\" or \"judgement: why no script can check it\" as the last word")
+            r["more"] = [m for m in r["more"] if not m.startswith("Held by: ")] + [f"Held by: {' '.join(held.split())}"]
         r["more"] = [m for m in r["more"] if not m.startswith("Met by: ")] + [f"Met by: {what}" + (f" | {words}" if words else "") + f" ({TODAY})"]
     else:
         r["more"].append(f"{state.capitalize()}: {what} ({TODAY})")
     r["state"] = state
     save_requests(folder, items)
     print(f"{rid} [{state}] {r['want']}")
+
+
+def not_held(held):
+    kind, _, rest = held.strip().partition(" ")
+    if kind == "script":
+        path = Path(rest.strip()).expanduser()
+        path = path if path.is_absolute() else HOME / path
+        return "" if path.is_file() and path.suffix.lower() in CODE else f"{rest.strip()} is not a script that exists"
+    return "" if kind == "judgement:" and len(rest.split()) >= 4 else "what keeps it is neither a script nor judgement with a reason"
 
 
 def check_requests(folder, status):
@@ -464,6 +508,8 @@ def check_requests(folder, status):
         if r["state"] == "done":
             met = next((re.fullmatch(rf"Met by: (.+?)(?: \| (.+))? \({DATE}\)", m) for m in r["more"] if m.startswith("Met by: ")), None)
             problem = not_shown(met[1], met[2] or "") if met else "nothing shows it"
+            held = next((m.removeprefix("Held by: ") for m in r["more"] if m.startswith("Held by: ")), "")
+            problem = problem or (not_held(held) if held else "")
             if problem:
                 errors.append(f"{r['id']} was called done, but {problem}; fix it or settle it as not-met")
         elif status == "finished" and r["state"] != "dropped":
@@ -565,7 +611,7 @@ def newest(folder, runs=None, notes_only=False):
         dirs[:] = [d for d in dirs if d not in ("_meta", "briefs", "__pycache__") and not linked(os.path.join(root, d))]
         here = os.path.relpath(root, folder)
         keep = lambda f: here == "threads" or here == "." and f in ("CONTEXT.md", "steps.json", "log.md", "lessons.md", "requests.md")
-        times += [os.path.getmtime(os.path.join(root, f)) for f in files if f != "_index.md" and (keep(f) or not notes_only)]
+        times += [os.path.getmtime(os.path.join(root, f)) for f in files if f not in ("_index.md", "commands.md", "now.md") and (keep(f) or not notes_only)]
     if runs is not None:
         mine = [(a - 1, b + 1) for a, b, call in runs if folder.name in call]
         times = [0.0, *[t for t in times if any(a <= t <= b for a, b in mine)]]
@@ -825,6 +871,10 @@ def check_library(folder):
             errors.append(f"{rel} is loose; put it in a topic")
         if not field(text, "description") or not re.fullmatch(DATE, field(text, "as_of")):
             errors.append(f"{rel} needs a description and an as_of date")
+        if field(text, "as_of") >= "2026-12-28" and re.match(r"What is .+ good for, and what would we take", field(text, "description")):
+            for part, ask in (("How big here", "count the problem in the person's own work"), ("Tested by others", "look once for a test by someone other than the maker")):
+                if not re.search(rf"\*\*{part}:\*\*\s*\S+\s+\S+", text) or part == "How big here" and not re.search(rf"\*\*{part}:\*\*[^\n]*\d", text):
+                    errors.append(f"{rel} has no '{part}' line; {ask} and write down what came out")
         if len(text) > LONG_NOTE:
             errors.append(f"{rel} is too long for one answer; split it by question")
         if field(text, "status") not in ("settled", "open"):
@@ -936,7 +986,7 @@ def check(arg, extra=None):
     if any(s.get("done") for s in steps) and not any(ln.startswith("- [goal]") for ln in facts(folder)):
         errors.append("work is done but the profile has no [goal] line")
     errors += check_lessons(folder, "lessons.md") + check_lessons(HOME, "shared lessons.md")
-    errors += check_threads(folder, steps) + check_requests(folder, status)
+    errors += check_threads(folder, steps) + check_requests(folder, status) + check_commands(folder)
     errors += check_library(folder) + check_sources(folder) + check_private(folder) + check_glossary(folder)
     for script, word, *skip in (("icm/links.py", "dead link", "--skip", "briefs"), ("icm/quotes.py", "quote")):
         out = tool(script, folder, *skip)
@@ -956,7 +1006,73 @@ def check(arg, extra=None):
     return 1 if errors else 0
 
 
+def one_at_a_time(run):
+    """Several chats save to the same project. Each command waits for the one before it, so no line is lost."""
+    lock = HOME / "_meta" / "saving.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(300):
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
+            break
+        except OSError:      # taken; a lock older than a minute was left by a command that was cut off
+            try:
+                if time.time() - lock.stat().st_mtime > 60:
+                    lock.unlink()
+            except OSError:
+                pass
+            time.sleep(0.1)
+    else:
+        print("fail: another chat has been saving for 30 seconds; run this again")
+        return 1
+    try:
+        return run()
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def now_page(folder):
+    """The whole picture on one short page for the person. A script writes it at every save, so keeping it current costs no tokens."""
+    steps, ctx = load_steps(folder), read(folder / "CONTEXT.md")
+    ready = [s for s in steps if is_ready(steps, s)]
+    bare = lambda ln: re.sub(r" \((?:said|observed|assumed), as of .*$", "", ln)
+    decided = re.findall(r"^- \[(?:decision|preference)\] (.+)$", ctx, re.M)
+    decided.sort(key=lambda ln: (re.findall(DATE, ln) or [""])[-1])
+    said = re.findall(rf'^- \[.\] c\d+ ({DATE}) chat \w+: "(.*)"(.*)$', read(folder / "commands.md"), re.M)
+    wishes = [r for r in requests(folder)[0] if r["state"] in ("open", "not met")]
+    count = {}
+    for r in wishes:
+        count[r["part"]] = count.get(r["part"], 0) + 1
+    title = re.search(r"^# (.+)$", ctx, re.M)
+    parts = [
+        ("Waits for you", [f"- {s['title']} ({s['id']})" for s in ready if s.get("owner", "Claude") != "Claude"] or ["- nothing"]),
+        ("Next for Claude", [f"- {clip(s['title'], 160)} ({s['id']})" for s in ready if s.get("owner", "Claude") == "Claude"][:4] or ["- nothing"]),
+        ("Decided last", [f"- {clip(bare(ln), 200)}" for ln in decided[::-1][:6]]),
+        ("You said last", [f"- {day}: {clip(words, 200)}{' (' + after.removeprefix(' -> ') + ')' if after else ' (not sorted yet)'}" for day, words, after in said[::-1][:4]]),
+        ("Finished last", [f"- {day}: {what}" for day, what in re.findall(rf"^## \[({DATE})\] \w+ \| (.+)$", read(folder / "log.md"), re.M)[::-1][:6]]),
+        ("Wishes not met yet", [", ".join(f"{part} {n}" for part, n in sorted(count.items(), key=lambda x: -x[1]))] if count else []),
+    ]
+    head = (f"# Now: {title[1] if title else folder.name}\n\n{sum(bool(s.get('done')) for s in steps)} of {len(steps)} steps done, {len(wishes)} wishes not met yet. "
+            f"Written by a script at every save, last on {datetime.datetime.now():%Y-%m-%d at %H:%M}.\n")
+    write(folder / "now.md", head + "".join(f"\n## {name}\n\n" + "\n".join(lines) + "\n" for name, lines in parts if lines))
+
+
+def save_with_page(argv, template, extra):
+    code = run_command(argv, template, extra)
+    if len(argv) > 1 and argv[0] != "new":
+        try:
+            now_page(find(argv[1]))
+        except (Exception, SystemExit):
+            pass                    # the page is a view; a save never fails because of it
+    return code
+
+
 def main(argv, template=None, extra=None):
+    if argv and argv[0] in ("new", "thread", "topic", "request", "settle", "recheck", "sort", "check"):
+        return one_at_a_time(lambda: save_with_page(argv, template, extra))
+    return run_command(argv, template, extra)
+
+
+def run_command(argv, template=None, extra=None):
     cmd, args = (argv[0] if argv else ""), argv[1:]
     if cmd == "list" and not args:
         return list_projects()
@@ -984,7 +1100,9 @@ def main(argv, template=None, extra=None):
         return request(*args)
     if cmd == "requests" and len(args) in (1, 2):
         return show_requests(*args)
-    if cmd == "settle" and len(args) in (4, 5):
+    if cmd == "sort" and len(args) in (3, 4):
+        return sort_command(*args)
+    if cmd == "settle" and len(args) in (4, 5, 6):
         return settle(*args)
     if cmd == "check" and len(args) == 1:
         return check(args[0], extra)

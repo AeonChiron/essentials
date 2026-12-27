@@ -1,6 +1,6 @@
 ---
 name: "coordinator"
-description: "Keeps the right skill within reach. Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), and lines up who does what when a job needs several. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", or when skills conflict. Not for improving skills (coordinator2)."
+description: "Keeps the right skill within reach. Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2)."
 ---
 
 # Coordinator
@@ -45,6 +45,14 @@ Give three choices, as buttons when the app has them, otherwise in the same line
 
 When skills disagree, the order is: what the person just said, the project's decisions, the more specific skill, the general one.
 
-## 4. When the casting was wrong
+## 4. Keep the whole in view
+
+You know who does what, `director` picks the next step from it when it runs, and both work from the same list: the project's wishes and steps. When several chats or parts have finished something, before a big new part, or when the person asks what is done double, follow [whole-picture.md](references/whole-picture.md).
+
+When a project has several open chats, one of them is its control room, where the person hears the whole picture and decides. If there is none, open it. Its section on the same page says how it works.
+
+Each chat has its own files. Before you change a file another chat may be working on, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
+
+## 5. When the casting was wrong
 
 A skill that came in wrongly, was missing, was never used or got in another's way: log it with memory-engine's `request`, with that skill as the part. `coordinator2` fixes the cause when the project is finished.

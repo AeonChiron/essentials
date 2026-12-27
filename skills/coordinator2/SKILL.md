@@ -26,6 +26,8 @@ The order is always the same: find what should change, write it by the guide bel
 
 A brand-new skill is `skill-creator`'s job. This skill comes in only to hold the text against the page before it is saved.
 
+A script refuses a change to a skill page until both pages are open in this chat; `guide.py both` prints them together.
+
 prompt-engineer's guide opened by itself. If it isn't here, stop and say so:
 
 !`python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py"`
