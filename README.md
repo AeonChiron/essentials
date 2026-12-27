@@ -1,8 +1,20 @@
 # Essentials
 
-**Version 1.4.5** — A Claude Code plugin of 14 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.4.5** - Fourteen cooperating skills that turn rough messages into clear prompts, keep durable project state, verify finished work with recorded evidence, debug root causes, and control context cost. The original Claude Code edition remains intact; the OpenAI adapter is a separate release candidate optimized for GPT-6.3 Astra, ChatGPT and Codex.
 
 Pairs with **Essentials Design** (companion visual design plugin).
+
+## Choose your edition
+
+| Edition | Use |
+| --- | --- |
+| Claude Code | Original root plugin, unchanged |
+| OpenAI | Portable hook-free native Agent Plugin package for eligible ChatGPT/OpenAI installs |
+| Codex | Native local plugin with compatible manifest and marketplace |
+| Codex + hooks | Optional local-only hook edition; trust and test separately |
+| Manual / universal | Install compatible skill folders, or supply selected skills as project instructions where supported |
+
+The OpenAI editions retain all fourteen responsibilities while using the host's native capabilities rather than emulating Claude-specific transcript hooks or cost assumptions. See [OpenAI installation, behavior and validation](docs/OPENAI.md) for the build, installation, capability matrix, and evaluation status. The remaining architecture and activation table describe the original Claude edition.
 
 ---
 

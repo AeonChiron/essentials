@@ -1,0 +1,364 @@
+{
+  "base_commit": "c6bfd10b752f2aaa934ea37158bcd2a2e628518d",
+  "files": {
+    "breakdown/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Goal decomposition, dependency order and observable outcomes.",
+      "sha256": "904f9a5a13e95264bb2f932d90048ff74d992fdf835549a4141e6a00c9098ae2"
+    },
+    "consultant/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Primary bottleneck and ordered evidence-grounded strategy.",
+      "sha256": "432a22bf761ae06789c4763243af80f0826e05fdad03ef1e7539adc1b1041292"
+    },
+    "consultant/references/business.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "d585273b1b8489d13dced56f79211887a06a9c2f5a4e8c23103c0cca7b500fbb"
+    },
+    "consultant/references/delegation.md": {
+      "mode": "adapt",
+      "reason": "Map delegation to supported native capabilities.",
+      "sha256": "3cf1b9c9d0b39c5e37872a40ce614c9c5b36cab20380c6ff805d4752e5ab1253"
+    },
+    "coordinator/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Selective workflow routing, conflict resolution and handoff of artifacts.",
+      "sha256": "c3dde02242df8fed1b8fc02831c3858628ffeec7c5a9962559df775ce768ce8b"
+    },
+    "coordinator2/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Evidence-driven skill revision, holdouts and rollback.",
+      "sha256": "7ab64028c2aef6259b4102226abf702af801df28b3203a2c877a031a58ab0c82"
+    },
+    "coordinator2/references/fit-for-opus-5.6.md": {
+      "mode": "exclude",
+      "reason": "Model-specific tuning; replaced by GPT-6 family guidance.",
+      "sha256": "db9effc1ab34377ccf242c7b9f417e9f62d1037bb7ed067163bdb0f0cc4ad2d9"
+    },
+    "coordinator2/references/three-layers.md": {
+      "mode": "adapt",
+      "reason": "Preserve evidence-based lesson classification.",
+      "sha256": "db61b56322eb8e7cd6d66dfd08fbf0e410b652ab55a97f2d1c4cfb521b044220"
+    },
+    "coordinator2/references/where-it-comes-from.md": {
+      "mode": "exclude",
+      "reason": "Historical source rationale retained in canonical Claude source, not actionable OpenAI guidance.",
+      "sha256": "4f7ebf6bc74c3ee038c1dfcf2af40be9e10cb889026b5c813005170392fe7353"
+    },
+    "coordinator2/scripts/finished.py": {
+      "mode": "exclude",
+      "reason": "Claude-local history workflow; retrospective uses authorized evidence.",
+      "sha256": "44af17b920c62eeeef01d1722a34ef7ac061abeb43aea18893139c2af3e298b3"
+    },
+    "coordinator2/scripts/guide.py": {
+      "mode": "exclude",
+      "reason": "Printed Claude-only skill guide; replaced by native references.",
+      "sha256": "d58f2c72dd793d02dd30b4def1a37540f46c2ca1412dc0cb525d4bd54bec3209"
+    },
+    "coordinator2/scripts/history.py": {
+      "mode": "exclude",
+      "reason": "Claude transcript parser; no stable hosted transcript contract assumed.",
+      "sha256": "72692234d006de07ca58a1df5904a294cace8ef126e8e7d76bdffe884a5d1629"
+    },
+    "debug/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Reproduction, one hypothesis, two-strike premise check and red/green.",
+      "sha256": "28424bb545d00ae9b8be2f137164c71857e3fdfa6c22fc8820c4d3b3630fc4a8"
+    },
+    "debug/references/techniques.md": {
+      "mode": "adapt",
+      "reason": "Align supporting resource with GPT workflow, capability and evidence boundaries.",
+      "sha256": "e51c50e04f1af7eefa9c8ec4c06cda12e51f76247dc4027bb3f0bc65eb53c9af"
+    },
+    "director/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Bounded sustained completion and real stopping conditions.",
+      "sha256": "25f474ab971f202410906009286e096c49fbdac36baff87dfc69e789bca4e184"
+    },
+    "director/limit.py": {
+      "mode": "exclude",
+      "reason": "Claude Stop-hook loop; replaced by explicit bounded completion workflow.",
+      "sha256": "4692c25586fc2ac9dd61df3878819d5db7308919d2f77b0f4cf3d190a46ab71a"
+    },
+    "essentials/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Adaptive entry and task completion with one leading skill, project continuity, checks.",
+      "sha256": "6ee157af0200773908020b037a01fa9de04c4b30650dea4eb86c849f1aeca09c"
+    },
+    "essentials/references/add-a-skill.md": {
+      "mode": "exclude",
+      "reason": "Claude-specific installation, settings, ledger and hook wiring; replaced by prompt-engineer/coordinator2 and build documentation.",
+      "sha256": "8bdf6b06f1253c92e2f0227a63c2a4986f0343087175dd939a1f76e43e2df849"
+    },
+    "essentials/scripts/project.py": {
+      "mode": "adapt",
+      "reason": "Resolve original memory engine from sibling skill, not a global host directory.",
+      "sha256": "9d1bb9da6ff7747d67eaa78966387f573380e8d3aeea700430a8c3192f3af057"
+    },
+    "essentials/templates/project/01_brief/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "3e6be6beb5735cffade4610508d957e2bda619d4fd80e96e749d2e5192b458cd"
+    },
+    "essentials/templates/project/02_diagnosis/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "dd233553bce401e1dc7e761e8a157841e5f53ee533f3190ab734bf7fa0acd226"
+    },
+    "essentials/templates/project/03_research/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "b4ad3ff5ecb11bc0f9948f072641a34ea5cacbe97d7ceac9ba5d68458d45095b"
+    },
+    "essentials/templates/project/04_plan/CONTEXT.md": {
+      "mode": "adapt",
+      "reason": "Align supporting resource with GPT workflow, capability and evidence boundaries.",
+      "sha256": "e056c9fbe5278014314e2720d25dcd257ebecef62ba085a85e7f3d5a24d03b63"
+    },
+    "essentials/templates/project/05_work/CONTEXT.md": {
+      "mode": "adapt",
+      "reason": "Align supporting resource with GPT workflow, capability and evidence boundaries.",
+      "sha256": "37252c69888240e960c62922db4dc12babbd24a76aa176493d5a21f040cfe21d"
+    },
+    "essentials/templates/project/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "0d7b05dc885fb96c4c3b2dc2b3bbd6ad2ea3be0864392dda0c421ac7968e5871"
+    },
+    "essentials/templates/project/steps.json": {
+      "mode": "adapt",
+      "reason": "Align supporting resource with GPT workflow, capability and evidence boundaries.",
+      "sha256": "8e1c756c7acb238a83c54fce5e6dd2abb1a6d1ed1811cc63124957372469260d"
+    },
+    "handoff/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Compact provenance-safe transfer across sessions and models.",
+      "sha256": "ce171a8aa2f725212c8710180aa7c2b998f4fcc3bf3be7a3b1a1b075ca7d665c"
+    },
+    "handoff/references/numbers-and-sources.md": {
+      "mode": "exclude",
+      "reason": "Uncalibrated model economics; evidence-based handoff instead.",
+      "sha256": "e986673c465ff54861987ea9ff584ea31c48c41d075986228f9f9f71d7363526"
+    },
+    "handoff/references/threads.md": {
+      "mode": "exclude",
+      "reason": "Claude conversation-specific handoff instructions; semantic workflow integrated in adapter.",
+      "sha256": "3078ee01aea14cfca5cf366a4febf32233a0933e71c6df03c629db7c72e4dcaa"
+    },
+    "handoff/scripts/cost.py": {
+      "mode": "exclude",
+      "reason": "Claude cache economics and session telemetry; excluded rather than faked.",
+      "sha256": "e50991b0e915ea364725e647cecdb6a76f727da065d2f762122f57ecab44b235"
+    },
+    "internalize/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Source comparison, integration and license/provenance.",
+      "sha256": "80e3e6a58d3503ac5dc1d03a94146d395c362c141ded92b371624918c4c325bd"
+    },
+    "internalize/references/repos.md": {
+      "mode": "adapt",
+      "reason": "Replace host cost and permission assumptions with observed capabilities.",
+      "sha256": "3f4061257765779c44654b1ad71b041f88b21ad3b5c9379df723df22c59c1033"
+    },
+    "internalize/scripts/repos.py": {
+      "mode": "adapt",
+      "reason": "Describe agent-specific setup without assuming one host.",
+      "sha256": "8d0d353f49df4f5defd55ad19b077ef7c7f40460ed59887de3eceb7855e07a5e"
+    },
+    "memory-engine/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Durable state, source provenance, request ledger and checked dependencies.",
+      "sha256": "289414528d44fc6364e919b7542e977ec40827ee52836400373d3c80d10738af"
+    },
+    "memory-engine/references/after-a-mistake.md": {
+      "mode": "adapt",
+      "reason": "Use authorized cross-project ledger rather than a host-specific home path.",
+      "sha256": "ebfbd62547b3e2dcbf8566c636b52d7d4b0e86052b16a2e6616d5a1654ae1b47"
+    },
+    "memory-engine/references/change-a-fact.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "24b7961b61246f2f33d5d7c22216a9e1337e2d2b1b6b30dce1241f5e90624f5c"
+    },
+    "memory-engine/references/do-a-step.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "b6eff9e4da1d638102ea52fee1f108eb7734988a07598a1bc6ac95231f567a75"
+    },
+    "memory-engine/references/formats.md": {
+      "mode": "adapt",
+      "reason": "Generalize assistant provenance rather than assuming one host.",
+      "sha256": "17286951f34643071bef9a489567294f4a5c06d10f31808aa9919e7cce571223"
+    },
+    "memory-engine/references/keep-an-answer.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "c8e4725ef6ef651f2fc1879a8b752595583dece63d47f141eb991bd59fb2a57f"
+    },
+    "memory-engine/scripts/check_steps.py": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "313ea8b420e58a2b68742fc63212ab3484e404248932430551cb148a65e2a1e9"
+    },
+    "memory-engine/scripts/icm/LICENSE": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "05fbdc4c9179fad8afb1e2c8d839bb55176ed153ff00d72488d23bdbbb32a789"
+    },
+    "memory-engine/scripts/icm/index.py": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "67e0dd917582d09a1d4ea520ec4804d5bcb0910f2c8b50d12e3fd0b8e1906ddb"
+    },
+    "memory-engine/scripts/icm/links.py": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "ef93997cf939c534309f3ef75d1802ec463933f5107a9137ae8cc513b2d1c8f6"
+    },
+    "memory-engine/scripts/icm/quotes.py": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "7dc7101268a73cd28a157c120cc686ad180d8ae845ff8cbdf838536b51b068fd"
+    },
+    "memory-engine/scripts/memory.py": {
+      "mode": "adapt",
+      "reason": "Retain project and request schema, with workspace-scoped storage and explicit save; no transcript-based Stop behavior.",
+      "sha256": "2c9a41f42e6fb89b004252d9a581e2429d0f5b6d03b4126e88b32485dbea9d51"
+    },
+    "memory-engine/scripts/next.py": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "4645f6d2bf7ac4340508099620884d43a7e115dd7181f7b287a8fbba1bf905cf"
+    },
+    "memory-engine/scripts/steps_lib.py": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "e2f3067a1dc2084fac593c22875b8a58c0d0545b753fe44b4a679147bac6f6eb"
+    },
+    "memory-engine/templates/AGENTS.md": {
+      "mode": "adapt",
+      "reason": "Preserve the project format with user/host precedence.",
+      "sha256": "ead9ee2373ad4df4ed6cc4cb240c30c53f0a7131dacc12d9da755818cdfa63be"
+    },
+    "memory-engine/templates/lessons.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "a4596521e22aaaaf96594b9c6a87b47aa0456fd872a6c570f596406a597fd5b5"
+    },
+    "memory-engine/templates/note.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "e09e0d6cee751dab2cbfa92b97273c97006fc75215a416bafe99296ac7b13327"
+    },
+    "memory-engine/templates/project/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "19921fc7593e234083d88bfd1ad7c49cfa03432d260953a32f1a1273b4b7a171"
+    },
+    "memory-engine/templates/project/briefs/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "29597fdcb7b6d5a531b9b6a97a151f1793698584b4fd2fcf3e810f88ba130b51"
+    },
+    "memory-engine/templates/project/checks/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "cbcc0160d34f3ccb5fffbfcba1b5a1e68f9084e6cad75fcaa3a834c054903971"
+    },
+    "memory-engine/templates/project/library/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "8ec1e5782f73fc8e40fc484e38047324784e51f76f5d5c7b9a0492a880a6cb28"
+    },
+    "memory-engine/templates/project/log.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "7cd5ac0c02d5ee92105a11f2686695e4da7619714f26f50264d4a9bd6d536e78"
+    },
+    "memory-engine/templates/project/sources/CONTEXT.md": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "28784e787ca6ec993bbd681e1acd6e8171edd4af90eb6124c7d8c6f540b0ebdb"
+    },
+    "memory-engine/templates/project/steps.json": {
+      "mode": "copy",
+      "reason": "Shared platform-independent resource; retain canonical bytes.",
+      "sha256": "06a47cf1fb789f4455b297272f9ec7cf2fd1b612e10a35886ecdbce39669b6b4"
+    },
+    "prompt-engineer/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Precise intent and reusable prompt authoring; no scope drift.",
+      "sha256": "9f6564b448404544ddf1efcf670e1498ee1e80a22bbdca872a9af6098e813932"
+    },
+    "prompt-engineer/references/claude-code-skills.md": {
+      "mode": "exclude",
+      "reason": "Host-specific authoring; replaced by GPT guidance.",
+      "sha256": "b30086222f1461daea7cb733411416859882c535d0f00a2c540ffeaf4a2c1a71"
+    },
+    "proof/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Acceptance/regression checks, negative controls, real evidence and unproved states.",
+      "sha256": "10b335816e23b4f53d221404a13f4698af4ba2c644dac62558820f0c4422dfca"
+    },
+    "proof/references/kinds.md": {
+      "mode": "adapt",
+      "reason": "Generalize model evaluation reference.",
+      "sha256": "df59645c8f55c45bdf8f84f9afd998c15a09253a4eae90a628d41879be3c9189"
+    },
+    "proof/scripts/proof.py": {
+      "mode": "adapt",
+      "reason": "Retain deterministic record, control and reports; fail closed for unsupported independent provenance; require explicit proof selection.",
+      "sha256": "ba0575a493d48c82d330a4bed3b68f9c80a4bfda87c0a2ee959be685e5f8922f"
+    },
+    "proof/templates/page.html": {
+      "mode": "adapt",
+      "reason": "Align supporting resource with GPT workflow, capability and evidence boundaries.",
+      "sha256": "5eb23abca45b5e97de0079d0082c4085e347b9361a5faf99ac9dc37ec4aa3529"
+    },
+    "token-optimization/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Quality-preserving efficiency, honest usage and controls.",
+      "sha256": "e8dc210eac259a39ea5d3495eff0d3f1aa214a042f00830fcaae2be3dcb1d174"
+    },
+    "token-optimization/references/evidence.md": {
+      "mode": "exclude",
+      "reason": "Claude historical usage estimates preserved in original source, not portable metrics.",
+      "sha256": "4047d490d6b6e97edfe20c2bcf66b476b4d2bb774c34b4282c06d3de110889eb"
+    },
+    "token-optimization/scripts/measure.py": {
+      "mode": "exclude",
+      "reason": "Claude private transcript schema and prices; use available native telemetry.",
+      "sha256": "4d2a3219723570d1c2a673709402466f11fa22227e25dba4c34a9bf6a604bcba"
+    },
+    "token-optimization/scripts/quiet.py": {
+      "mode": "adapt",
+      "reason": "Retain loss-aware log handling; use fresh own temp folder and no host-specific shell variable or deletion of other runs.",
+      "sha256": "5b7335d15b5ce85c0b3ad04ff8c4cee4722771cf47238236c8304e82a92bd693"
+    },
+    "x1/SKILL.md": {
+      "mode": "override",
+      "reason": "Reviewed semantic OpenAI instructions retaining: Current source-grounded method comparison and application.",
+      "sha256": "89c8c2d9363eac3dcad135d7def1156482b7176e636290a55ce4ec0fbb090a58"
+    }
+  },
+  "port_revision": "0.1.0-rc.1",
+  "schema_version": 1,
+  "skills": {
+    "breakdown": "Goal decomposition, dependency order and observable outcomes.",
+    "consultant": "Primary bottleneck and ordered evidence-grounded strategy.",
+    "coordinator": "Selective workflow routing, conflict resolution and handoff of artifacts.",
+    "coordinator2": "Evidence-driven skill revision, holdouts and rollback.",
+    "debug": "Reproduction, one hypothesis, two-strike premise check and red/green.",
+    "director": "Bounded sustained completion and real stopping conditions.",
+    "essentials": "Adaptive entry and task completion with one leading skill, project continuity, checks.",
+    "handoff": "Compact provenance-safe transfer across sessions and models.",
+    "internalize": "Source comparison, integration and license/provenance.",
+    "memory-engine": "Durable state, source provenance, request ledger and checked dependencies.",
+    "prompt-engineer": "Precise intent and reusable prompt authoring; no scope drift.",
+    "proof": "Acceptance/regression checks, negative controls, real evidence and unproved states.",
+    "token-optimization": "Quality-preserving efficiency, honest usage and controls.",
+    "x1": "Current source-grounded method comparison and application."
+  },
+  "source_version": "1.4.5"
+}

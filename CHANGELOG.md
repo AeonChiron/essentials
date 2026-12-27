@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] - OpenAI port 0.1.0-rc.1
+- Preserve the original 1.4.5 Claude source and all fourteen skill contracts; add semantic GPT-6.3-aware adaptations, reproducible targets and a hash-pinned source map.
+- Add hook-free portable and local Codex packages, optional local-only lifecycle hooks, safe manual installer and platform-aware native proof execution.
+- Add offline verification, model/host guidance, matched-run benchmark cases and explicit live-evaluation gates. No live model efficacy or public directory approval is claimed.
+
 ## [1.4.5] - 2026-12-27
 - Corrected debugger loading and breakpoint instructions after live use.
 
