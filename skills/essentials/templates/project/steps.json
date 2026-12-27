@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "s1", "title": "Write the brief", "owner": "Claude", "depends_on": [], "defer_until": null, "check": "Someone who never saw the chat could say what the person wants and why", "done": false, "done_on": null},
+    {"id": "s2", "title": "Find the bottleneck", "owner": "Claude", "depends_on": ["s1"], "defer_until": null, "check": "One bottleneck is named, with evidence from this project", "done": false, "done_on": null},
+    {"id": "s3", "title": "Research the best way past it", "owner": "Claude", "depends_on": ["s2"], "defer_until": null, "check": "Every question is answered or marked open, with a source", "done": false, "done_on": null},
+    {"id": "s4", "title": "Make the plan and get a go-ahead", "owner": "Claude and the person", "depends_on": ["s3"], "defer_until": null, "check": "The person said yes, and every step has an owner and a check", "done": false, "done_on": null}
+  ]
+}

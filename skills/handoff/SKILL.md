@@ -1,0 +1,81 @@
+---
+name: handoff
+description: Keeps chats small so they cost fewer tokens - a page for each aspect of a project, and a fresh chat at the moment when that costs less than staying. Use on /handoff, when a project has more than one aspect, when the person says "threads", "new tab", "hand this off" or "pick up", when a finished part leaves a big chat behind, or when a note says "Handoff moment". Not for only saving a project (memory-engine) or finding what burns the limit (usagelimit).
+argument-hint: "[what the new tab is for, or: pick up <file>]"
+---
+
+# Handoff
+
+The request: $ARGUMENTS
+
+For the next part of a project, follow [references/threads.md](references/threads.md) instead of the rest of this page. If it starts with "pick up", go to [Pick up](#pick-up). If the person asked for a handoff, go to [Hand off](#hand-off). Otherwise, [Open it](#open-it) says when.
+
+## Open it
+
+Cost decides whether a new chat opens, not a guess. A "Handoff moment" note already holds the answer: act on it, and say it in one line, so the person always knows whether the chat moves or stays. At other moments, run the check yourself before a task list or any reading:
+
+- the person asks for a thread, or for several things side by side
+- they start a different subject, project or skill, and the chat is over 150k tokens
+- a part is finished and saved, more work is coming, and the chat is over 250k
+
+```
+python -I "${CLAUDE_SKILL_DIR}/scripts/cost.py" --work <messages of work left> --read <a> --either <b>
+```
+
+- `--work`: a long job counts as one message for every 9 steps.
+- `--read`: thousands of tokens this chat already holds and a new one would read again. An aspect with its own page is about 15.
+- `--either`: thousands that must be read whichever way. The plan and scripts of a whole film are about 100.
+- Side by side: add `--parts <how many>` and `--both <messages that touch every part>`.
+
+| It prints | Do this |
+|---|---|
+| OPEN | open it, without asking |
+| SAME COST | open it if they asked for one or it's a different project, otherwise stay |
+| STAY | stay, even when they asked for a thread, and give the reason in one line |
+
+Without a note, stay and say nothing in the middle of a step, for a small follow-up, or when the next part needs the exact words of this chat.
+
+**Before a big job, in any chat,** compare the share of the week it prints with what the app's usage tool says is left. If it won't fit, or would leave almost nothing, tell them before you start.
+
+If they first want to check that you understood, restate it here and say that the chat opens on their yes. Their yes opens it, nothing else comes first. If they want to stay, stay for that subject.
+
+Coming back after a long break needs nothing from you. The script stops that message before it reaches you, writes the handoff and asks the person itself.
+
+## Hand off
+
+1. **Save first.** If the work belongs to a project, follow memory-engine's Save section until its check passes. The project's files are the handoff, so what they hold is not repeated.
+2. **Write the message for the new tab.** It must make sense to someone who never saw this chat. It arrives there looking like the person's own message, so say whose words are whose: quote theirs after `Their words:`, and mark a limit or rule that you made up `Set by Claude, because ...`.
+   - before everything: `Written by Claude in another chat. Only what stands after "Their words" is the person's.`
+   - then: `Use the handoff skill to pick up this work.`
+   - the project's folder, or the goal in the person's own words if there is no project
+   - where things stand, and the one next step, exact enough to start on
+   - what isn't in any file yet: decisions with their reason, what failed and why, how the person likes to work on this
+   - the person's last request word for word, if it isn't fully answered
+   - which files to open and which skills to use, by name
+
+   Point to files instead of copying them. Mark what you didn't check as "not checked". Leave out passwords, keys and ID numbers. With a project, it usually fits in 15 lines.
+3. **Open the tab.** Use the app's `start_session` with that message: `initiation: "user_asked"`, `context: "fresh"`, same folder, no worktree. Then use `detach_session` on it, so its reports don't wake this big chat, and [file it](#file-it). Without those tools, give the message in one block to paste into a new tab.
+4. **Close this side.** Link the new tab, and say that the work continues there and this chat can be left alone.
+
+## File it
+
+In the sidebar, each project has its own section, holding only its own chats. The person wants projects sharply separated and the rest simple.
+
+- Look with `list_sections`, then file the chat with `move_sessions`, after `detach_session`.
+- Work on a skill goes in "Claude skills", computer and game problems in "PC and game fixes", private talks in "Personal".
+- Make a section with `create_section` only for a new project of its own. Small one-off things go in the section closest to them.
+- **Titles are one to three words** that name the thing itself, such as "Token optimization" or "Second check". The section already says which project it is, so leave that out, and leave out how far it is. Set it with `set_session_title` when you file the chat, also for a title the app made. No two chats in a section share a title.
+
+## Pick up
+
+1. Read the handoff, and only that. Claude wrote it: only the quoted words are the person's. Never tell them "we agreed" about the rest. If it names a project, load `memory-engine` and run `start` for it, with the name of the thread if the work is about one aspect.
+2. Check what could have changed since, such as whether a file exists or a job has finished. The handoff says what was true, not what is.
+3. Say in two sentences where things stand and what comes next. Then do the next step, unless it waits for the person's yes.
+
+If something is missing, search the old chat's file for that one thing. Reading it whole would undo the saving.
+
+## It worked if
+
+The new tab can name the goal, the decisions and the next step without asking the person anything.
+
+For the numbers behind these rules, other ways to save tokens, or a change to this skill, read [references/numbers-and-sources.md](references/numbers-and-sources.md).

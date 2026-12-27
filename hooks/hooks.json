@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/wake.json\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "command": "P=$(command -v python || command -v python3) || exit 0; \"$P\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/user_prompt.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

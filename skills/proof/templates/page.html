@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof: {{TITLE}}</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--zone:light-dark(#eef2ff,#121831);--ink:light-dark(#10152b,#eef1ff);--soft:light-dark(#4a5273,#aab3d6);--line:light-dark(#c3ccef,#36426f);--blue:light-dark(#1240e0,#8ea6ff);--strip:light-dark(#1240e0,#1a37a8);--hot:light-dark(#b93a06,#ff9a57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd{margin:0}h1,h2,h3{line-height:1.2;text-wrap:balance;font-weight:650}.in{max-width:1080px;margin:auto;padding:0 20px}
+header{background:var(--strip);color:#fff;padding:34px 0 30px}header h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.02em}header p{margin-top:8px;font-size:19px}
+.bar{display:flex;gap:4px;margin-top:22px}.bar i{flex:1;height:12px;border-radius:3px;border:2px solid #fff}.bar .yes{background:#fff}.bar .no,.bar .open{border-style:dashed}.bar .eye{background:#ffb37d;border-color:#ffb37d}
+.told{background:var(--zone);padding:26px 0}.told h2{font-size:17px}.told p{white-space:pre-line;margin-top:6px;max-width:78ch;color:var(--soft)}
+main{padding:14px 0 50px}.group{padding-top:34px}.group h2{font-size:24px}.group>p{color:var(--soft);margin:4px 0 14px}.hot h2,.hot .tag{color:var(--hot)}
+.row{border-top:1px solid var(--line);padding:20px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:6px 36px}.row h3{font-size:19px}.row>div>p{margin-top:6px}.soft{color:var(--soft)}.tag{color:var(--blue);font-weight:600}.tag.warn{color:var(--hot)}
+.shots{display:grid;gap:10px;align-content:start}.shots a{color:var(--blue);display:block;overflow-wrap:anywhere}.shots img{display:block;width:100%;max-height:230px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px}.shots button{all:unset;display:block;cursor:zoom-in}
+details{margin-top:10px}summary{cursor:pointer;color:var(--blue);padding:10px 0;min-height:44px}dl{display:grid;gap:12px;padding:4px 0 6px}dt{font-size:14px;color:var(--soft)}dd{overflow-wrap:anywhere}
+pre{margin:0;background:var(--zone);padding:12px 14px;border-radius:8px;overflow:auto;max-height:420px;font:14px/1.5 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+:focus-visible,.shots button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh}dialog::backdrop{background:#000c}dialog img{display:block;max-width:96vw;max-height:86vh;object-fit:contain}dialog button{font:inherit;color:#fff;background:#10152b;border:1px solid #fff;border-radius:8px;min-height:44px;padding:8px 16px;margin-top:8px}
+footer{background:var(--zone);padding:28px 0 40px}footer h2{font-size:19px;margin-bottom:8px}footer ul{padding-left:20px;max-width:80ch;color:var(--soft);display:grid;gap:6px}footer b{color:var(--ink)}footer .soft{margin-top:14px;overflow-wrap:anywhere}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.shots:empty{display:none}}
+</style></head><body>
+<header><div class="in"><h1 id="head"></h1><p id="title"></p><div class="bar" id="bar" aria-hidden="true"></div></div></header>
+<section class="told"><div class="in"><h2>What you asked for</h2><p id="asked"></p></div></section>
+<main class="in" id="list"></main>
+<footer><div class="in"><h2>How far you can trust this page</h2><ul>
+<li><b>Proved: it was run</b> means a script ran the command and saved what came out. Claude didn't write the result, but it did choose the command.</li>
+<li><b>Shown</b> means Claude looked and described it. The picture or file is there so you can look too.</li>
+<li><b>You said yes</b> means your own words are in the chat.</li>
+<li>If the work changes, everything here has to be checked again. Results from before the change don't count.</li>
+<li>A check only proves what it tests. If something you care about isn't in the list, it isn't proved.</li></ul><p class="soft" id="made"></p></div></footer>
+<dialog id="big"><img alt=""><button>Close</button></dialog>
+<script>{
+const D=/*DATA*/null,$=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+$('head').textContent=D.head;$('title').textContent=D.title;$('asked').textContent=D.asked;
+$('made').textContent=`Made ${D.made}. The work: ${D.work.join(', ')}.${D.level?` ${D.level}.`:''}${D.second?' A second Claude has to check it too.':''}`;
+$('bar').innerHTML=D.checks.filter(c=>c.result!=='dropped').map(c=>`<i class="${c.result}"></i>`).join('');
+const part=(t,v)=>v?`<div><dt>${t}</dt><dd>${v}</dd></div>`:'';
+const shot=f=>f.src?`<button aria-label="Make ${e(f.name)} bigger"><img src="${f.src}" alt="${e(f.name)}"></button>`:f.href?`<a href="${e(f.href)}">Open ${e(f.name)}</a>`:`<span class="soft">${e(f.name)} is too big to keep here: ${e(f.from)}</span>`;
+const row=c=>`<article class="row" id="c-${e(c.id)}"><div><h3>${e(c.asked)}</h3><p class="tag">${e(c.label)}</p>${c.seen?`<p>${e(c.seen)}</p>`:''}${c.history?`<p class="soft">${e(c.history)}</p>`:''}${c.notes.map(n=>`<p class="tag warn">${e(n)}</p>`).join('')}
+<details><summary>How it was checked</summary><dl>${part('The check',e(c.check))}${c.run?part('The command',`<pre tabindex="0">${e(c.run)}</pre>`):''}${c.run?part('What came out',`<pre tabindex="0">${e(c.out)||'(nothing)'}</pre>`):''}${c.second?part('Second pair of eyes',`${c.second.ok?'Agrees':'Disagrees'}: ${e(c.second.text)}`):''}${part('When',c.at?`${e(c.at)}, checked ${c.times} time${c.times===1?'':'s'}`:'')}</dl></details></div><div class="shots">${c.files.map(shot).join('')}</div></article>`;
+$('list').innerHTML=[['no','Not proved','These need work, or can\'t be shown yet.',1],['open','Not checked yet','Nobody has run these.',1],['eye','Needs your eye','Only you can say if these are right.',1],['yes','Proved','Open one to see exactly what was done.'],['dropped','Left out','These checks were dropped during the work.',1]].map(([k,h,t,hot])=>{const L=D.checks.filter(c=>c.result===k);return L.length?`<section class="group${hot?' hot':''}"><h2>${h}</h2><p>${t}</p>${L.map(row).join('')}</section>`:''}).join('');
+const big=$('big');$('list').addEventListener('click',v=>{const b=v.target.closest('.shots button');if(b){const i=b.querySelector('img'),o=big.querySelector('img');o.src=i.src;o.alt=i.alt;big.showModal()}});big.addEventListener('click',v=>{if(v.target.tagName!=='IMG')big.close()});
+}</script></body></html>
