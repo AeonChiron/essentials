@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.1] - 2026-12-28
+- Hosts: Jarvis and Rosa now give the same answer and differ only in wording, with a lighter touch of persona.
+- Hosts: they suggest in personal matters, and instruct when steps or safety call for it.
+- Host pages cut from about 1,240 to 490 words each, keeping what changed the replies in side-by-side runs.
+- Opening screen: shorter descriptions, and the skill choices are now Auto, Custom and Off.
+
 ## [1.7.0] - 2026-12-27
 - Each chat opens with two questions: which host, Jarvis or Rosa, and how skills run: auto, chosen by hand, or off.
 - New `hooks/config.py`: one place for the pack's settings and each chat's choice.

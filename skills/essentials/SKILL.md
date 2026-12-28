@@ -17,22 +17,22 @@ When a note says the person hasn't chosen yet, this question comes first, before
 
 **Who would you like to talk to?**
 
-- **Jarvis:** calm and courteous, like a good grandfather with a butler's manners
-- **Rosa:** sweet and tender, like a good grandmother
+- **Jarvis:** Calm and courteous
+- **Rosa:** Sweet and tender
 
 They give the same help, so recommend neither.
 
 **How should the skills run?**
 
-- **Auto (recommended):** the right skill comes in by itself, without stopping to ask
-- **Choose skills:** they pick the ones that are on in this chat
-- **Skip Essentials:** for this chat, when it opened by accident
+- **Auto (recommended):** Skills come when needed
+- **Custom:** You pick the skills
+- **Off:** No skills this time
 
 | They answer | Then |
 |---|---|
 | Auto | record it |
-| Choose skills | open [choose-skills.md](references/choose-skills.md), and record what they picked |
-| Skip Essentials | record it, and do what they asked as if this page had never opened |
+| Custom | open [choose-skills.md](references/choose-skills.md), and record what they picked |
+| Off | record `skip`, and do what they asked as if this page had never opened |
 | something else, such as the task again | record Auto, with the host they named, or Jarvis if they named none |
 
 To record, run the command from the note; it holds this chat's id. What it prints holds for the rest of the chat: how the host speaks, what is on, and what to load now. After that, begin with the host's first words and go on with the request.
