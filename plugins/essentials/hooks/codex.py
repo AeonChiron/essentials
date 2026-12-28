@@ -237,10 +237,11 @@ def message(e, sid, path):
 
 def rest_of(name):
     """What Codex cut off from a long page, from the start of the line it was cut in."""
-    page = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
-    if len(page.encode()) <= CUT:
+    raw = (SKILLS / name / "SKILL.md").read_bytes()       # as Codex counts it: Git on Windows may have made the line ends longer
+    page = raw.decode("utf-8")
+    if len(raw) <= CUT:
         return ""
-    return f"Codex cut the page of the skill {name} short. This is its end, from the line where it stops:\n\n" + page[page.rfind("\n", 0, CUT - 200) + 1:]
+    return f"Codex cut the page of the skill {name} short. This is its end, from the line where it stops:\n\n" + page[page.rfind("\n", 0, CUT - 200) + 1:].replace("\r\n", "\n")
 
 
 def opened(e, sid, path, name, event, typed=False):

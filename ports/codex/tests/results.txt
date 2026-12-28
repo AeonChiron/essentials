@@ -95,4 +95,4 @@ ok   secret without its check: the test fails, as it should
 ok   all
        yes no extra request
        yes nothing saved in the projects
-42 of 42 as expected, 50 s
+42 of 42 as expected, 51 s

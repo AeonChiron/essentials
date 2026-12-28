@@ -89,7 +89,7 @@ def build():
         by_hand = "policy:\n  allow_implicit_invocation: false\n" if name in BY_HAND else ""
         put(f"skills/{name}/agents/openai.yaml", f'interface:\n  display_name: "{name}"\n  short_description: "{line}"\n{by_hand}')
     put("plugin.json", asdata({
-        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "name": known["name"], "version": known["version"], "description": known["description"].split(" Pairs with")[0],
+        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "name": known["name"], "version": known["version"], "repository": "https://github.com/AeonChiron/essentials", "license": "MIT", "description": known["description"].split(" Pairs with")[0],
         "extensions": {"com.openai": {"hooks": "./hooks/hooks.json", "interface": {"displayName": "Essentials", "shortDescription": "14 core skills working as one", "longDescription": known["description"].split(" Pairs with")[0] + " " + KEPT,
                       "developerName": "Essentials Contributors", "category": "Productivity", "capabilities": ["Read", "Write"],
                       "defaultPrompt": ["Show me my projects", "I want to use this repo in my project", "Where were we?"]}}}}))
