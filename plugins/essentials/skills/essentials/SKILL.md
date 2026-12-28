@@ -1,6 +1,6 @@
 ---
 name: essentials
-description: "One front door to the person's core skills, with a real folder on their PC that remembers each project between chats. Use on $essentials:essentials, at the start of real work with several parts (a project, something to make, plan or decide, a change to their skills), or when the person says \"essentials\" or asks for their projects. Not for a quick question or a small fix. The skills: prompt-engineer, memory-engine, consultant, x1, breakdown, coordinator, plus bug-free for finding root causes, director for non-stop runs, internalize for taking in repos and other new things, proof for showing that the work was really done, token-optimization for spending fewer tokens, and handoff for keeping chats small; brings in skill-creator to make new skills, and pairs with essentials-design for visual work."
+description: "One front door to the person's core skills, with a real folder on their PC that remembers each project between chats. Use on $essentials:essentials, at the start of real work with several parts (a project, something to make, plan or decide, a change to their skills), or when the person says \"essentials\" or asks for their projects. Not for a quick question or a small fix. The skills: prompt-engineer, memory-engine, consultant, x1, breakdown, coordinator, plus bug-free for finding root causes, director for non-stop runs, internalize for taking in repos and other new things, proof for showing that the work was really done, token-optimization for spending fewer tokens, handoff for keeping chats small and saying ahead what a plan will cost, and agentbudget for fitting helper agents to the limit; brings in skill-creator to make new skills, and pairs with essentials-design for visual work."
 ---
 
 # Essentials
@@ -29,14 +29,14 @@ To the person this should feel like ordinary Codex, with the pack working behind
 | prompt-engineer | writes every rule and skill, and rebuilds their messages into clear prompts once they switch that on |
 | memory-engine | remembers where things stand, how they like to work, and everything they asked to have better, each with a status |
 | coordinator | notices when another skill would help, and offers it once; keeps the view over several chats, and finds what is done twice |
+| token-optimization | gets the same work done for fewer tokens, in every chat |
 
 **Run by themselves.** Their moment is clear, so asking would only be a nuisance. Use them, and say so in one line.
 
 | Skill | Its one job | Its moment |
 |---|---|---|
-| handoff | keeps chats small: a page for each aspect of a project, and a fresh chat when that costs less than staying | a "Handoff moment" note, a second aspect, or a finished part in a big chat |
+| handoff | keeps chats small, and says ahead what a plan will take of their limit | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
 | internalize | takes in what they hand over, and finds each part its place | they give repos, files, another model's plan or ideas to build in |
-| token-optimization | gets the same work done for fewer tokens | work with many commands, pictures, logs or big files, or they ask to work cheaply |
 | bug-free | finds and fixes root causes without blind guess-and-check edits | a test, build, command, or `proof` check fails, or something behaves wrongly |
 | proof | shows what was really done: checks agreed first, evidence they can open after | work with several parts is about to start, or is about to be called finished |
 | skill-creator *(Codex's own, listed as `skill-creator`)* | makes a new skill and tries it out | they want a new skill, or something turned into one |
@@ -50,6 +50,7 @@ To the person this should feel like ordinary Codex, with the pack working behind
 | breakdown | turns a goal into clear steps with checks, and says what it needs from them | something big or vague needs planning |
 | taste *(companion `essentials-design`)* | makes what people see on a screen look designed | something is about to be designed, built or restyled for a screen (when `essentials-design` is installed) |
 | director | keeps a run going until it is finished | a long run they don't want to steer |
+| agentbudget | fits helper agents to the time and limit they have | work that splits into large independent parts, or they name a time or a share of their limit |
 | coordinator2 | improves the skills from what they had to correct | a project is finished, or something big in it is |
 | rsi *(its own plugin)* | improves something that exists by testing one change at a time | they want it better and better, or want tests to show which version wins |
 
@@ -58,6 +59,8 @@ These are the whole cast. Bring in another skill only when a step truly cannot b
 **Two ways to work.** Back and forth is normal: do a stage or a step, show it, and let the person tweak it. In a straight run under director, take every ready step in turn, and stop only where the work needs their yes, their choice or something only they can do in the real world. Director never gives that yes for them.
 
 A tweak changes the file it belongs to, then only the later stages it affects. Don't start the project over.
+
+**On a big job the skills work as one.** `breakdown` or `consultant` make the steps. Before the first one, `handoff`'s Look ahead turns them into what fits today, what the whole project takes, and the step where a new chat opens. `token-optimization` keeps each step cheap. In a straight run, `director` checks that forecast before each next step: continue, move to a new chat, or wait for the reset. `agentbudget` is offered when helpers would pay.
 
 ## 1. Route
 
@@ -106,7 +109,7 @@ Whoever made something doesn't get to approve it. `proof` runs its checks for re
 
 ## 4. Use the skills well
 
-- Open `memory-engine` as soon as essentials opens, and every other skill only at its moment, by reading its `SKILL.md`. A script opens coordinator's page by itself; load it only if that page isn't here. They are listed as `essentials:x1`, `essentials:coordinator` and so on. If one is missing, say so and do its job from the stage's own instructions.
+- Open `memory-engine` as soon as essentials opens, and every other skill only at its moment, by reading its `SKILL.md`. A script opens the pages of coordinator and token-optimization by itself; load one only if its page isn't here. They are listed as `essentials:x1`, `essentials:coordinator` and so on. If one is missing, say so and do its job from the stage's own instructions.
 - Rebuilding their messages is off until they type `$essentials:prompt-engineer`. From then on, rebuild every message of theirs that is longer than a sentence, the way its page describes, until they say "stop rewriting".
 - When the work is itself a skill, rule or agent, prompt-engineer writes it by its guide (skill-creator leads when the skill is new), and coordinator2 checks it against its page for the model before it is saved.
 - Scripts check the rules that can be checked: before a skill is changed, before new work in a big chat, and before you finish. They run only once the person has trusted them in Settings > Hooks. When one stops you, do what it asks; it names the rule.

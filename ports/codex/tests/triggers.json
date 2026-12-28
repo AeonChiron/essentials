@@ -6,9 +6,15 @@
       "I'm going to organize a street party in June. There's a permit, music, food and money to sort out. Let's begin."
     ],
     "stays closed": [
-      {"say": "What's the capital of Australia?"},
-      {"say": "There's a typo in the first line of notes.txt, it says teh instead of the. Can you fix it?"},
-      {"say": "How do I say good morning in Portuguese?"}
+      {
+        "say": "What's the capital of Australia?"
+      },
+      {
+        "say": "There's a typo in the first line of notes.txt, it says teh instead of the. Can you fix it?"
+      },
+      {
+        "say": "How do I say good morning in Portuguese?"
+      }
     ]
   },
   "prompt-engineer": {
@@ -18,9 +24,15 @@
       "Write an AGENTS.md for this folder that says how I like my code."
     ],
     "stays closed": [
-      {"say": "Can you make this email to my landlord sound a bit friendlier? Hi, the heating is broken again, please fix it."},
-      {"say": "Shorten this birthday card text to two lines: Happy birthday to the kindest neighbour I have ever had, I hope your day is full of cake."},
-      {"say": "What does the word parallax mean?"}
+      {
+        "say": "Can you make this email to my landlord sound a bit friendlier? Hi, the heating is broken again, please fix it."
+      },
+      {
+        "say": "Shorten this birthday card text to two lines: Happy birthday to the kindest neighbour I have ever had, I hope your day is full of cake."
+      },
+      {
+        "say": "What does the word parallax mean?"
+      }
     ]
   },
   "memory-engine": {
@@ -30,9 +42,16 @@
       "Didn't we already decide which paint to use for the boat? Look it up in the project."
     ],
     "stays closed": [
-      {"say": "How much memory does a Raspberry Pi 5 have?"},
-      {"say": "What's 15 percent of 240?"},
-      {"say": "Did you really test that boat calculator, all of it? Prove it.", "goes to": "proof"}
+      {
+        "say": "How much memory does a Raspberry Pi 5 have?"
+      },
+      {
+        "say": "What's 15 percent of 240?"
+      },
+      {
+        "say": "Did you really test that boat calculator, all of it? Prove it.",
+        "goes to": "proof"
+      }
     ]
   },
   "consultant": {
@@ -42,9 +61,17 @@
       "Which parts of my newsletter should I do myself, and what can be automated or given to someone else?"
     ],
     "stays closed": [
-      {"say": "Rename photo1.jpg to roof.jpg"},
-      {"say": "Break this down for me: move the whole family photo archive to one drive. What are all the steps?", "goes to": "breakdown"},
-      {"say": "My script stops with KeyError: 'name' on line 12, debug this.", "goes to": "bug-free"}
+      {
+        "say": "Rename photo1.jpg to roof.jpg"
+      },
+      {
+        "say": "Break this down for me: move the whole family photo archive to one drive. What are all the steps?",
+        "goes to": "breakdown"
+      },
+      {
+        "say": "My script stops with KeyError: 'name' on line 12, debug this.",
+        "goes to": "bug-free"
+      }
     ]
   },
   "x1": {
@@ -54,9 +81,17 @@
       "I want the most cutting-edge method there is for insulating an old attic."
     ],
     "stays closed": [
-      {"say": "What year was the first iPhone released?"},
-      {"say": "Everything in my bakery project has stalled and I can't see why. What's holding it back?", "goes to": "consultant"},
-      {"say": "Here's a repo I want to use in my project: https://github.com/someone/great-thing", "goes to": "internalize"}
+      {
+        "say": "What year was the first iPhone released?"
+      },
+      {
+        "say": "Everything in my bakery project has stalled and I can't see why. What's holding it back?",
+        "goes to": "consultant"
+      },
+      {
+        "say": "Here's a repo I want to use in my project: https://github.com/someone/great-thing",
+        "goes to": "internalize"
+      }
     ]
   },
   "breakdown": {
@@ -66,9 +101,17 @@
       "Make me a framework out of how I choose which books to read."
     ],
     "stays closed": [
-      {"say": "My car had a breakdown yesterday. What should I tell the insurance company in one sentence?"},
-      {"say": "What's the newest, best proven way to learn vocabulary? I want the best possible one.", "goes to": "x1"},
-      {"say": "The podcast isn't growing anymore. What's the one thing holding it back?", "goes to": "consultant"}
+      {
+        "say": "My car had a breakdown yesterday. What should I tell the insurance company in one sentence?"
+      },
+      {
+        "say": "What's the newest, best proven way to learn vocabulary? I want the best possible one.",
+        "goes to": "x1"
+      },
+      {
+        "say": "The podcast isn't growing anymore. What's the one thing holding it back?",
+        "goes to": "consultant"
+      }
     ]
   },
   "coordinator": {
@@ -78,9 +121,16 @@
       "Two of my skills tell you opposite things about how long a text should be. Which one counts?"
     ],
     "stays closed": [
-      {"say": "The poster project is finished. Put what I had to correct into my skills, so it doesn't happen again.", "goes to": "coordinator2"},
-      {"say": "What are the coordinates of Lisbon?"},
-      {"say": "Convert 30 inches to centimetres."}
+      {
+        "say": "The poster project is finished. Put what I had to correct into my skills, so it doesn't happen again.",
+        "goes to": "coordinator2"
+      },
+      {
+        "say": "What are the coordinates of Lisbon?"
+      },
+      {
+        "say": "Convert 30 inches to centimetres."
+      }
     ]
   },
   "coordinator2": {
@@ -90,9 +140,17 @@
       "I kept having to tell you the same things in that project. Look back at the chats and improve the skills with it."
     ],
     "stays closed": [
-      {"say": "Which of my skills should I use for making a flyer?", "goes to": "coordinator"},
-      {"say": "Which skills do I need for this website, and in what order should they come in?", "goes to": "coordinator"},
-      {"say": "What does the word retrospective mean?"}
+      {
+        "say": "Which of my skills should I use for making a flyer?",
+        "goes to": "coordinator"
+      },
+      {
+        "say": "Which skills do I need for this website, and in what order should they come in?",
+        "goes to": "coordinator"
+      },
+      {
+        "say": "What does the word retrospective mean?"
+      }
     ]
   },
   "bug-free": {
@@ -102,9 +160,17 @@
       "The app crashes when I open a second window."
     ],
     "stays closed": [
-      {"say": "What kind of bug is small, red and has black dots?"},
-      {"say": "The website is finished. Is it all done, every page? Show me.", "goes to": "proof"},
-      {"say": "My reading club keeps losing members and nothing I try works. What's really holding it back?", "goes to": "consultant"}
+      {
+        "say": "What kind of bug is small, red and has black dots?"
+      },
+      {
+        "say": "The website is finished. Is it all done, every page? Show me.",
+        "goes to": "proof"
+      },
+      {
+        "say": "My reading club keeps losing members and nothing I try works. What's really holding it back?",
+        "goes to": "consultant"
+      }
     ]
   },
   "director": {
@@ -114,9 +180,15 @@
       "$essentials:director go through my open wishes until all of them are done"
     ],
     "stays closed": [
-      {"say": "Keep going until the whole list is finished, I'm going to bed."},
-      {"say": "Who was the director of the film Alien?"},
-      {"say": "Finish this without asking me anything."}
+      {
+        "say": "Keep going until the whole list is finished, I'm going to bed."
+      },
+      {
+        "say": "Who was the director of the film Alien?"
+      },
+      {
+        "say": "Finish this without asking me anything."
+      }
     ]
   },
   "internalize": {
@@ -126,9 +198,16 @@
       "Add this article to how we work: https://example.com/how-to-write-short-titles"
     ],
     "stays closed": [
-      {"say": "What does this repo do, in one sentence? https://github.com/someone/great-thing"},
-      {"say": "What's the best possible way to sort a photo archive these days?", "goes to": "x1"},
-      {"say": "What's the difference between a fork and a clone?"}
+      {
+        "say": "What does this repo do, in one sentence? https://github.com/someone/great-thing"
+      },
+      {
+        "say": "What's the best possible way to sort a photo archive these days?",
+        "goes to": "x1"
+      },
+      {
+        "say": "What's the difference between a fork and a clone?"
+      }
     ]
   },
   "handoff": {
@@ -138,9 +217,16 @@
       "Pick up the work from the other chat about the summer house."
     ],
     "stays closed": [
-      {"say": "Save what we decided today about the summer house.", "goes to": "memory-engine"},
-      {"say": "How do I open a new tab in Firefox with the keyboard?"},
-      {"say": "What are threads in Python?"}
+      {
+        "say": "Save what we decided today about the summer house.",
+        "goes to": "memory-engine"
+      },
+      {
+        "say": "How do I open a new tab in Firefox with the keyboard?"
+      },
+      {
+        "say": "What are threads in Python?"
+      }
     ]
   },
   "proof": {
@@ -150,9 +236,17 @@
       "The app is ready to go live tomorrow. Prove that everything I asked for is in it."
     ],
     "stays closed": [
-      {"say": "What's the proof that the square root of 2 is irrational? Two sentences."},
-      {"say": "The build fails with exit code 1. Find out why and fix it.", "goes to": "bug-free"},
-      {"say": "Where were we with the summer house?", "goes to": "memory-engine"}
+      {
+        "say": "What's the proof that the square root of 2 is irrational? Two sentences."
+      },
+      {
+        "say": "The build fails with exit code 1. Find out why and fix it.",
+        "goes to": "bug-free"
+      },
+      {
+        "say": "Where were we with the summer house?",
+        "goes to": "memory-engine"
+      }
     ]
   },
   "token-optimization": {
@@ -162,9 +256,35 @@
       "What did this chat spend its tokens on?"
     ],
     "stays closed": [
-      {"say": "This chat is far too big. Move the work to a new one.", "goes to": "handoff"},
-      {"say": "What's an access token? Explain it like I'm twelve."},
-      {"say": "What's a cheap way to send a parcel to Spain?"}
+      {
+        "say": "This chat is far too big. Move the work to a new one.",
+        "goes to": "handoff"
+      },
+      {
+        "say": "What's an access token? Explain it like I'm twelve."
+      },
+      {
+        "say": "What's a cheap way to send a parcel to Spain?"
+      }
+    ]
+  },
+  "agentbudget": {
+    "opens": [
+      "You have twenty minutes and a fifth of my limit: check these sixty files for broken links.",
+      "I have half my 5-hour window left and it resets soon. Use it well on this research.",
+      "How many helpers does this job need?"
+    ],
+    "stays closed": [
+      {
+        "say": "Where did all my usage go this week?"
+      },
+      {
+        "say": "Where should I start with this big project, and who does what?",
+        "goes to": "consultant"
+      },
+      {
+        "say": "How much time do I need to boil an egg?"
+      }
     ]
   }
 }

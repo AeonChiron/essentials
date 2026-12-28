@@ -190,7 +190,9 @@ def deny(reason):
 def coordinator(sid, again=False):
     if not again and not up.first_time(f"{sid}-coordinator"):
         return ""
-    return "coordinator is always on; a script opened its page, so don't load it again.\n\n" + page("coordinator/SKILL.md").replace("](references/", f"]({(SKILLS / 'coordinator/references').as_posix()}/")
+    linked = lambda name: page(f"{name}/SKILL.md").replace("](references/", f"]({(SKILLS / name / 'references').as_posix()}/")
+    cheap = linked("token-optimization").replace("The request: what the person wrote with `$essentials:token-optimization`, or else their last message.\n\n", "").replace("<this skill's folder>", (SKILLS / "token-optimization").as_posix())
+    return "coordinator and token-optimization are always on; a script opened their pages, so don't load them again.\n\n" + linked("coordinator") + "\n\n" + cheap
 
 
 def before_tool(e, sid):

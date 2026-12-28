@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.3] - 2026-12-27
+- New skill `agentbudget`: fits helper agents to the time and usage limit; helper costs come as likely and safe.
+- `handoff`: says before a plan starts what it will take of the limit, and corrects that forecast from past chats.
+- `token-optimization`: on in every chat.
+- `coordinator`: pauses the chats building on a skill that is about to change.
+- `director`: looks ahead before several steps and stops when the usage limit needs a reset.
+- The main trigger stands at the front of the skill descriptions.
+
 ## [1.5.9] - 2026-12-27
 - `proof`: prefer one sharp, cheap test over many that repeat each other.
 - Renamed `debug` to `bug-free`, so Claude Code's own `/debug` stays available.

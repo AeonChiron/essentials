@@ -1,0 +1,3 @@
+interface:
+  display_name: "agentbudget"
+  short_description: "Fits helpers to your time and your limit"

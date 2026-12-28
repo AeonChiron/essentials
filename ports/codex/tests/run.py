@@ -26,6 +26,7 @@ sys.path.insert(0, str(HERE))
 from fake_model import Fake  # noqa: E402
 
 DIST = HERE.parent / "raw" / "dist"
+LAST_LINE = "Installing one needs the person's yes."      # the end of token-optimization's page
 CODEX = shutil.which("codex")
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 
@@ -191,7 +192,7 @@ def t_shell(pc):
 def t_opened(pc):
     """Opening memory-engine brings coordinator's page and the projects, without another step."""
     c = Chat(pc).say("Let's go on with my project", opens(pc, "memory-engine"), say("ok"))
-    return [("coordinator's page arrives", "Offer it once" in c.last and "coordinator is always on" in c.last), ("the projects arrive", "- demo (" in c.last), ("rebuilding stays off", "load prompt-engineer too" not in c.last)]
+    return [("coordinator's page arrives", "Offer it once" in c.last and "coordinator and token-optimization are always on" in c.last), ("token-optimization's page arrives whole", LAST_LINE in c.last), ("the projects arrive", "- demo (" in c.last), ("rebuilding stays off", "load prompt-engineer too" not in c.last)]
 
 
 def t_lost(pc):
@@ -300,6 +301,36 @@ def t_back(pc):
     return [("the message", "Make the roof red please" in out[0].stdout), ("the skill used", "x1" in out[0].stdout), ("the size: " + (out[1].stdout + out[1].stderr).strip().replace("\n", " | ")[-260:], "This chat: 60k tokens" in out[1].stdout)]
 
 
+def with_limits(reply, used=10, week=12):
+    """The reply, with the plan's limits in the headers OpenAI sends them in."""
+    now = int(time.time())
+    return {**reply, "headers": {f"x-codex-{n}": str(v) for n, v in (("primary-used-percent", used), ("primary-window-minutes", 300), ("primary-reset-at", now + 3600),
+            ("secondary-used-percent", week), ("secondary-window-minutes", 10080), ("secondary-reset-at", now + 90000))}}
+
+
+def t_meter(pc):
+    """The usage meter, a helper's cost and the forecast come from Codex's own records."""
+    helper = {"call": "spawn_agent", "namespace": "collaboration", "input": {"task_name": "look", "message": "Look at demo", "model": "gpt-6-luna", "reasoning_effort": "high"}}
+    c = Chat(pc).say("Use a sub-agent to look at demo", with_limits(helper), *[with_limits(say("ok", 100_000)) for _ in range(4)])
+    env = {**pc.env, "CODEX_THREAD_ID": c.id}
+
+    def py(*a):
+        r = subprocess.run([sys.executable, "-I", *a], env=env, capture_output=True, text=True, encoding="utf-8", cwd=pc.work)
+        return (r.stdout + r.stderr).strip()
+
+    meter = py(pc.skill("agentbudget/scripts/meter.py"))
+    reset = re.search(r"5-hour limit: 10% used, resets (\S+)", meter)
+    budget = py(pc.skill("agentbudget/scripts/budget.py"), "--used", "10", "--resets", reset[1], "--plan", "luna@high:small*1") if reset else "no reset time"
+    ahead = py(pc.skill("handoff/scripts/cost.py"), "--steps", "small, medium", "--used", "10", "--week", "12")
+    models = py("-c", f"import sys; sys.path.insert(0, {pc.skill('agentbudget/scripts')!r}); import budget; print(sorted({{m for a in budget.history()[2].values() for _, m, _ in a.values()}}))")
+    elsewhere = py("-c", f"import sys, datetime as d; sys.path.insert(0, {pc.skill('agentbudget/scripts')!r}); import meter; t = d.datetime.now(d.timezone.utc); meter.point_value([(t, 4.0, 'a')], {{(t, 90, t)}})")
+    return [("use elsewhere gives no made-up percent: " + elsewhere[:80], elsewhere.startswith("No reading on this PC yet")),
+            ("the meter: " + meter[-200:].replace("\n", " | "), bool(reset) and "Week: 12% used" in meter),
+            ("the helper's turns count as a helper's, with its model: " + models[-120:], models == "['gpt-6-luna']"),
+            ("agents get points: " + budget[-260:].replace("\n", " | "), "One point is about" in budget and "FITS" in budget),
+            ("a forecast: " + ahead[-260:].replace("\n", " | "), "This window: steps 1-2" in ahead and "isn't known yet" in ahead)]
+
+
 def t_long(pc):
     """A long page called by name arrives with its end, which Codex cuts off."""
     c = Chat(pc).say("$essentials:essentials my projects", say("ok"))
@@ -345,6 +376,7 @@ FAULTS = {
     "summary": ("hooks/codex.py", 'e.get("source") == "compact"', "False"),
     "proof": ("hooks/hooks.json", "|view_image", ""),
     "helper": ("hooks/codex.py", 'if kind == "PostToolUse":', "if False:"),
+    "meter": ("skills/agentbudget/scripts/meter.py", 'kind == "session_meta" and chat is None', 'kind == "session_meta"'),
     "long": ("hooks/codex.py", "CUT = 8000", "CUT = 80000"),
     "garbled": ("hooks/codex.py", "if GARBLED.search(got) else []", "if False else []"),
     "secret": ("hooks/codex.py", 'return KEYS.sub(" [key hidden]", text)', "return text"),

@@ -32,6 +32,8 @@ class Fake:
                 fake.n += 1
                 self.send_response(200)
                 self.send_header("content-type", "text/event-stream")
+                for name, value in reply.get("headers", {}).items():      # the plan's limits, as OpenAI sends them
+                    self.send_header(name, value)
                 self.end_headers()
                 for event in fake.events(reply):
                     self.wfile.write(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())

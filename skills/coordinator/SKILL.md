@@ -51,7 +51,7 @@ You know who does what, `director` picks the next step from it when it runs, and
 
 When a project has several open chats, one of them is its control room, where the person hears the whole picture and decides. If there is none, open it. Its section on the same page says how it works.
 
-Each chat has its own files. Before you change a file another chat may be working on, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
+Each chat has its own files. Before you change a file another chat may be working on, when a skill is about to change, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
 
 ## 5. When the casting was wrong
 

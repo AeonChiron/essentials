@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Keeps chats small so they cost fewer tokens - a page for each aspect of a project, and a fresh chat at the moment when that costs less than staying. Use on $essentials:handoff, when a project has more than one aspect, when the person says "threads", "new tab", "hand this off" or "pick up", when a finished part leaves a big chat behind, when a message belongs in another chat, or when a note says "Handoff moment". Not for only saving a project (memory-engine) or finding what burns the limit (usagelimit).
+description: Keeps chats small so they cost fewer tokens - a page for each aspect of a project, and a fresh chat at the moment when that costs less than staying. Use on $essentials:handoff, before work with several steps, when a project has more than one aspect, when the person says "threads", "new tab", "hand this off" or "pick up", when a finished part leaves a big chat behind, when a message belongs in another chat, or when a note says "Handoff moment". Not for only saving a project (memory-engine) or finding what burns the limit (usagelimit). Also says before a plan starts what it will take of the 5-hour and weekly limit.
 ---
 
 # Handoff
@@ -10,6 +10,18 @@ description: Keeps chats small so they cost fewer tokens - a page for each aspec
 The request: what the person wrote with `$essentials:handoff`, or else their last message.
 
 For the next part of a project, follow [references/threads.md](references/threads.md) instead of the rest of this page. If it starts with "pick up", go to [Pick up](#pick-up). If the person asked for a handoff, go to [Hand off](#hand-off). Otherwise, [Open it](#open-it) says when.
+
+## Look ahead
+
+Before work with several steps starts, know what it will cost, so that a new chat or a wait is planned and not a surprise. Read the meter with `python -I "<this skill's folder>/../agentbudget/scripts/meter.py"` (when it prints nothing, ask them for `/status`), give each open step a size (small is about 9 tool steps, medium 27, long 90), and run:
+
+```
+python -I "<this skill's folder>/scripts/cost.py" --steps "medium, long, small" --read <a> --used <5-hour %> --week <week %>
+```
+
+It corrects itself from how past chats on this PC really turned out, and prints what is likely and what 8 in 10 of them stayed under. Tell the person in two or three lines what fits in this 5-hour window, what the whole list takes of the week, and before which step the work moves to a new chat, with both numbers, and say that it is rough. Then go ahead. Stop for their choice only when the list doesn't fit the week, or would leave almost nothing of it.
+
+After each finished step, read the meter again, and open the new chat at the marked step. When the points really used differ from the forecast by more than a quarter, run it again on the open steps with `--factor <really used / forecast>`. Chats that run at the same time move the same meter, so take what this chat really used from `python -I "<this skill's folder>/../agentbudget/scripts/budget.py" --since <time the plan started>`.
 
 ## Where a message belongs
 
@@ -48,8 +60,6 @@ python -I "<this skill's folder>/scripts/cost.py" --work <messages of work left>
 | STAY | stay, even when they asked for a thread, and give the reason in one line |
 
 Without a note, stay and say nothing in the middle of a step, for a small follow-up, or when the next part needs the exact words of this chat.
-
-**Before a big job, in any chat,** compare the credits it prints with what is left. `/status` or the usage page shows that to the person, so ask them when you can't see it. If it won't fit, or would leave almost nothing, tell them before you start.
 
 If they first want to check that you understood, restate it here and say that the chat opens on their yes. Their yes opens it, nothing else comes first. If they want to stay, stay for that subject.
 

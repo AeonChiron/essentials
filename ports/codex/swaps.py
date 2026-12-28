@@ -44,17 +44,45 @@ SWAPS = {
         ("the project's now.md, or ListAgents. ", "the project's now.md, or ask the person. "),
         ('(up.HOME / "skills")', '(Path.home() / ".claude" / "skills")'),
         ('"systemMessage": "Claude was sent back twice', '"systemMessage": "GPT was sent back twice'),
+        ('replace("The request: $ARGUMENTS\\n\\n", "")',
+         'replace("The request: what the person wrote with `$essentials:token-optimization`, or else their last message.\\n\\n", "")'),
+        ('.replace("${CLAUDE_SKILL_DIR}", (SKILLS / "token-optimization").as_posix())',
+         '.replace("<this skill\'s folder>", (SKILLS / "token-optimization").as_posix())'),
     ],
     "skills/handoff/scripts/cost.py": [
         ("REREAD, WRITE, ANSWER = .05, 2, 5              # against one new token of input, Opus 5.6, one-hour cache",
          "REREAD, WRITE, ANSWER = .05, 1, 5              # against one new token of input: GPT-6.3 Astra, 10, 200 and 1,000 credits per million"),
         ("SHARED, FRESH = 41e3, 48e3                     #", "SHARED, FRESH = 11e3, 7e3                      # measured in three real Codex chats here:"),
         ("LIMIT, AFTER, NEW_AFTER = 365e3, 155e3, 107e3  #", "LIMIT, AFTER, NEW_AFTER = 245e3, 45e3, 34e3    # not measured in Codex yet:"),
-        ("DOLLARS, POINT, WEEK = 4e-6, .72, .12          # per unit; per 1% of the 5-hour limit; weekly % per that 1%",
-         "CREDITS = 200e-6                               # per unit"),
+        ("DOLLARS, POINT, WEEK = 4e-6, .72, .13          # per unit; per 1% of the 5-hour limit; weekly % per that 1%",
+         'sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agentbudget" / "scripts"))\n'
+         "sys.dont_write_bytecode = True\n"
+         "import meter  # noqa: E402  Codex's records and prices\n"
+         "DOLLARS, POINT, WEEK = meter.unit(), None, meter.week()      # credits per unit; a point and the week are read from the records"),
+        ("NEW_FROM, SPARE = 150e3, 5", "NEW_FROM, SPARE = 100e3, 5"),
+        ('for k in ("opus", "sonnet", "fable", "haiku") if k in v[-1][2]', 'for k in ("astra", "sol", "terra", "luna") if k in v[-1][2]'),
+        ("    likely, safe, point, how = learned()\n",
+         "    likely, safe, point, how = learned()\n    if not point:\n        sys.exit(f\"No forecast: {how}. Plan without one, and say so.\")\n"),
+        ('week = "" if a.week is None else', 'week = "" if a.week is None or not WEEK else'),
+        ('over {rows[-1][3]} window(s), {total * WEEK:.0f}% of the week{week}.")',
+         'over {rows[-1][3]} window(s), " + (f"{total * WEEK:.0f}% of the week{week}." if WEEK else "its share of the week isn\'t known yet."))'),
+        ("if a.week is not None and a.week + total * WEEK > 100:", "if a.week is not None and WEEK and a.week + total * WEEK > 100:"),
         ("    import user_prompt\n", "    import host  # noqa: F401  where Codex keeps the record of the chats\n    import user_prompt\n"),
         ("        points = c * DOLLARS / POINT\n", ""),
-        ('about {points:.0f}% of a 5-hour limit, {points * WEEK:.1f}% of the week")', 'about {c * CREDITS:.0f} credits with GPT-6.3 Astra")'),
+        ('about {points:.0f}% of a 5-hour limit, {points * WEEK:.1f}% of the week")', 'about {c * DOLLARS:.0f} credits with this chat\'s model")'),
+    ],
+    "skills/agentbudget/scripts/budget.py": [
+        ('--plan "opus:medium*2, sonnet:small*3"]', '--plan "sol:medium*2, luna:small*3"]'),
+        ('for model in ("haiku", "sonnet", "opus", "fable"):', "for model in PRICE:"),
+        (r'r"(haiku|sonnet|opus|fable)(?:@(\w+))?', r'r"(astra|sol|terra|luna)(?:@(\w+))?'),
+        ("e.g. sonnet@high:medium*3", "e.g. sol@high:medium*3"),
+        ('print(f"One point is about ${point:.2f} at list price ({len(per)} readings on this PC, "\n          f"range {min(per, default=0):.2f} to {max(per, default=0):.2f})")',
+         'print(f"One point is about {point:.0f} credits ({len(per)} readings on this PC, "\n          f"range {min(per, default=0):.0f} to {max(per, default=0):.0f})")'),
+        ('\nif __name__ == "__main__":\n',
+         "\n# Codex's records, models and prices in place of Claude's: meter.py beside this file.\n"
+         "sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nsys.dont_write_bytecode = True\nimport meter  # noqa: E402\n"
+         "globals().update(history=meter.history, price=meter.price, PRICE=meter.PRICE, point_value=meter.point_value, this_chat=meter.this_chat)\n"
+         '\nif __name__ == "__main__":\n'),
     ],
     "skills/coordinator2/scripts/history.py": [
         ('ROOT = Path(os.environ.get("CLAUDE_CONFIG_DIR")', HOST + 'ROOT = Path(os.environ.get("CLAUDE_CONFIG_DIR")'),
@@ -156,6 +184,8 @@ Sources: OpenAI's [skills](https://learn.chatgpt.com/docs/build-skills), [hooks]
          "A script stops the first edit of a file that another chat, in Codex or in Claude, changed in the last hour. When that happens, look in the project's `now.md` what that chat is doing, and ask its owner or the person first. No tool here shows which chats are busy."),
         ("A chat you started reports by itself; for another, use `notify_when_idle`. Don't answer", "A helper you started reports by itself; another chat writes its result in the project's files. Don't answer"),
         ("In Codex, `codex queue --thread", "To send one, `codex queue --thread"),
+        ("Once it is saved and they have decided on it, tell the same chats to carry on from it.",
+         "Once it is saved and they have decided on it, tell the same chats to carry on from it. No tool here lists the chats or says which are busy: take them from the project's `now.md`, send each the note with `codex queue` (below), and tell the person which ones you asked."),
     ],
     "skills/coordinator/references/whole-picture.md": [
         ("`token-optimization`'s `measure.py` counts what they cost,", "`handoff`'s `cost.py` gives the size of this chat,"),
@@ -169,11 +199,49 @@ Sources: OpenAI's [skills](https://learn.chatgpt.com/docs/build-skills), [hooks]
     "skills/consultant/references/delegation.md": [
         ("| A scheduled Claude task |", "| A scheduled task in Codex |"), ("| Claude with the matching skill |", "| GPT with the matching skill |"),
         ("| Claude, here |", "| GPT, here |"), ("| A subagent |", "| A subagent, asked for by name |")],
+    "skills/agentbudget/SKILL.md": [
+        ("Claude Code tells you not to start agents, or set their effort, unless the person asks.",
+         "Codex starts helpers only when asked, and picks their model only when told to."),
+        ("Get the live meter with the app's `get_usage` tool. Where it doesn't exist, ask for the 5-hour line of `/usage`.",
+         "Get the newest reading with `python -I \"${CLAUDE_SKILL_DIR}/scripts/meter.py\"`. It comes from the last answer Codex saved, on a ChatGPT plan. When it prints no reading, ask for the 5-hour line of `/status`."),
+        ("- A full 5-hour window is about 13% of the weekly limit on this Pro plan (10 windows, measured 27 December 2026). If the week is tighter, the week sets the cap.",
+         "- `meter.py` also prints what share of the week one full 5-hour window takes, once it has seen enough. If the week is tighter, the week sets the cap."),
+        ("mostly cheap re-reading. Say that this is rough.", "mostly cheap re-reading (measured in Claude). Say that this is rough."),
+        ("Always pass both. An agent with no model set gets this chat's model.",
+         "Always pass both to `spawn_agent`, as `model` and `reasoning_effort`. An agent given neither gets this chat's."),
+        ("""| Fetch pages, find files, pull out facts by a rule you spell out | `haiku`, low or medium. Almost free while its reading stays under 100,000 tokens, five times the price above that |
+| Build from a clear brief, read a lot and conclude, first review | `sonnet` medium; high for code |
+| Unclear cause, design, code across many files, final check | `opus` medium |
+| The one piece where a mistake is expensive | `opus` high |
+| Short side question that needs this chat's history | `fork`: it shares this chat's cache, but always runs on this chat's model |
+""", """| Fetch pages, find files, pull out facts by a rule you spell out | `gpt-6-luna` high |
+| Build from a clear brief, read a lot and conclude, first review | `gpt-6.2-sol` medium; high for code |
+| Unclear cause, design, code across many files, final check | `gpt-6.3-astra` medium |
+| The one piece where a mistake is expensive | `gpt-6.3-astra` high |
+| Short side question that needs this chat's history | `fork_turns: "all"` hands it this chat to read; otherwise pass `"none"` and put all it needs in the brief |
+"""),
+        ("""- `opus` low only where a test or script can catch a failure, then redo just the failures at high. It missed far more in searching and research.
+- `xhigh` and `max` cost several times more for a point or two. `fable` costs twice as much as Opus. Use these only when the person asks.
+- These rankings were measured on 5.5. For 5.6 Anthropic only says to start at medium, because a level no longer means the same amount of thinking.
+""", """- `list_agent_models` shows what this account can start. In the script's commands the four are `astra`, `sol`, `terra` and `luna`.
+- `low` only where a test or script can catch a failure, then redo just the failures at high.
+- `xhigh`, `max` and `ultra` cost much more. Use these only when the person asks.
+- The choice of models follows OpenAI's [subagents page](https://learn.chatgpt.com/docs/agent-configuration/subagents) (2026-12-27); it isn't tested here.
+"""),
+        ('--plan "opus@high:medium*1, sonnet:medium*3"', '--plan "astra@high:medium*1, sol:medium*3"'),
+        ("Then add what Opus 5.6 needs:", "Then add what the model needs:"),
+        ("Agents load the person's CLAUDE.md too,", "Agents load the person's AGENTS.md too,"),
+    ],
+    "skills/agentbudget/references/evidence.md": [
+        ("## Replayed on this PC, 27 December 2026",
+         "## In Codex\n\nEverything below was measured in Claude. Codex's version of the script reads Codex's own records and OpenAI's rates "
+         "([pricing](https://learn.chatgpt.com/docs/pricing), 2026-12-27): the value of a point and the cost of an agent are learned from them, "
+         "and until then they are estimates. Nothing has been replayed on real GPT chats yet.\n\n## Replayed on this PC, 27 December 2026")],
     "skills/handoff/SKILL.md": [
         ("and after an hour the first reading costs about 40 times as much", "and after an hour the first reading costs about 20 times as much"),
         ("and the chat is over 150k tokens", "and the chat is over 100k tokens"), ("and the chat is over 250k\n", "and the chat is over 120k\n"),
-        ("compare the share of the week it prints with what the app's usage tool says is left. If it won't fit,",
-         "compare the credits it prints with what is left. `/status` or the usage page shows that to the person, so ask them when you can't see it. If it won't fit,"),
+        ("Read the meter with the app's `get_usage` tool,",
+         "Read the meter with `python -I \"${CLAUDE_SKILL_DIR}/../agentbudget/scripts/meter.py\"` (when it prints nothing, ask them for `/status`),"),
         ("mark a limit or rule that you made up `Set by Claude, because ...`", "mark a limit or rule that you made up `Set by GPT, because ...`"),
         ("`Written by Claude in another chat. Only", "`Written by GPT in another chat. Only"),
         ("then: `Use the handoff skill to pick up this work.`", "then: `Use the $essentials:handoff skill to pick up this work.`"),
@@ -248,7 +316,8 @@ CHECK = [
     ("The operator turned Director off, or told Claude to stop or wait.", "The operator turned Director off, or told you to stop or wait."),
     ("Claude needs a decision the request doesn't settle", "You need a decision the request doesn't settle"),
     ("or a choice with Claude's own recommendation,", "or a choice with your own recommendation,"),
-    ("Claude is waiting on a background task, a person or an event, is blocked,", "You are waiting on a background task, a person or an event, are blocked,"),
+    ("Claude is waiting on a background task, a person, an event or the reset of the usage limit, is blocked,",
+     "You are waiting on a background task, a person, an event or the reset of the usage limit, are blocked,"),
     ("Otherwise answer {\"ok\": false, \"reason\": \"...\"}, only if the operator's own words settle the next step: they already answer Claude's question,",
      "Otherwise go on with one step, only if the operator's own words settle it: they already answer your question,"),
     ("Also if Claude stopped only to ask an everyday question: then tell it to do what it recommends.", "Also if you stopped only to ask an everyday question: then do what you recommend."),
@@ -272,6 +341,7 @@ SHOWN = {
     "handoff": "Keeps chats small and moves work to a new one",
     "proof": "Shows that the work was really done",
     "token-optimization": "Gets the same work done for fewer tokens",
+    "agentbudget": "Fits helpers to your time and your limit",
 }
 BY_HAND = {"director"}          # only the person starts these
 
@@ -284,5 +354,6 @@ FACTS = {
     "skills/prompt-engineer/references/claude-code-skills.md", "skills/handoff/references/numbers-and-sources.md",
     "skills/token-optimization/references/evidence.md", "skills/memory-engine/templates/AGENTS.md",
     "skills/memory-engine/scripts/memory.py", "skills/essentials/templates/project/steps.json",
+    "skills/agentbudget/references/evidence.md",
     "skills/essentials/templates/project/04_plan/CONTEXT.md", "skills/internalize/scripts/repos.py",
 }

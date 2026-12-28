@@ -1,3 +1,5 @@
+For 1.6.3 (2026-12-27): `meter` is new and `opened` now also checks token-optimization's page; both passed then, with `back` and `helper`. The rest was last run on the 1.5.9 build.
+
 ok   start
        yes the wake-up line arrives
        yes internalize's moments arrive
@@ -95,4 +97,11 @@ ok   secret
        yes none is kept
        yes the rest is
 ok   secret without its check: the test fails, as it should
-42 of 42 as expected, in two halves at once, 46 s
+ok   meter
+       yes use elsewhere gives no made-up percent
+       yes the meter reads Codex's record: 10% used, week 12%
+       yes the helper's turns count as a helper's, with its model
+       yes agents get points
+       yes a forecast
+ok   meter without its check: the test fails, as it should
+44 of 44 as expected, in two halves at once, 46 s

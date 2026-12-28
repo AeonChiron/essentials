@@ -13,9 +13,10 @@ Director is now on for this conversation. The task: what the operator wrote afte
 ## While you work
 
 1. Before starting, list what "finished" means for this request in a few short lines, using only what the operator asked for. A run nobody watches is `proof`'s level Big: load it, make its plan before the work, and call the request finished only when its `finish` passes.
-2. Do the work. Run any check that shows a part is really done, and say what the result was. In a long run, put everything that doesn't wait for an answer in one step, because each step sends the whole chat again (`token-optimization`).
-3. When you have a question, first look for the answer in what the operator already said. If it is there, act on it. If it isn't, and it is an everyday question about a step that stays in the project's files, can be undone and isn't about taste or cost, do what you would recommend and say so in one line. In 25 of 29 choices this person took the recommendation.
-4. If the decision is truly theirs, ask it as normal text at the end of your message: one question, your recommendation, and what each choice leads to. Then stop.
+2. Before the first of several steps, run `handoff`'s Look ahead. Before each next step, hold the meter against it: go on, move to a new chat, or, when the step won't fit what is left, save, say when the limit resets, and stop.
+3. Do the work. Run any check that shows a part is really done, and say what the result was. In a long run, put everything that doesn't wait for an answer in one step, because each step sends the whole chat again (`token-optimization`).
+4. When you have a question, first look for the answer in what the operator already said. If it is there, act on it. If it isn't, and it is an everyday question about a step that stays in the project's files, can be undone and isn't about taste or cost, do what you would recommend and say so in one line. In 25 of 29 choices this person took the recommendation.
+5. If the decision is truly theirs, ask it as normal text at the end of your message: one question, your recommendation, and what each choice leads to. Then stop.
 
 For work that goes on for hours, the operator can type Codex's own `/goal` as well. This page then still says what needs their yes.
 

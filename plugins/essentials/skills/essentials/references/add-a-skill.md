@@ -2,7 +2,7 @@
 
 **Whenever a skill's text is written or changed,** also in the middle of other work: `prompt-engineer` writes it by its guide for skills, and `coordinator2` holds it against its page for the model before it is saved. Open both pages at that moment, also when you read them earlier in the chat. The rest of this page is for the pack itself.
 
-**A new skill is made with `skill-creator`,** which comes with Codex, so the pack holds no copy of it. It leads: what the skill is for, the draft, and trying it on real requests. The other two do their part inside its steps. Its trial runs use helpers, so ask for those once, with the number; without a yes, say that it wasn't tried out. Save it the way step 8 says for the plugin it belongs to.
+**A new skill, a real rework of one, or a port is made with `skill-creator`,** which comes with Codex, so the pack holds no copy of it. It leads: what the skill is for, the draft, and trying it on real requests against the old version. The other two do their part inside its steps. A change of a few lines needs only those two. Its trial runs use helpers, so ask for those once, with the number; without a yes, say that it wasn't tried out. Save it the way step 8 says for the plugin it belongs to.
 
 When the person asks for a skill to join, that is the yes. These steps are the same every time.
 
