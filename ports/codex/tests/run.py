@@ -270,7 +270,7 @@ def t_summary(pc):
     c.say("Go on", say("ok", 5000), say("ok"), say("ok"), more=("-c", "model_auto_compact_token_limit=1000"))
     c.say("And on", say("ok"), say("ok"), say("ok"))
     text = c.record().read_text(encoding="utf-8")
-    return [("the summary was noticed", '"compact_boundary"' in text), ("coordinator is back", "coordinator is always on" in c.last)]
+    return [("the summary was noticed", '"compact_boundary"' in text), ("coordinator is back", "coordinator and token-optimization are always on" in c.last)]
 
 
 def t_proof(pc):
@@ -340,7 +340,9 @@ def t_long(pc):
 def t_garbled(pc):
     """GPT is told how to read special signs, and warned when they come in garbled; a good reading gives no warning."""
     (pc.work / "a.txt").write_text("Café “Zoë” – 3 × 4", encoding="utf-8")
-    bad = Chat(pc).say("read it", run("Get-Content -Raw a.txt"), say("ok"))
+    # the signs as they look when garbled, written that way: newer PowerShell reads UTF-8 right by itself, as on GitHub
+    (pc.work / "b.txt").write_text("Café “Zoë” – 3 × 4".encode("utf-8").decode("cp1252", "replace"), encoding="utf-8")
+    bad = Chat(pc).say("read it", run("Get-Content -Raw -Encoding utf8 b.txt"), say("ok"))
     good = Chat(pc).say("read it", run("Get-Content -Raw -Encoding utf8 a.txt"), say("ok"))
     return [("told at the start", "-Encoding utf8" in bad.first), ("warned", "signs in this output are garbled" in bad.last), ("the right way reads well", "Café “Zoë” – 3 × 4" in good.last.replace('\\"', '"')),
             ("and gives no warning", "are garbled" not in good.last)]
