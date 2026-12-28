@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.5.9** — A Claude Code plugin of 14 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.6.3** — A Claude Code plugin of 15 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -11,13 +11,13 @@ Pairs with **Essentials Design** (companion visual design plugin).
 Essentials separates **events**, **triggers**, **judgment**, **computation**, and **storage**:
 
 - **Hooks** (`hooks/`): Deterministic triggers (`SessionStart` via `wake.json`, `UserPromptSubmit` via `user_prompt.py`) that run outside the model.
-- **Skills** (`skills/`): 14 focused skills loaded only when needed.
+- **Skills** (`skills/`): 15 focused skills loaded only when needed.
 - **Scripts**: Python standard-library-only scripts (`memory.py`, `proof.py`, `cost.py`, `measure.py`, etc.) for deterministic checks, retrieval, and cost calculations.
 - **Files**: Plain-text project folders for persistent state, checks, handoffs, and sources.
 
 ---
 
-## Included Skills (14)
+## Included Skills (15)
 
 | Skill | Responsibility | Activation |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 | `internalize` | Saves handed-over material first and organizes each part | By moment |
 | `token-optimization` | Achieves the same result in fewer steps and filters noisy output | By moment |
 | `bug-free` | Traces root causes before anything is edited | By moment |
+| `agentbudget` | Fits helper agents to the time and usage limit available | By moment |
 | `proof` | Agrees checks upfront, runs them, and records verifiable evidence | By moment |
 | `consultant` | Identifies the primary bottleneck of a project | Offered |
 | `x1` | Finds the best current method for a task | Offered |
@@ -69,7 +70,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 │   ├── hooks.json           # SessionStart and UserPromptSubmit hook definitions
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders
 │   └── wake.json            # SessionStart context injection
-├── skills/                  # 14 core skills (SKILL.md, references/, scripts/, templates/)
+├── skills/                  # 15 core skills (SKILL.md, references/, scripts/, templates/)
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── LICENSE

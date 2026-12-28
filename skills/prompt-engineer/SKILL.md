@@ -1,6 +1,6 @@
 ---
 name: prompt-engineer
-description: Distills a rough request or voice note into a short, precise prompt, swapping everyday descriptions for the exact terms an expert would use. Use on /prompt-engineer, when asked to write or improve a prompt, when a big request describes something technical in everyday words, or when writing a skill, agent, hook or CLAUDE.md.
+description: Distills a rough request or voice note into a short, precise prompt, swapping everyday descriptions for the exact terms an expert would use. Use on /prompt-engineer, when asked to write or improve a prompt, when a big request describes something technical in everyday words, or when writing a skill, agent, hook or CLAUDE.md. Not for polishing a letter, post or other text that people will read.
 ---
 
 # Prompt engineer

@@ -1,6 +1,6 @@
 ---
 name: "coordinator"
-description: "Keeps the right skill within reach. Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2)."
+description: "Keeps the right skill within reach. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2). Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice."
 ---
 
 # Coordinator
@@ -51,7 +51,7 @@ You know who does what, `director` picks the next step from it when it runs, and
 
 When a project has several open chats, one of them is its control room, where the person hears the whole picture and decides. If there is none, open it. Its section on the same page says how it works.
 
-Each chat has its own files. Before you change a file another chat may be working on, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
+Each chat has its own files. Before you change a file another chat may be working on, when a skill is about to change, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
 
 ## 5. When the casting was wrong
 

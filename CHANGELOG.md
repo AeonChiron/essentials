@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.3] - 2026-12-27
+- Added `agentbudget`: plans helper agents to fit a time and token budget.
+- `handoff`: "Look ahead" forecasts what a plan will take of the usage limit.
+- `director`: checks that forecast before each step.
+- `token-optimization` is now always on, together with `coordinator`.
+- Skill descriptions now say when to use each skill and when not to.
+
 ## [1.5.9] - 2026-12-27
 - `proof`: prefer one sharp, cheap test over many that repeat each other.
 - Renamed `debug` to `bug-free`, so Claude Code's own `/debug` stays available.
