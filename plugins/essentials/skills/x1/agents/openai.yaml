@@ -1,0 +1,3 @@
+interface:
+  display_name: "x1"
+  short_description: "Finds the best current way to do something"

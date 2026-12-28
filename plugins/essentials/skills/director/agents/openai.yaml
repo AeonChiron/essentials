@@ -1,0 +1,5 @@
+interface:
+  display_name: "director"
+  short_description: "Keeps going until the request is finished"
+policy:
+  allow_implicit_invocation: false

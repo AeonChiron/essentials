@@ -1,0 +1,70 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "additionalContextLimit": 4000,
+            "command": "P=$(command -v python3 || command -v python) || exit 0; \"$P\" -I \"${PLUGIN_ROOT}/hooks/codex.py\" || exit 0",
+            "commandWindows": "if (Test-Path \"${PLUGIN_ROOT}/hooks/codex.py\") { python -I \"${PLUGIN_ROOT}/hooks/codex.py\" }; exit 0"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "additionalContextLimit": 4000,
+            "command": "P=$(command -v python3 || command -v python) || exit 0; \"$P\" -I \"${PLUGIN_ROOT}/hooks/codex.py\" || exit 0",
+            "commandWindows": "if (Test-Path \"${PLUGIN_ROOT}/hooks/codex.py\") { python -I \"${PLUGIN_ROOT}/hooks/codex.py\" }; exit 0"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 120,
+            "command": "P=$(command -v python3 || command -v python) || exit 0; \"$P\" -I \"${PLUGIN_ROOT}/hooks/codex.py\" || exit 0",
+            "commandWindows": "if (Test-Path \"${PLUGIN_ROOT}/hooks/codex.py\") { python -I \"${PLUGIN_ROOT}/hooks/codex.py\" }; exit 0"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|\\w*spawn_agent|\\w*update_plan)$",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "additionalContextLimit": 4000,
+            "command": "P=$(command -v python3 || command -v python) || exit 0; \"$P\" -I \"${PLUGIN_ROOT}/hooks/codex.py\" || exit 0",
+            "commandWindows": "if (Test-Path \"${PLUGIN_ROOT}/hooks/codex.py\") { python -I \"${PLUGIN_ROOT}/hooks/codex.py\" }; exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch|view_image)$",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "additionalContextLimit": 4000,
+            "command": "P=$(command -v python3 || command -v python) || exit 0; \"$P\" -I \"${PLUGIN_ROOT}/hooks/codex.py\" || exit 0",
+            "commandWindows": "if (Test-Path \"${PLUGIN_ROOT}/hooks/codex.py\") { python -I \"${PLUGIN_ROOT}/hooks/codex.py\" }; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

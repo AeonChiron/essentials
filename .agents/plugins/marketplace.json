@@ -1,0 +1,20 @@
+{
+  "name": "essentials-local",
+  "interface": {
+    "displayName": "Essentials (this PC)"
+  },
+  "plugins": [
+    {
+      "name": "essentials",
+      "source": {
+        "source": "local",
+        "path": "./plugins/essentials"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

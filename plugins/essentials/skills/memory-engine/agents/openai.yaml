@@ -1,0 +1,3 @@
+interface:
+  display_name: "memory-engine"
+  short_description: "Remembers each project between chats"

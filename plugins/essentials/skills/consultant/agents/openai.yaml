@@ -1,0 +1,3 @@
+interface:
+  display_name: "consultant"
+  short_description: "Finds what really holds a project back"

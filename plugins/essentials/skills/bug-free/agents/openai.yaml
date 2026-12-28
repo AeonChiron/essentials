@@ -1,0 +1,3 @@
+interface:
+  display_name: "bug-free"
+  short_description: "Finds and fixes the root cause of a fault"

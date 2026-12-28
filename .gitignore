@@ -20,3 +20,6 @@ Desktop.ini
 # Local logs & temporary files
 *.log
 *.tmp
+
+# The build of the Codex version, before it is copied to plugins/
+ports/codex/raw/

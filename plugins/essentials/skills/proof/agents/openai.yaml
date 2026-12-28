@@ -1,0 +1,3 @@
+interface:
+  display_name: "proof"
+  short_description: "Shows that the work was really done"

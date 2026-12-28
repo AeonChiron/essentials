@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "The essentials pack is installed. When a message begins or continues real work (a project, something to make, plan or decide with several parts, or a change to a skill), load the essentials:essentials skill before you start, once in a chat. Leave it closed for a quick question, a small fix or just talking."
+  }
+}

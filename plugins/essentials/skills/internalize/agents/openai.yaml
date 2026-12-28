@@ -1,0 +1,3 @@
+interface:
+  display_name: "internalize"
+  short_description: "Takes in repos, tools and ideas you hand over"

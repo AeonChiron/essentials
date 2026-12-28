@@ -1,0 +1,3 @@
+interface:
+  display_name: "coordinator"
+  short_description: "Offers the right skill once, at its moment"
