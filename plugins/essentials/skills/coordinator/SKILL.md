@@ -1,6 +1,6 @@
 ---
 name: "coordinator"
-description: "Keeps the right skill within reach. Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2)."
+description: "Keeps the right skill within reach. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2). Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice."
 ---
 
 # Coordinator

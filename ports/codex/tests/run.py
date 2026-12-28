@@ -3,6 +3,7 @@
 
     python -I run.py            every test, and every test again with its check removed
     python -I run.py NAME ...   only these
+    python -I run.py --part 1/2 the first half, so that GitHub can run both halves at once
 
 Costs nothing: a pretend GPT on this PC answers (fake_model.py). Everything happens in a throwaway home folder, so the
 person's Codex, projects and settings are never read or changed.
@@ -89,6 +90,13 @@ class Pc:
         wipe(self.root)
 
 
+def pretend(port):
+    """What makes Codex talk to the pretend GPT."""
+    provider = f'model_providers.fake={{name="fake",base_url="http://127.0.0.1:{port}/v1",env_key="FAKE_KEY",wire_api="responses",request_max_retries=0,stream_max_retries=0}}'
+    return ["-c", 'model_provider="fake"', "-c", provider, "-c", 'model="gpt-6.3-astra"', "--disable", "enable_request_compression",
+            "--skip-git-repo-check", "--dangerously-bypass-hook-trust", "--dangerously-bypass-approvals-and-sandbox", "--json"]
+
+
 class Chat:
     def __init__(self, pc):
         self.pc, self.id = pc, None
@@ -96,10 +104,7 @@ class Chat:
     def say(self, prompt, *replies, more=()):
         """The person sends this, GPT answers with these. Gives back everything Codex sent to GPT, and what Codex printed."""
         fake = Fake(replies)
-        provider = f'model_providers.fake={{name="fake",base_url="http://127.0.0.1:{fake.port}/v1",env_key="FAKE_KEY",wire_api="responses",request_max_retries=0,stream_max_retries=0}}'
-        flags = ["-c", 'model_provider="fake"', "-c", provider, "-c", 'model="gpt-6.3-astra"', "--disable", "enable_request_compression", *more,
-                 "--skip-git-repo-check", "--dangerously-bypass-hook-trust", "--dangerously-bypass-approvals-and-sandbox", "--json"]
-        cmd = [CODEX, "exec", *(["resume", self.id] if self.id else []), *flags, prompt]
+        cmd = [CODEX, "exec", *(["resume", self.id] if self.id else []), *pretend(fake.port), *more, prompt]
         r = subprocess.run(cmd, env=self.pc.env, cwd=self.pc.work, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=170)
         fake.close()
         self.out = r.stdout + r.stderr
@@ -360,7 +365,12 @@ def one(name, faulty):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    names = sys.argv[1:] or [n[2:] for n in globals() if n.startswith("t_")]
+    names = [n[2:] for n in globals() if n.startswith("t_")]
+    if sys.argv[1:2] == ["--part"]:
+        part, parts = map(int, sys.argv[2].split("/"))
+        names = names[part - 1::parts]
+    else:
+        names = sys.argv[1:] or names
     jobs = [(n, f) for n in names for f in (False, True) if not f or n in FAULTS]
     bad, begun = 0, time.time()
     Pc.first = Pc()

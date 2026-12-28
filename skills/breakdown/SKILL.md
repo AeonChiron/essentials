@@ -1,6 +1,6 @@
 ---
 name: breakdown
-description: Goal factoring. Takes a goal, project, hard question or vague step apart until every step is one clear action with a check, finds the steps, decisions and assumptions nobody mentioned, and ends with exactly what it needs from the person. Also turns a method into a framework or protocol they can reuse. Use on /breakdown, or when the person says "break this down", "goal factoring", "make me a framework" or "protocol", "what are all the steps" or "what do you need from me". Not for finding what holds a project back (consultant) or the best method (x1).
+description: Goal factoring. Use on /breakdown, or when the person says "break this down", "goal factoring", "make me a framework" or "protocol", "what are all the steps" or "what do you need from me". Not for finding what holds a project back (consultant) or the best method (x1). Takes a goal, project, hard question or vague step apart until every step is one clear action with a check, finds the steps, decisions and assumptions nobody mentioned, and ends with exactly what it needs from the person. Also turns a method into a framework or protocol they can reuse.
 argument-hint: "[a goal, project, question, method or step]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: "x1"
-description: "Finds the best, freshest systems and approaches for any topic: newest measured research and the best current practice, dated and ranked, then applied. Use whenever the user says \"X1\" (\"X1 this\", \"X1 the checklist\") or asks for the best possible, cutting-edge or most evolved version of anything."
+description: "Finds the best, freshest systems and approaches for any topic: newest measured research and the best current practice, dated and ranked, then applied. Use whenever the user says \"X1\" (\"X1 this\", \"X1 the checklist\") or asks for the best possible, cutting-edge or most evolved version of anything. Not for a quick fact, finding who already built it (compare) or what holds a project back (consultant)."
 ---
 
 # X1

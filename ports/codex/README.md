@@ -7,6 +7,7 @@ Claude's essentials 1.5.9, made to run in Codex 0.180.0. Built and tested on Win
 | [differences.md](differences.md) | every line that differs from Claude's version |
 | [tests/results.txt](tests/results.txt) | what each test saw |
 | [tests/readable.txt](tests/readable.txt) | whether everything Claude wrote arrives at GPT as written |
+| [tests/triggers.json](tests/triggers.json) | 84 requests: for each skill, three that should open it and three that shouldn't. **No real GPT has answered them yet** |
 
 ## How it works
 
@@ -16,6 +17,9 @@ Claude's essentials 1.5.9, made to run in Codex 0.180.0. Built and tested on Win
 
 - **Readable for GPT:** `python -I tests/readable.py` compares every page, and a project saved by Claude, with what Codex would send to GPT. It found two faults, now solved without changing Claude's words: Codex cuts a page called by name at 8,000 characters (a script adds the rest), and Windows PowerShell garbles signs such as é and × (GPT is told how to read them, and warned when it happens).
 
+- **Which skill opens:** `python -I tests/triggers.py` checks that the list of requests is complete, and `--pretend` that the test can tell a right answer from a wrong one. Both are free. Only `--live` shows what GPT really does. It starts one chat for each request and uses your allowance, so `--live --each 1` begins with 27.
+- **At every upload,** [GitHub](../../.github/workflows/codex-port.yml) builds this version again, compares it with what stands here, and runs all the free tests in the real Codex on Windows. It needs no account.
+
 After a change in Claude's version: `python -I port.py`, then the tests. They run without Claude and without GPT.
 
 ## Earlier attempts I looked at first
@@ -23,7 +27,7 @@ After a change in Claude's version: `python -I port.py`, then the tests. They ru
 | Attempt | What I found | Taken over |
 |---|---|---|
 | the GPT copy on GitHub, from Claude's 1.4.5 | rewrote the pages; the hooks only add a reminder | a build script that makes one version from the other |
-| Codex's own `Essentials-1.5.9-Codex.zip` | 29% of Claude's words stand in unchanged lines (here 86%), and it has no hooks | nothing; it showed what gets lost |
+| Codex's own `Essentials-1.5.9-Codex.zip` | 29% of Claude's words stand in unchanged lines (here 85%), and it has no hooks | nothing; it showed what gets lost |
 | [claude-plugin-port](https://github.com/flavien-ia/claude-plugin-port) (909bcad) | runs Claude's hooks as they are, fed in Claude's form | the same idea. These rules also read back the whole chat, which it doesn't give them, so the hooks here keep that record |
 | [claude-codex-converter](https://github.com/AlexCodeDev3/claude-codex-converter) (312bf36), [acplugin](https://github.com/tokenRollAI/acplugin) (49d9ba2) | turn files into the other form and list what needs a look | nothing |
 
@@ -32,7 +36,7 @@ After a change in Claude's version: `python -I port.py`, then the tests. They ru
 | Guideline | Met? | How |
 |---|---|---|
 | [Skills](https://learn.chatgpt.com/docs/build-skills): name and description at the top, settings in `agents/openai.yaml` | yes | for all 14; `director` can only be started by the person |
-| [Descriptions](https://developers.openai.com/plugins/deploy/submission-errors): 1,024 characters at most | yes | the build checks it |
+| [Descriptions](https://developers.openai.com/plugins/deploy/submission-errors): 1,024 characters at most | yes | the build checks it, and that each says within 200 characters when to use the skill, and what it is not for. The 200 is our own limit; [OpenAI](https://learn.chatgpt.com/docs/build-skills) only says that long lists get shortened |
 | [Hooks](https://learn.chatgpt.com/docs/hooks): documented events and answers only, the person trusts them first | yes | nothing goes around the trust step |
 | [Hooks](https://learn.chatgpt.com/docs/hooks): Codex's chat file has no fixed form | mostly | read for one thing, the size of the chat; when that fails, only the notes about big chats stop |
 | [Hooks](https://learn.chatgpt.com/docs/hooks): no secrets in what a hook writes | mostly | common keys and passwords are hidden in the record; an unusual one can slip through |

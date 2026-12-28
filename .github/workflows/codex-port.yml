@@ -1,0 +1,69 @@
+# The Codex version is built from Claude's skills. At every upload this checks that it was built again, and that its rules still work.
+# No account and no GPT: Codex itself runs, and a pretend GPT answers it (ports/codex/tests/fake_model.py).
+name: Codex port
+
+on:
+  push:
+    branches: [main, codex-port]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-port-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: What stands here is what the build gives
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build it and compare
+        run: python3 -I ports/codex/port.py --check
+      - name: The list of test requests is complete
+        run: python3 -I ports/codex/tests/triggers.py
+      - name: A planted fault makes the comparison fail
+        run: |
+          echo "a line nobody built" >> plugins/essentials/skills/x1/SKILL.md
+          if python3 -I ports/codex/port.py --check; then echo "::error::the planted fault wasn't noticed"; exit 1; fi
+
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "The rules, first half", run: "run.py --part 1/2"}
+          - {name: "The rules, second half", run: "run.py --part 2/2"}
+          - {name: "Every page arrives whole", run: "readable.py"}
+          - {name: "The trigger test tells right from wrong", run: "triggers.py --pretend"}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Codex
+        run: |
+          npm install --global @openai/codex@0.180.0
+          # npm's own codex.cmd breaks quoted settings, so the tests get the program itself
+          exe=$(find "$(npm root --global | tr '\\' '/')/@openai" -name codex.exe | head -1)
+          "$exe" --version
+          cygpath -w "$(dirname "$exe")" >> "$GITHUB_PATH"
+      - name: Build it
+        run: python -I ports/codex/port.py
+      - name: Test it
+        run: |
+          set -o pipefail
+          if python -I ports/codex/tests/${{ matrix.run }} 2>&1 | tee result.txt; then
+            echo "::notice::$(tail -1 result.txt)"
+          else
+            # in the open, because GitHub shows the full log only to people who are signed in
+            grep -E "FAIL|NO  |Error|don't arrive|as expected|arrive exactly" result.txt | head -9 | sed 's/^ */::error::/'
+            exit 1
+          fi

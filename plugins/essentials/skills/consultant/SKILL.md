@@ -1,6 +1,6 @@
 ---
 name: consultant
-description: Acts as an expert AI consultant on a whole project or business. Finds the one bottleneck that matters most, breaks the goal into concrete steps, decides who or what should do each step (the person, GPT, a skill, an agent, a script, a schedule, a specialist), and gives an ordered plan with proof for each step. Use on $essentials:consultant, or when the person asks where to start on a big project, what is holding it back, how to split up or delegate the work, or what to automate. Not for one small, clear task; just do that.
+description: Acts as an expert AI consultant on a whole project or business. Use on $essentials:consultant, or when the person asks where to start on a big project, what is holding it back, how to split up or delegate the work, or what to automate. Not for one small, clear task; just do that. Finds the one bottleneck that matters most, breaks the goal into concrete steps, decides who or what should do each step (the person, GPT, a skill, an agent, a script, a schedule, a specialist), and gives an ordered plan with proof for each step.
 ---
 
 # Consultant

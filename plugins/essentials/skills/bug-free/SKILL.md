@@ -1,6 +1,6 @@
 ---
 name: bug-free
-description: Finds and fixes the real root cause of bugs, failing tests, errors, crashes, or unexpected behaviour without blind guess-and-check edits. Enforces reproduction before editing, single-hypothesis tests, a two-strike circuit breaker against false premises, and structural fixes that prevent the bug class from returning. Use on $essentials:bug-free, when the person says "debug this" or "fix this bug", when a test or build fails, when a proof check fails, or when something behaves wrongly. Not for proving finished work (proof) or strategic project bottlenecks (consultant).
+description: Finds and fixes the real root cause of bugs, failing tests, errors, crashes, or unexpected behaviour without blind guess-and-check edits. Use on $essentials:bug-free, when the person says "debug this" or "fix this bug", when a test or build fails, when a proof check fails, or when something behaves wrongly. Not for proving finished work (proof) or strategic project bottlenecks (consultant). Enforces reproduction before editing, single-hypothesis tests, a two-strike circuit breaker against false premises, and structural fixes that prevent the bug class from returning.
 ---
 
 # Bug-free

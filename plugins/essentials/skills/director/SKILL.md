@@ -1,6 +1,6 @@
 ---
 name: director
-description: Keeps GPT working until the request is really finished, takes the recommended answer on everyday questions, and without a task works through the person's own open wishes. Leaves real decisions and every permission to them.
+description: Keeps GPT working until the request is really finished. Use on $essentials:director, when a long run should go on without the person steering it. Not for a short task or a question. Takes the recommended answer on everyday questions, and without a task works through the person's own open wishes. Leaves real decisions and every permission to them.
 ---
 
 # Director

@@ -1,6 +1,6 @@
 ---
 name: coordinator2
-description: Improves the person's skills from what really happened in a project. Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits the model that runs it (GPT-6.3 or Opus 5.6). Changes a skill only after a yes. Use on $essentials:coordinator2, when a project is finished and they want its lessons put into their skills, or when they ask if a skill is optimized for the model. Not for choosing skills for a task (coordinator).
+description: Improves the person's skills from what really happened in a project. Use on $essentials:coordinator2, when a project is finished and they want its lessons put into their skills, or when they ask if a skill is optimized for the model. Not for choosing skills for a task (coordinator). Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits the model that runs it (GPT-6.3 or Opus 5.6). Changes a skill only after a yes.
 ---
 
 # Coordinator 2

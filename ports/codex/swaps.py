@@ -93,7 +93,7 @@ SWAPS = {
          "The originals in `~/.claude/skills` feed both versions, so edit those. Build Claude's plugin with `python -I ~/.claude/essentials-plugin/build.py`, after adding the skill to its list and raising the version, then the one for Codex with `python -I ~/Projects/my-system/gpt-version/port/port.py`. Ask before you install it, with `codex plugin add essentials@essentials-local`. Then look with `codex plugin list`, tell them what is there now, that changed hooks wait for their trust in Settings > Hooks, and that Claude's own copy is saved from Claude."),
     ],
     "skills/prompt-engineer/SKILL.md": [
-        ("hook or CLAUDE.md.\n---", "hook or AGENTS.md.\n---"),
+        ("hook or CLAUDE.md. Not for", "hook or AGENTS.md. Not for"),
         ("From here to the end of the chat, show the rebuilt prompt",
          "This is off in Codex until the person types `$essentials:prompt-engineer`. If they did, then from there to the end of the chat, show the rebuilt prompt"),
         ("**Trust Claude with the how.**", "**Trust the model with the how.**"),

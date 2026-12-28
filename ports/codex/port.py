@@ -2,6 +2,7 @@
 """Build essentials for Codex from Claude's plugin.
 
     python -I port.py [folder of Claude's essentials]        writes dist/ beside this file, and differences.md
+    python -I port.py --check                                on GitHub: fails when what stands there isn't what the build gives
 
 Claude's version is the only source. Everything that differs is in swaps.py; codex/ holds the two small files that let
 the pack's own rule scripts run on Codex's events. The build stops when an original changed under a swap, when something
@@ -20,16 +21,25 @@ sys.path.insert(0, str(HERE))
 from swaps import BY_HAND, CHECK, F, FACTS, LEFT_OUT, NOTE, SHOWN, SWAPS  # noqa: E402
 
 REPO = HERE.parents[1] if (HERE.parents[1] / ".claude-plugin" / "plugin.json").is_file() else None      # on GitHub this folder is ports/codex
-SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO or Path.home() / ".claude" / "essentials-plugin" / "essentials"
+CHECK_ONLY = "--check" in sys.argv
+GIVEN = [a for a in sys.argv[1:] if a != "--check"]
+SOURCE = Path(GIVEN[0]) if GIVEN else REPO or Path.home() / ".claude" / "essentials-plugin" / "essentials"
 DIST = HERE / "raw" / "dist"      # "raw": the project check skips that name, and the templates in here have links that only work in a new project
 OUT = DIST / "plugins" / "essentials"
+PARTS = (".agents", "plugins/essentials")      # where Codex looks when it installs from GitHub
 LEFT = re.compile(r"\bClaude\b|\bOpus\b|\bSonnet\b|\bHaiku\b|CLAUDE_|\$ARGUMENTS|^!`|\bSkill tool\b|ListAgents|AskUserQuestion|(?:start|detach|get|move)_sessions?\b|"
                   r"_sections?\b|set_session_title|SavePlugin|ListPlugins|notify_when_idle|(?<![\w.~/])/(?:essentials|director|handoff|prompt-engineer)\b", re.M)
 FINE = re.compile(r"~/\.claude/|for Claude\b|Build Claude's plugin|Claude's own (?:copy|setup)|Claude's or Codex's|in Codex or in Claude|and Codex both|GPT, Claude or|"
                   r"Claude works on the same|called Claude is|measured in Claude|\*\*Claude Opus 5\.6:\*\*|GPT-6\.3 or Opus 5\.6|fit-for-opus|saved from Claude|\"Written by Claude")
 KEPT = ("Its hooks check the pack's rules while you work. For that they keep a record of each chat (your messages, commands and changes, without keys or passwords) "
         "in the plugin's data folder on this computer. Nothing is sent anywhere. Delete that folder to remove it, or switch the hooks off in Settings > Hooks.")
+FRONT = 200      # our own limit: OpenAI and Anthropic only say to put the main use first, because long lists get cut at the end
 FIELDS = re.compile(r"^(?:argument-hint|allowed-tools|disable-model-invocation|hooks):.*\n(?:[ \t]+.*\n|- .*\n)*", re.M)
+
+
+def every(root, kind):
+    """In the same order on Windows and Linux."""
+    return sorted(root.rglob(kind), key=lambda p: p.as_posix().lower())
 
 
 def swap(text, pairs, where):
@@ -54,19 +64,25 @@ def page(text, name, main):
 
 
 def build():
+    asdata = lambda d: json.dumps(d, indent=2, ensure_ascii=False) + "\n"
     if DIST.exists():
         if not (DIST / ".agents" / "plugins" / "marketplace.json").is_file():
             sys.exit(f"fail: {DIST} was not made by this script")
         shutil.rmtree(DIST)
+    # first, because the check above knows a folder of ours by this file, also after a build that stopped halfway
+    (DIST / ".agents" / "plugins").mkdir(parents=True)
+    (DIST / ".agents" / "plugins" / "marketplace.json").write_text(asdata({
+        "name": "essentials-local", "interface": {"displayName": "Essentials (this PC)"},
+        "plugins": [{"name": "essentials", "source": {"source": "local", "path": "./plugins/essentials"},
+                     "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"}, "category": "Productivity"}]}), encoding="utf-8", newline="\n")
     known = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     names = sorted(p.name for p in (SOURCE / "skills").iterdir() if p.is_dir())
     if names != sorted(SHOWN):
         sys.exit(f"fail: the skills are no longer the same: {sorted(set(names) ^ set(SHOWN))}. Bring SHOWN in swaps.py up to date.")
     put = lambda rel, text: ((OUT / rel).parent.mkdir(parents=True, exist_ok=True), (OUT / rel).write_text(text, encoding="utf-8", newline="\n"))
-    asdata = lambda d: json.dumps(d, indent=2, ensure_ascii=False) + "\n"
 
     changed, unused = {}, dict(SWAPS)
-    for p in sorted(SOURCE.rglob("*")):
+    for p in every(SOURCE, "*"):
         rel = p.relative_to(SOURCE).as_posix()
         if not p.is_file() or "__pycache__" in rel or not rel.startswith(("skills/", "hooks/")) or rel == "hooks/hooks.json" or rel in LEFT_OUT:
             continue
@@ -93,11 +109,6 @@ def build():
         "extensions": {"com.openai": {"hooks": "./hooks/hooks.json", "interface": {"displayName": "Essentials", "shortDescription": "14 core skills working as one", "longDescription": known["description"].split(" Pairs with")[0] + " " + KEPT,
                       "developerName": "Essentials Contributors", "category": "Productivity", "capabilities": ["Read", "Write"],
                       "defaultPrompt": ["Show me my projects", "I want to use this repo in my project", "Where were we?"]}}}}))
-    (DIST / ".agents" / "plugins").mkdir(parents=True)
-    (DIST / ".agents" / "plugins" / "marketplace.json").write_text(asdata({
-        "name": "essentials-local", "interface": {"displayName": "Essentials (this PC)"},
-        "plugins": [{"name": "essentials", "source": {"source": "local", "path": "./plugins/essentials"},
-                     "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"}, "category": "Productivity"}]}), encoding="utf-8", newline="\n")
     return names, changed
 
 
@@ -125,7 +136,7 @@ def faults():
     """What would not work or not be true in Codex."""
     face = json.loads((OUT / "plugin.json").read_text(encoding="utf-8"))["extensions"]["com.openai"]["interface"]
     out = [f"plugin.json: {k} is longer than OpenAI allows" for k, most in (("displayName", 30), ("shortDescription", 30), ("longDescription", 4000)) if len(face[k]) > most]
-    for p in sorted(OUT.rglob("*")):
+    for p in every(OUT, "*"):
         rel = p.relative_to(OUT).as_posix()
         if not p.is_file():
             continue
@@ -138,6 +149,10 @@ def faults():
             head = text.split("---\n")[1]
             if [ln.split(":")[0] for ln in head.splitlines()] != ["name", "description"] or len(head.split("description: ", 1)[1]) > 1024:
                 out.append(f"{rel}: its header isn't a name and a description of at most 1,024 characters")
+            says = head.split("description: ", 1)[-1]
+            use = re.search(r"\bUse (?:on|at|when)", says)
+            if not use or use.start() > FRONT or "Not for" not in says:
+                out.append(f"{rel}: its description must say when to use it within {FRONT} characters, and what it is not for")
         if p.suffix == ".md":
             for link in re.findall(r"\]\((?!https?:|#|<)([^)#\s]+)", re.sub(r"```[\s\S]*?```|`[^`]*`", "", text)):
                 if not (p.parent / link).exists() and "templates/" not in rel:
@@ -148,7 +163,7 @@ def faults():
 def differences(names, changed):
     """Every changed line, so anyone can see that nothing else is different."""
     lines, same, total = ["# What differs from Claude's version", "", "Made by `port.py`. `-` is Claude's line, `+` is the one for Codex. Every other line is word for word the same.", ""], 0, 0
-    for p in sorted((SOURCE / "skills").rglob("*.md")):
+    for p in every(SOURCE / "skills", "*.md"):
         rel = p.relative_to(SOURCE).as_posix()
         old, new = changed.get(rel) or [p.read_text(encoding="utf-8").replace("\r\n", "\n")] * 2
         a, b = old.splitlines(), new.splitlines()
@@ -160,8 +175,18 @@ def differences(names, changed):
     lines += ["## Left out", "", *(f"- `{rel}`: {why}" for rel, why in LEFT_OUT.items()), ""]
     share = same / total
     lines.insert(3, f"Of the {total:,} words in the {len(names)} skills, {share:.0%} stand in lines that are exactly the same.")
-    (HERE / "differences.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
-    return share
+    return share, "\n".join(lines)
+
+
+def drift(text):
+    """Every file on GitHub that isn't what the build gives: other words, missing, or too many."""
+    def files(root):
+        return {p.relative_to(root).as_posix(): p.read_bytes().replace(b"\r\n", b"\n") for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    out = [] if (HERE / "differences.md").read_bytes().replace(b"\r\n", b"\n") == text.encode() else ["ports/codex/differences.md"]
+    for part in PARTS:
+        built, there = files(DIST / part), files(REPO / part)
+        out += [f"{part}/{rel}" for rel in sorted({*built, *there}) if built.get(rel) != there.get(rel)]
+    return out
 
 
 if __name__ == "__main__":
@@ -170,8 +195,16 @@ if __name__ == "__main__":
     wrong = faults()
     if wrong:
         sys.exit("fail:\n  " + "\n  ".join(wrong))
-    if REPO:        # where Codex looks for it when it installs from GitHub
-        for part in (".agents", "plugins/essentials"):
-            shutil.rmtree(REPO / part, ignore_errors=True)
-            shutil.copytree(DIST / part, REPO / part)
-    print(f"ok: {len(names)} skills, {len(changed)} files changed, {differences(names, changed):.0%} of the words in untouched lines, in {OUT}")
+    share, text = differences(names, changed)
+    if CHECK_ONLY:
+        if not REPO:
+            sys.exit("fail: --check compares with the copy on GitHub, and this isn't one")
+        if moved := drift(text):
+            sys.exit("fail: these files aren't what the build gives. Run port.py and commit what it writes:\n  " + "\n  ".join(moved))
+        print(f"ok: what stands here is exactly what the build gives ({len(names)} skills)")
+        sys.exit()
+    (HERE / "differences.md").write_text(text, encoding="utf-8", newline="\n")
+    for part in PARTS if REPO else ():
+        shutil.rmtree(REPO / part, ignore_errors=True)
+        shutil.copytree(DIST / part, REPO / part)
+    print(f"ok: {len(names)} skills, {len(changed)} files changed, {share:.0%} of the words in untouched lines, in {OUT}")

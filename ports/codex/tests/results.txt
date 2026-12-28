@@ -3,96 +3,96 @@ ok   start
        yes internalize's moments arrive
        yes director isn't offered to GPT
 ok   start without its check: the test fails, as it should
-ok   names
-       yes the long name opens it, also director
-       yes the short name points to its page
 ok   command
        yes saved word for word
        yes sent back exactly twice
        yes told what is missing
 ok   command without its check: the test fails, as it should
-ok   handed
-       yes saved whole
-       yes GPT is told to open internalize
-       yes the first edit is refused
-       yes the second goes through
-ok   handed without its check: the test fails, as it should
 ok   guides
        yes refused without the guides
        yes goes through with them
 ok   guides without its check: the test fails, as it should
-ok   shell
-       yes sent back
-       yes twice at most
-ok   shell without its check: the test fails, as it should
 ok   opened
        yes coordinator's page arrives
        yes the projects arrive
        yes rebuilding stays off
 ok   opened without its check: the test fails, as it should
-ok   lost
-       yes the message arrives
 ok   broken
        yes the message arrives
        yes the fault is remembered
-ok   rebuild
-       yes off at first
-       yes on after $prompt-engineer
-       yes off again
-ok   rebuild without its check: the test fails, as it should
 ok   director
        yes sent on with its questions
        yes at most six replies
        yes lets go at the line
        yes and stays off
 ok   director without its check: the test fails, as it should
-ok   two_chats
-       yes refused
-ok   two_chats without its check: the test fails, as it should
 ok   big
        yes the note arrives
        yes reading isn't stopped
        yes the first edit is
 ok   big without its check: the test fails, as it should
-ok   break
-       yes stopped before it costs anything
-       yes the message is in the handoff
-       yes sent again, it goes through
-ok   break without its check: the test fails, as it should
 ok   unsaved
        yes sent back once
 ok   unsaved without its check: the test fails, as it should
-ok   summary
-       yes the summary was noticed
-       yes coordinator is back
-ok   summary without its check: the test fails, as it should
 ok   proof
        yes found: person  True False
 ok   proof without its check: the test fails, as it should
-ok   helper
-       yes its start is seen
-       yes its work is recorded (1 record)
-       yes it gets no notes meant for the main chat
-ok   helper without its check: the test fails, as it should
 ok   back
        yes the message
        yes the skill used
        yes the size: This chat: 60k tokens. Work left: 6 messages. |   stay                     +0%   about 181 credits with GPT-6.3 Astra |   one new chat             +3%   about 186 credits with GPT-6.3 Astra | SAME COST: staying or one new chat
 ok   back without its check: the test fails, as it should
-ok   long
-       yes its last line arrives
-ok   long without its check: the test fails, as it should
 ok   garbled
        yes told at the start
        yes warned
        yes the right way reads well
        yes and gives no warning
 ok   garbled without its check: the test fails, as it should
+ok   all
+       yes no extra request
+       yes nothing saved in the projects
+ok   names
+       yes the long name opens it, also director
+       yes the short name points to its page
+ok   handed
+       yes saved whole
+       yes GPT is told to open internalize
+       yes the first edit is refused
+       yes the second goes through
+ok   handed without its check: the test fails, as it should
+ok   shell
+       yes sent back
+       yes twice at most
+ok   shell without its check: the test fails, as it should
+ok   lost
+       yes the message arrives
+ok   rebuild
+       yes off at first
+       yes on after $prompt-engineer
+       yes off again
+ok   rebuild without its check: the test fails, as it should
+ok   two_chats
+       yes refused
+ok   two_chats without its check: the test fails, as it should
+ok   break
+       yes stopped before it costs anything
+       yes the message is in the handoff
+       yes sent again, it goes through
+ok   break without its check: the test fails, as it should
+ok   summary
+       yes the summary was noticed
+       yes coordinator is back
+ok   summary without its check: the test fails, as it should
+ok   helper
+       yes its start is seen
+       yes its work is recorded (1 record)
+       yes it gets no notes meant for the main chat
+ok   helper without its check: the test fails, as it should
+ok   long
+       yes its last line arrives
+ok   long without its check: the test fails, as it should
 ok   secret
        yes none is kept
        yes the rest is
 ok   secret without its check: the test fails, as it should
-ok   all
-       yes no extra request
-       yes nothing saved in the projects
-42 of 42 as expected, 51 s
+42 of 42 as expected, in two halves at once, 46 s

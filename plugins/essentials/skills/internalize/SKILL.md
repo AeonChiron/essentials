@@ -1,6 +1,6 @@
 ---
 name: internalize
-description: Takes in what the person hands over and fits it into what they already have - GitHub repos, tools, skills, articles, another model's plan, files or ideas. Finds where each part belongs, settles overlaps and conflicts, and adds only what earns its place. Use on $essentials:internalize, when they give one or more repos to use, paste something big to build in, or say "add this" or "let's use this too" about a project or their system. Not for finding repos (compare) or the best method (x1).
+description: Takes in what the person hands over and fits it into what they already have - GitHub repos, tools, skills, articles, another model's plan, files or ideas. Use on $essentials:internalize, when they give one or more repos to use, paste something big to build in, or say "add this" or "let's use this too" about a project or their system. Not for finding repos (compare) or the best method (x1). Finds where each part belongs, settles overlaps and conflicts, and adds only what earns its place.
 ---
 
 # Internalize
