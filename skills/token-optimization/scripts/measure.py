@@ -20,6 +20,11 @@ import re
 import struct
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks"))
+from config import log_error  # noqa: E402
 
 # dollars for a million tokens: new text, and what a reread costs against it
 PRICES = (("fable", 8, .025), ("mythos", 8, .025), ("opus", 4, .05), ("sonnet", 2, .05), ("haiku", .1, .1))
@@ -57,7 +62,7 @@ def picture(source):
             s = min(1, 2576 / max(w, h))
             return min(4784, math.ceil(w * s / 28) * math.ceil(h * s / 28))
     except Exception:
-        pass
+        log_error("measure.py: size of a picture")
     return 1500
 
 

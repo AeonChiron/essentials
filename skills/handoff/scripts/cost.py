@@ -24,6 +24,10 @@ import os
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks"))
+from config import HOME, log_error  # noqa: E402
+
 REREAD, WRITE, ANSWER = .05, 2, 5              # against one new token of input, Opus 5.6, one-hour cache
 SHARED, FRESH = 41e3, 48e3                     # the start of a new chat: already cached, new
 LIMIT, AFTER, NEW_AFTER = 365e3, 155e3, 107e3  # where the app summarizes, size after it, new tokens in it
@@ -76,7 +80,6 @@ def learned():
     Replayed on 43 chats this took the typical error from 40% to 17%."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agentbudget" / "scripts"))
-        sys.dont_write_bytecode = True
         import budget
         chats = {}
         rows, meters, _ = budget.history(chats=chats)
@@ -96,6 +99,7 @@ def learned():
         how = f"corrected by {len(ratios)} past {mine if len(same) >= 5 else 'any-model'} chats"
         return budget.rank(ratios, .5), budget.rank(ratios, .8), budget.point_value(rows, meters)[0], how
     except (ImportError, OSError, ValueError, AttributeError) as e:
+        log_error("cost.py: past chats")
         return 1, 1, POINT, f"not corrected, history not read: {type(e).__name__}"
 
 
@@ -143,11 +147,8 @@ def forecast(size, names, a):
 
 
 def this_chat():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks"))
-    sys.dont_write_bytecode = True
     import user_prompt
-    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-    found = list(home.glob(f"projects/*/{os.environ.get('CLAUDE_CODE_SESSION_ID') or 'none'}.jsonl"))
+    found = list(HOME.glob(f"projects/*/{os.environ.get('CLAUDE_CODE_SESSION_ID') or 'none'}.jsonl"))
     return user_prompt.scan_transcript(found[0], "")[0][3] if found else 0
 
 

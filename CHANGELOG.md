@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.0] - 2026-12-27
+- Each chat opens with two questions: which host, Jarvis or Rosa, and how skills run: auto, chosen by hand, or off.
+- New `hooks/config.py`: one place for the pack's settings and each chat's choice.
+- New host pages in `skills/essentials/references/`.
+
 ## [1.6.3] - 2026-12-27
 - Added `agentbudget`: plans helper agents to fit a time and token budget.
 - `handoff`: "Look ahead" forecasts what a plan will take of the usage limit.

@@ -32,6 +32,7 @@ With normal and big, tell the person the level and the reason in one line.
 
 Take each thing they asked for, also the ones said in passing, and write the check that would show it is missing or broken. Open [kinds.md](references/kinds.md) for this kind of work: it says what counts as evidence and how people get fooled.
 
+- **Test the real thing from start to end, and try to break it.** Use it the way the person will, with real input. A canned answer, a stand-in for the part that matters, or a test written to pass proves nothing.
 - **Write outcomes, not vibes:** each check names an observable result someone else could verify without reading your explanation.
 - **Split new work from safety nets:** include checks for what the person asked for (capability) and at least one check for nearby existing behavior that must keep working (regression).
 - **Climb the grader ladder in order:** use a deterministic command or schema check (`run`) first; use a rubric or visual check (`look`, with the source excerpt or file beside it) only when code cannot judge it; use `you` only for genuine taste or sign-off.
@@ -88,6 +89,10 @@ One helper is enough for one round.
 1. Say how many are proved, in one sentence.
 2. Say each one that isn't, with the reason, before anything else.
 3. Give the table, or only its important rows when it is long, as normal text in the chat. `proof.html` beside it holds every detail and picture; open it for them only when they ask, or when they have to judge a picture.
+
+**Write down how it was tested,** when finding that out took work: how to start it, what to use, how to break it, and what a good result looks like. In a project it goes in `checks/how-to-test.md`, and the next check starts from that page.
+
+When you built something whose parts work together out of sight, offer the person a one-page picture of how it works. Before you show it, hold two of its boxes against the real files.
 
 Say "done" only when `finish` ends in `pass` or everything left is theirs to judge. To stop halfway, use `pause "why"`. If a check can't be run here, say what is missing and leave it as not proved.
 

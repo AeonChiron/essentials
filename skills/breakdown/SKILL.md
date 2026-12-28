@@ -37,6 +37,8 @@ Split it into the results it must produce. Together they cover the whole job and
 - Two people reading it would do the same thing.
 - It has a check that can fail.
 
+**Size each step for what Claude can do now.** One step can be a whole result with its check, such as finding and fixing the cause behind every failing test. Don't cut it smaller because it looks too hard: put the hard part first and try it whole. The bigger version is an offer in one line when they asked for less.
+
 When a check is hard to write, open the part for that kind of work in `proof`'s `references/kinds.md`: what counts, and how people get fooled.
 
 Words like "choose", "research", "improve" and "set up" usually hide several steps. Open them: where the options come from, what they are judged on, and what makes one win.

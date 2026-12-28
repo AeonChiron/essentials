@@ -4,7 +4,7 @@
   finished.py                     projects quiet for three hours, longest first, or NOTHING
   finished.py mark NAME RESULT    RESULT is done or paused; paused comes back after a new message, done after five
 
-A project is a folder in ~/Projects, or a single chat that belongs to none and used a skill.
+A project is a folder in ~/Projects (or ESSENTIALS_PROJECTS_DIR), or a single chat that belongs to none and used a skill.
 Three hours is the person's choice ("a couple hours after"). Breaks and nights are longer than that, so quiet
 only means it is worth reading how the project ended.
 """
@@ -18,11 +18,12 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks"))
 import history
+from config import PROJECTS
 
 QUIET_HOURS, LOOK_BACK, LONG_CHAT, NEW_AFTER_DONE = 3, 30, 10, 5
 STATE = history.ROOT.parent / "skill-reviews" / "finished.json"
-PROJECTS = Path.home() / "Projects"
 
 
 def load():
@@ -38,7 +39,7 @@ def when(ts):
 
 def projects():
     names = [p.name for p in PROJECTS.iterdir() if p.is_dir()] if PROJECTS.is_dir() else []
-    known = re.compile(r"Projects[\\/]+(" + "|".join(map(re.escape, names)) + r")\b") if names else None
+    known = re.compile(re.escape(PROJECTS.name) + r"[\\/]+(" + "|".join(map(re.escape, names)) + r")\b") if names else None
     found = {}
     for path in history.ROOT.glob("*/*.jsonl"):
         try:

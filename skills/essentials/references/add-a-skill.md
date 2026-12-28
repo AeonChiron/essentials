@@ -8,13 +8,13 @@ When the person asks for a skill to join, that is the yes. These steps are the s
 
 1. **Check that it earns a place.** It does a job no skill in the pack does, and most projects will need it. If it overlaps with one, suggest improving that one instead. If only some projects need it, leave it outside the pack; it can still be borrowed for a step.
 2. **Get it into shape first,** the way the top of this page says.
-3. **Give it one row** under "Who does what", in the group that says how it comes in: its name, its one job in everyday words, and its moment. If a neighbour's row now covers the same ground, reword that row until each job belongs to one skill.
-4. **Add its name to the description** at the top of the page, because that is all Claude sees before the page opens.
+3. **Give it its two lines.** Its moment goes in the table of `coordinator`, and what it does for the person goes in [choose-skills.md](choose-skills.md), under the same group as in `GROUPS` in `hooks/config.py`, where its name joins too. If a neighbour's line now covers the same ground, reword that line until each job belongs to one skill.
+4. **Add its name to the description** at the top of the `essentials` page, because that is all Claude sees before the page opens.
 5. **Copy nothing else.** How it works stays in its own file. If the pack needs a rule about it, the rule goes in that skill.
 6. **If it has to act by itself,** connect its own script under `hooks` at the top of the page. Asking Claude to remember it isn't enough.
 7. **Back up the old page** in `~/.claude/skill-backups/essentials/`, make the change, and add a line to `~/.claude/skill-ledger.md`.
 8. **Put it in their settings.** Build the plugin with `python -I ~/.claude/essentials-plugin/build.py`, after adding the skill to its list and raising the version. Save it to their account with `SavePlugin`, then look with `ListPlugins` and tell them what is there now.
 
-**Check:** the skill can be loaded by the name in the table. Take three everyday requests, one meant for the new skill and two for its closest neighbours: the table alone must lead each one to a single skill. Then show the person the page.
+**Check:** the skill can be loaded by the name in the table. Take three everyday requests, one meant for the new skill and two for its closest neighbours: coordinator's table alone must lead each one to a single skill. Then show the person the page.
 
 To remove a skill, undo steps 3, 4 and 6, and say who does its job now. To replace one, do both in one change.

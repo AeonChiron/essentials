@@ -18,7 +18,7 @@
     memory.py open                                 runs by itself when the skill opens
     memory.py close                                runs by itself before Claude may finish
 
-Projects live in ~/Projects, or in the folder named by PROJECTS_HOME. Standard library only.
+Projects live in ~/Projects, or in the folder named by ESSENTIALS_PROJECTS_DIR. Standard library only.
 """
 import contextlib
 import datetime
@@ -35,15 +35,18 @@ import unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).absolute().parents[3] / "hooks"))      # not resolve(): this folder can be a link to another drive
+from config import PROJECTS, log_error  # noqa: E402
+
 for stream in (sys.stdout, sys.stderr):
     try:
         stream.reconfigure(encoding="utf-8")
     except Exception:
-        pass
+        log_error("memory.py: output")
 
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
-HOME = Path(os.environ.get("PROJECTS_HOME") or Path.home() / "Projects").resolve()
+HOME = PROJECTS.resolve()
 TODAY = datetime.date.today().isoformat()
 DATE = r"\d{4}-\d\d-\d\d"
 START_LIMIT = 5_000    # characters, about 1,250 tokens: a glossary, not the whole memory
@@ -581,6 +584,7 @@ def open_():
         inside = next((d for d in (here, *here.parents) if d.parent == HOME and (d / "CONTEXT.md").is_file()), None)
         start(str(inside)) if inside else overview()
     except (Exception, SystemExit) as e:
+        log_error("memory.py: open")
         print(f"The memory could not open by itself ({e}). Run list, and tell the person.")
 
 
@@ -1062,7 +1066,7 @@ def save_with_page(argv, template, extra):
         try:
             now_page(find(argv[1]))
         except (Exception, SystemExit):
-            pass                    # the page is a view; a save never fails because of it
+            log_error("memory.py: now.md")      # the page is a view; a save never fails because of it
     return code
 
 

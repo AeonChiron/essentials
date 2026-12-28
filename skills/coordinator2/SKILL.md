@@ -57,10 +57,13 @@ Go through the person's messages in order. Mark what they corrected, changed, re
 
 **Look for a shared cause before you judge them one by one.** Several problems, also in different skills, can come from one thing. Lay them side by side with the unmet requests and the ledger, and ask which single cause would explain the most of them. Then test it on each one: if that cause had been fixed, would this problem have stayed away? The ones with a yes are one finding, fixed once, where it starts. Two are enough. The others stay separate, and it is a good result when all of them are.
 
-For each finding, open the skill as it is now and find the cause in its text:
+**Ask of each finding first: what would Claude have needed to see to get this right?** A missing file, decision or live number is the most common cause of a wrong call, and another rule doesn't repair it.
+
+Then open the skill as it is now and find the cause:
 
 | Cause | Fix |
 |---|---|
+| Claude didn't have what it needed to see | let the step name that source, or connect it |
 | Nothing covers it | add the shortest rule that would have prevented it |
 | The text led there | change or delete that text |
 | It says so, and it was ignored | don't say it again: move it to the step where it matters, or turn it into a check |

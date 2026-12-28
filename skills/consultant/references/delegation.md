@@ -20,10 +20,13 @@ For each piece, ask what it needs most, then pick the simplest owner who has it.
 | A licence, hands, or experience that a mistake would make expensive | A human specialist |
 | The same steps every time, with no judgment | A script or an existing tool |
 | Judgment, repeated on a rhythm or a trigger | A scheduled Claude task |
+| A long job in a GitHub repo that needs nothing from this PC | A cloud session. It leaves out the repo's hooks and permission rules, so put the limits in the brief |
 | A known craft | Claude with the matching skill |
 | Back-and-forth, or the full history of this conversation | Claude, here |
 | A lot of reading for a short answer, or a fresh pair of eyes | A subagent |
 | A large result of its own that the person may want to steer | A separate session |
+
+**Give repeated work a number to reach, a way to measure it, and what must not get worse:** "the page opens in under half a second, and every test still passes". Without those it has no end and nothing shows that it helped.
 
 Look at what is really available (skills, connectors, agents, the person's own strengths) before you assign. Never assign work to a tool until you have confirmed that it exists and runs on their system. When several skills could fit, use the `coordinator` skill, if available, to cast them: one skill for each job.
 

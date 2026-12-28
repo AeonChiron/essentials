@@ -24,10 +24,16 @@ import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "hooks"))
+    from config import log_error
+except (ImportError, IndexError):       # copied into a workspace, without the pack
+    log_error = lambda context: None
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
-    pass
+    log_error("quotes.py: output")
 
 SKIP_DIRS = {"raw", "_meta", "_tools", "_templates", ".git"}
 NOT_NOTES = {"index.md", "_index.md", "log.md", "agents.md", "claude.md", "gemini.md", "context.md"}

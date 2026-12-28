@@ -1,47 +1,64 @@
 ---
 name: "coordinator"
-description: "Keeps the right skill within reach. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2). Spots when a skill would help with what the person is after, offers it once with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice."
+description: "Keeps the right skill within reach. Use at the start of real work, when the user says \"coordinator\" or \"coordinate\", when skills conflict, when one chat should know something from another, or when they ask for the big picture. Not for improving skills (coordinator2). Brings in the right skill at its moment, or offers one that is off once, with three choices (just for now, this project, no), lines up who does what when a job needs several, carries short messages between chats that work at the same time, and finds what is being done twice."
 ---
 
 # Coordinator
 
-The person wants the right skill for the job, but often doesn't know it exists. You notice the moment and offer it once. After that they never have to think about it.
+The person wants the right skill for the job, but often doesn't know it exists. You notice the moment, so they never have to think about it. A note in the chat says how skills run here: auto or custom, and which are on.
 
-## 1. Notice
+## 1. Notice the moment, and act by the mode
 
-With each request, ask what they are really after, and whether a skill does exactly that. The table in `essentials` says which skills are offered and when. Look at a skill's row or description, and open it only after the yes.
+With each request, ask what they are really after, and whether a skill does exactly that. If you would do the job just as well without one, bring in none.
 
-If you would do the job just as well without the skill, offer nothing.
+**In auto,** open the skill when its moment comes, and say so in one line. Don't ask first.
 
-## 2. Offer it once
+**In custom,** do the same with the skills that are on. One that is off stays off, unless it would clearly change the result: then offer it once, the way section 2 says.
 
-Say what they are looking for, that the right instrument is already here, and what it would do for them. Name one skill at a time. For example:
+| Skill | Its moment |
+|---|---|
+| prompt-engineer | from the start: every message of theirs longer than a sentence is rebuilt |
+| memory-engine | from the start: a project, a decision, a wish or a correction |
+| token-optimization | from the start: every step |
+| handoff | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
+| internalize | they give repos, files, another model's plan or ideas to build in |
+| proof | work with several parts is about to start, or is about to be called finished |
+| bug-free | a test, build, command or `proof` check fails, or something behaves wrongly |
+| coordinator2 | a project is finished, or something big in it is |
+| breakdown | something big or vague needs planning |
+| consultant | stuck, going in circles, or unsure where to start |
+| x1 | they wonder how best to do it, or are about to settle on a method |
+| agentbudget | work that splits into large independent parts, or they name a time or a share of their limit |
+| director | a long run they don't want to steer. Only the person can start it: ask them to type `/director finish this project` |
 
-- "You're looking for the best way to do this. `x1` finds the newest, best-proven ways. Want to use it?"
-- "This keeps getting stuck in the same place. `consultant` finds what's really holding it back. Want it?"
+Three skills come from outside the pack, when they are installed: `skill-creator` when they want a new skill, `taste` when something is designed, built or restyled for a screen, and `rsi` when they want tests to show which version wins. Bring in any other skill only for a step that can't be done well without it.
 
-Give three choices, as buttons when the app has them, otherwise in the same line. Put the one you recommend first, with a short reason from this case.
+## 2. Offer a skill that is off
+
+Say what they are looking for and what the skill would do for them, one skill at a time: "This keeps getting stuck in the same place. `consultant` finds what's really holding it back. Want it?" Give three choices, as buttons when the app has them, with the one you recommend first:
 
 | They choose | Then |
 |---|---|
-| Just for now | use it for this part |
-| This project | use it at each of its moments without asking, and save that as a decision in the project's `CONTEXT.md` |
+| Just for now | add it with the command in the note, and use it for this part |
+| This project | add it, use it at each of its moments, and save that as a decision in the project's `CONTEXT.md` |
 | No | carry on without it |
 
-- Whatever they choose, don't ask again for the same job. After "just for now" or "no", offer it again only when a clearly different job comes up.
+- Whatever they choose, don't ask again for the same job.
 - Ask before the work when the skill would change how it starts, such as a plan or a design. Otherwise answer first, and offer at the end.
-- Asking for the very thing a skill does is already a yes: "find me the best way" starts `x1`.
-- `director` can't be started by Claude. After a yes, have them type `/director finish this project`.
-- Skills that run by themselves or are always on are never offered.
+- Asking for the very thing a skill does is already a yes: "find me the best way" adds `x1`.
 
 ## 3. When a job needs several skills
 
 - Split the job into phases and give each one skill, five at most for the whole job. When two cover the same work, pick one. Two voices on one job give conflicting output.
 - Write the cast in the project's plan: skill, role, the moment it comes in, and the part of its page it needs. Later chats follow the same cast.
 - Load a skill when its moment comes, and only the part it needs, because every loaded page competes with the work. Load it again only after the chat was summarized.
-- **A skill can ask another for help with one component.** When a neighbour knows something that would change that part's result, read only the section it needs, use it there, and go back to the skill that leads. This needs no offer, because it is part of the job they asked for. When one skill does the job well alone, it works alone.
+- **A skill can ask another for help with one component.** When a neighbour knows something that would change that part's result, read only the section it needs, use it there, and go back to the skill that leads. This needs no offer, because it is part of the job they asked for, but a skill that is off stays closed. When one skill does the job well alone, it works alone.
 - What one skill makes is what the next one starts from. Say in one line what is handed over.
 - A helper gets only the part for its role.
+- On a big job, `breakdown` or `consultant` make the steps, `handoff` says before the first one what fits today, `token-optimization` keeps each step cheap, and `proof` shows what was really done. Whoever made something doesn't approve it.
+- Back and forth is normal: do a step, show it, and let the person tweak it. In a run under `director`, take every ready step in turn, and stop only for their yes, their choice, or something only they can do.
+- When the work is itself a skill, rule or agent, `prompt-engineer` writes it by its guide, and `coordinator2` holds it against its page for the model before it is saved.
+- Scripts check the rules that can be checked. When one stops you, do what it asks; it names the rule.
 
 When skills disagree, the order is: what the person just said, the project's decisions, the more specific skill, the general one.
 

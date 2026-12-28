@@ -20,6 +20,8 @@ From here to the end of the chat, show the rebuilt prompt in its own code block 
 
 ## How to rebuild it
 
+- **State the outcome, and leave the route to Claude.** Give the goal, the reason, the standard and the limits. Keep a step only when the person decided it, or when a wrong move there breaks something. Leave out steps Claude would work out alone, shouting, expert personas and "think step by step".
+- **Name what Claude has to see.** Ask what a good colleague would need in front of them to do this well: the files, the decisions, the account or connector with the real numbers. Put each one in the prompt. If one can't be reached, say which before the work starts, because the gap gets filled with a guess that looks finished.
 - **Find the essence.** Lead with what they really want and why. Cut the rambling. Keep every decision, number, name and limit, what they already tried, and any script word for word. Their latest word wins.
 - **Use the real term.** When they describe something that has a name, use the name: "the background moves slower than the front when I scroll" becomes "parallax scrolling". Pick terms experts commonly use. If a term is new, niche or only partly fits, or they use it loosely ("pans to" for "changes to"), keep the effect they describe beside it, because a wrong term is worse than a plain description.
 - **Keep feelings as feelings.** When they only give a feeling, like "smooth" or "cozy", keep their word, put the choices that would create it beside it, and mark those as your suggestion. Suggestions stay inside the job they asked for.
@@ -28,7 +30,6 @@ From here to the end of the chat, show the rebuilt prompt in its own code block 
 - **Get the facts yourself.** Check the files and earlier messages so every name and path is real. Ask only when a decision is theirs and changes the result, and give your recommended answer.
 - **Say what done looks like,** as something that can be seen or checked. When it is about faults, name what the result is free of, with its check: "bug-free: every test passes and the error can't be made to happen again".
 - **Shift left** when something is built in several parts, or a late mistake is dear: ask for the checks and the riskiest part before the rest. Leave it out of small jobs.
-- **Trust Claude with the how.** Give the goal, the reason and the limits. Leave out steps it would work out alone, shouting, expert personas and "think step by step".
 
 ## For Claude Opus 5.6, only when it applies
 

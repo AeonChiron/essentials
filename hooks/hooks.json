@@ -5,18 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 10,
-            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/wake.json\""
-          }
-        ]
-      },
-      {
-        "matcher": "compact",
-        "hooks": [
-          {
-            "type": "command",
             "timeout": 20,
-            "command": "P=$(command -v python || command -v python3) || exit 0; \"$P\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\""
+            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; exit 0"
           }
         ]
       }
@@ -28,7 +18,7 @@
           {
             "type": "command",
             "timeout": 20,
-            "command": "P=$(command -v python || command -v python3) || exit 0; \"$P\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\""
+            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; exit 0"
           }
         ]
       }
@@ -39,7 +29,7 @@
           {
             "type": "command",
             "timeout": 20,
-            "command": "P=$(command -v python || command -v python3) || exit 0; \"$P\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\""
+            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; exit 0"
           }
         ]
       }
@@ -50,7 +40,7 @@
           {
             "type": "command",
             "timeout": 20,
-            "command": "P=$(command -v python || command -v python3) || exit 0; \"$P\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/user_prompt.py\""
+            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/user_prompt.py\"; python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/user_prompt.py\"; exit 0"
           }
         ]
       }

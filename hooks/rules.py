@@ -2,12 +2,14 @@
 """The one place where the pack's rules are kept by a script instead of by memory.
 
 A page or a reminder can be skipped; these moments can't:
-- before a tool runs (PreToolUse): stops a skill page being changed by someone who hasn't opened the two guides, and work
-  that starts in a big chat or on a handed-over repo without the choice being made. Opens coordinator by itself.
+- when a chat starts (SessionStart): says when essentials should open.
+- before a tool runs (PreToolUse): keeps skills closed that the person left out, stops a skill page being changed by someone
+  who hasn't opened the two guides, and work that starts in a big chat or on a handed-over repo without the choice being made.
 - just before the closing message (the app's wrap_up tool): says what that message still has to hold, for no extra step.
 - before Claude may finish (Stop): looks whether it is there, sends Claude back at most twice, then tells the person.
-- after a summary (SessionStart, compact): puts coordinator back.
+- after a summary (SessionStart, compact): puts the host, coordinator and token-optimization back.
 
+A rule is kept only while its skill is on in this chat (config.py). Until the person has chosen how skills run, nothing is kept.
 What only judgement can decide is asked at the moment it matters, never guessed here. Any problem ends in silence.
 """
 import json
@@ -20,15 +22,16 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import config
 import user_prompt as up
+from config import GUIDES, note_file, skill_enabled
 
-SKILLS = HERE.parent / "skills"
-GUIDES = ("prompt-engineer/references/claude-code-skills.md", "coordinator2/references/fit-for-opus-5.6.md")
+SKILLS = config.SKILLS_DIR
 ALWAYS = ("essentials", "memory-engine", "prompt-engineer", "coordinator", "handoff", "internalize", "token-optimization")
 SKILL_PAGE = re.compile(r"[\\/]skills[\\/]+(?!synced)([\w.-]+)[\\/]+(?:SKILL|references[\\/]+[\w./\\-]+)\.md$", re.I)
 WRITES = re.compile(r"(?<![0-9&])>>?\s*[\"'~$\w/]|\bsed\s+-i|\btee\b|write_text|Set-Content|Out-File|Add-Content|open\([^)]*[\"'][wa]|\bcp\b|\bmv\b", re.I)
 MEMORY = re.compile(r"(?:^|[\\/])(?:CONTEXT|log|requests|commands|lessons)\.md$|steps\.json$|[\\/]threads[\\/]", re.I)
-SEEN_WHOLE = 250            # characters: what the app shows whole when Claude goes on working after it
+SEEN_WHOLE = 250            # characters: what the desktop app shows whole when Claude goes on working after it
 BIG_PLAN, BIG_PROJECT, TRIES = 4, 5, 2
 
 
@@ -96,7 +99,7 @@ def scan(path):
                 turn["said"] += b["text"] + "\n"
             elif b.get("type") == "tool_use":
                 name, given = str(b.get("name")), b.get("input") if isinstance(b.get("input"), dict) else {}
-                turn["sent"] += turn["now"] if turn["length"] <= SEEN_WHOLE else 0
+                turn["sent"] += turn["now"] if turn["length"] <= SEEN_WHOLE or not config.desktop() else 0
                 turn["now"], turn["length"] = 0, 0
                 whole = json.dumps(given, ensure_ascii=False)
                 turn["inputs"] += whole
@@ -111,20 +114,21 @@ def owed(c, turn, sid, last=""):
     """Every rule that should have been kept by now and wasn't: (short name, what to do)."""
     out = []
     shown = turn["sent"] + max(turn["now"], up.prompts_in(last))
-    if c["rebuild"] and len(turn["asked"]) > shown:
+    if skill_enabled(sid, "prompt-engineer") and c["rebuild"] and len(turn["asked"]) > shown:
         starts = "; ".join('"' + " ".join(up.own_words(t).split()[:7]) + '..."' for t in turn["asked"])
         out.append(("rebuilt prompt", f"{len(turn['asked']) - shown} of {len(turn['asked'])} messages have no rebuilt prompt where it arrives whole: {starts}. "
                     "Open the closing message with them, one code block for each, by the prompt-engineer skill, then the answer."))
-    if c["project"]:
+    if c["project"] and skill_enabled(sid, "memory-engine"):
         up.flush(sid, c["project"])
         ids = up.unsorted(c["project"], sid)
         if ids:
             out.append(("logged command", f"{', '.join(ids)} in {c['project']}/commands.md came from the person and isn't sorted. For each: log every wish in it with "
                         f"memory-engine's `request`, then `sort {c['project']} ID \"r1 r2\"`, or `sort {c['project']} ID none \"why\"` when it asks for nothing."))
+    if c["project"] and skill_enabled(sid, "coordinator2"):
         done = finished(c["project"], turn)
         if done and "coordinator2" not in turn["said"] + turn["inputs"] and not (up.SEEN / f"{sid}-review-{c['project']}-{done}").exists():
             out.append(("review at the end", f"{c['project']} is finished. Offer coordinator2 now, which puts what the person had to correct into the skills."))
-    if len(c["guides"]) < 2 and shell_changed(turn):
+    if skill_enabled(sid, "prompt-engineer") and len(c["guides"]) < len(GUIDES) and shell_changed(turn):
         out.append(("skill text", f"{', '.join(shell_changed(turn))} was changed without its guides. {how_to_open()} Hold the new text against both and repair it."))
     return out
 
@@ -187,65 +191,120 @@ def deny(reason):
     say("PreToolUse", permissionDecision="deny", permissionDecisionReason=reason)
 
 
-def coordinator(sid, again=False):
-    if not again and not up.first_time(f"{sid}-coordinator"):
+def pages(sid, again=False):
+    """The pages of coordinator and token-optimization, each once, and only while its skill is on. again: a summary removed them."""
+    names = [s for s in config.OPENED_BY_SCRIPT if skill_enabled(sid, s) and (up.first_time(f"{sid}-{s}") or again)]
+    texts = [page(f"{s}/SKILL.md").replace("](references/", f"]({(SKILLS / s / 'references').as_posix()}/").replace("The request: $ARGUMENTS\n\n", "")
+             .replace("${CLAUDE_SKILL_DIR}", (SKILLS / s).as_posix()) for s in names]
+    return "\n\n".join([f"Already open, so don't load again: {' and '.join(names)}.", *texts]) if names else ""
+
+
+def chat_starts(e, sid):
+    """Before anything was chosen: when to open essentials. After a summary: what the person chose, and the pages that go with it."""
+    state = config.session_state(sid)
+    if state["skipped"]:
+        return
+    if state["skill_mode"] in config.ACTIVE:
+        if e.get("source") == "compact":
+            say("SessionStart", additionalContext="\n\n".join(start_pack(sid, again=True)))
+        return
+    wake = json.loads((HERE / "wake.json").read_text(encoding="utf-8"))["hookSpecificOutput"]["additionalContext"]
+    say("SessionStart", additionalContext=wake + ("\n\n" + config.choice_note(sid) if state["skill_mode"] == "pending" else ""))
+
+
+def start_pack(sid, again=False):
+    """What Claude needs right after the person chose, as separate notes: what is on, what to open, what was handed over."""
+    state, out = config.session_state(sid), [config.mode_note(sid)]
+    load = [s for s in config.OPENED_BY_CLAUDE if skill_enabled(sid, s)]
+    if load and not again:
+        out.append(f"Load now with the Skill tool, unless already open: {', '.join(load)}.")
+    handed = note_file(sid).get("handed")
+    if handed and skill_enabled(sid, "internalize"):
+        note_file(sid, handed="")
+        out.append(handed)
+    if not again and state["skill_mode"] == "custom" and not skill_enabled(sid, "coordinator"):
+        out.append("They left coordinator out, so don't offer other skills in this chat.")
+    if state["host"] and (up.first_time(f"{sid}-host-{state['host']}") or again):
+        out += [config.host_page(state["host"])[0]] + ["The first words were already said in this chat."] * again
+    return [*out, *filter(None, [pages(sid, again)])]
+
+
+def open_essentials(sid):
+    """Essentials opens: the question comes first, unless it was answered in this chat before."""
+    state = config.session_state(sid)
+    if state["skill_mode"] in config.ACTIVE:
+        return "\n\n".join(["The person already chose, so don't ask again. " + config.mode_note(sid), *filter(None, [pages(sid)])])
+    note_file(sid, skill_mode="pending", skipped=False)
+    return config.choice_note(sid)
+
+
+def closed(skill, sid):
+    """Why this skill of the pack stays closed for now; empty when it may open."""
+    state = config.session_state(sid)
+    if skill == "essentials":
+        return "The person chose to go without essentials in this chat. Do what they asked. They can type /essentials to bring it back." if state["skipped"] else ""
+    if skill not in config.SKILLS or state["skill_mode"] in (None, "auto") or skill_enabled(sid, skill):
         return ""
-    linked = lambda name: page(f"{name}/SKILL.md").replace("](references/", f"]({(SKILLS / name / 'references').as_posix()}/")
-    cheap = linked("token-optimization").replace("The request: $ARGUMENTS\n\n", "").replace("${CLAUDE_SKILL_DIR}", (SKILLS / "token-optimization").as_posix())
-    return "coordinator and token-optimization are always on; a script opened their pages, so don't load them again.\n\n" + linked("coordinator") + "\n\n" + cheap
+    if state["skill_mode"] == "pending":
+        return config.choice_note(sid)
+    return (f"{skill} is off in this chat: the person chose which skills are on. If they just asked for it or said yes to it, add it with this and load it then: "
+            f"{config.command(sid, 'custom ' + ' '.join([*state['enabled_skills'], skill]))}. Otherwise go on without it.")
 
 
 def before_tool(e, sid):
     name, given = str(e.get("tool_name")), e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
+    skill = str(given.get("skill", "")).split(":")[-1] if name == "Skill" else ""
+    if skill:
+        reason = closed(skill, sid)
+        if reason:
+            return deny(reason)
+        if skill == "essentials":
+            return say("PreToolUse", additionalContext=open_essentials(sid))
+    if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
+        return
     if name.endswith("wrap_up"):
         c, turn = scan(e.get("transcript_path"))
         todo = owed(c, turn, sid)
         out = ["Before you finish, a check will look for this:\n- " + "\n- ".join(t for _, t in todo)] if todo else []
-        told = up.news(sid, c["project"], turn["inputs"]) if c["project"] else ""
+        told = up.news(sid, c["project"], turn["inputs"]) if c["project"] and skill_enabled(sid, "memory-engine") else ""
         if out or told:
             say("PreToolUse", additionalContext="\n\n".join([*out, *([told] if told else [])]))
         return
     if name.endswith("update_plan"):
-        if len(given.get("items") or []) >= BIG_PLAN and up.note_file(sid).get("plan") is False:
-            up.note_file(sid, plan=True)
+        if len(given.get("items") or []) >= BIG_PLAN and skill_enabled(sid, "coordinator") and note_file(sid).get("plan") is False:
+            note_file(sid, plan=True)
             say("PreToolUse", additionalContext="Keep a simple job simple. Tell the person in your next words, a line each: what was already done, and what in this plan "
                                                 "is more than they asked for, with the reason. Without a good reason, drop it.")
         return
-    skill = str(given.get("skill", "")).split(":")[-1] if name == "Skill" else ""
-    if skill:
-        if skill == "internalize":
-            up.note_file(sid, repos="")
-        elif skill == "coordinator":
-            up.first_time(f"{sid}-coordinator")
-        elif skill in ("essentials", "memory-engine"):
-            text = coordinator(sid)
-            if text:
-                say("PreToolUse", additionalContext=text + ("" if skill == "essentials" else "\n\nThis is real work, so load prompt-engineer too: "
-                                                            "every message of theirs longer than a sentence is rebuilt."))
-        if skill in ALWAYS:
-            return
+    if skill == "internalize":
+        note_file(sid, repos="")
+    elif skill in config.OPENED_BY_SCRIPT:
+        up.first_time(f"{sid}-{skill}")
+    if skill in ALWAYS:
+        return
     path = str(given.get("file_path") or given.get("notebook_path") or "")
-    now = up.note_file(sid)
-    if SKILL_PAGE.search(path) and "backup" not in path:
-        if now.get("repos"):
-            return deny(f"A repo was handed over ({now['repos']}) and internalize isn't open. Whatever goes from a repo into a skill goes through internalize: load it, then go on.")
+    now = note_file(sid)
+    repos = now.get("repos") if skill_enabled(sid, "internalize") else ""
+    if SKILL_PAGE.search(path) and "backup" not in path and (repos or skill_enabled(sid, "prompt-engineer")):
+        if repos:
+            return deny(f"A repo was handed over ({repos}) and internalize isn't open. Whatever goes from a repo into a skill goes through internalize: load it, then go on.")
         c, _ = scan(e.get("transcript_path"))
-        if len(c["guides"]) < 2:
+        if len(c["guides"]) < len(GUIDES):
             return deny(f"This changes a skill, and its two guides aren't open in this chat, or a summary removed them. {how_to_open()} "
                         "Then write it by them. Only change a skill when the person ordered this change or said yes to it; otherwise fix the work and log a `request`.")
     if MEMORY.search(path):
         return
     if path and name in ("Edit", "Write", "NotebookEdit"):
         other = who_has(path, sid)
-        if other:
+        if other and skill_enabled(sid, "coordinator"):
             return deny(f"Another chat (record {other[0][:8]}) changed this file {other[1]} minutes ago and may still be on it. See what it is doing: the project's now.md, or ListAgents. "
                         "If it has this change already, leave it there and say so. If yours is a different change, read the file again and run this call once more.")
-    if now.get("repos") and not now.get("repos_asked"):
-        up.note_file(sid, repos_asked=True)
-        return deny(f"A repo was handed over ({now['repos']}) and internalize isn't open. If any of it is going to be used, kept or built in, load internalize first. "
+    if repos and not now.get("repos_asked"):
+        note_file(sid, repos_asked=True)
+        return deny(f"A repo was handed over ({repos}) and internalize isn't open. If any of it is going to be used, kept or built in, load internalize first. "
                     "If it was only a question or a link to look at, run this call again.")
-    if now.get("open") and not now.get("asked"):
-        up.note_file(sid, asked=True)
+    if now.get("open") and not now.get("asked") and skill_enabled(sid, "handoff"):
+        note_file(sid, asked=True)
         return deny(f"This chat is at {now['open']}, where a new part costs less in a new chat. Decide now. If the person's last message starts something new, or you said the next part gets "
                     "a new chat: load the handoff skill and open it before anything else. If you are finishing or correcting the same part, run this call again.")
 
@@ -267,8 +326,10 @@ def who_has(path, sid):
 
 
 def stop(e, sid):
+    if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
+        return
     c, turn = scan(e.get("transcript_path"))
-    if c["project"]:
+    if c["project"] and skill_enabled(sid, "memory-engine"):
         up.news(sid, c["project"], turn["inputs"], quiet=True)
     todo = owed(c, turn, sid, str(e.get("last_assistant_message") or ""))
     if not todo:
@@ -289,12 +350,12 @@ def main():
         before_tool(e, sid)
     elif kind == "Stop":
         stop(e, sid)
-    elif kind == "SessionStart" and e.get("source") == "compact" and (up.SEEN / f"{sid}-coordinator").exists():
-        say("SessionStart", additionalContext=coordinator(sid, again=True))
+    elif kind == "SessionStart":
+        chat_starts(e, sid)
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception:
-        pass
+        config.log_error("rules.py")

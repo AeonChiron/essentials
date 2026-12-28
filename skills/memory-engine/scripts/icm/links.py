@@ -5,7 +5,7 @@ Copy to _tools/ in a workspace and run from anywhere:
     python -I _tools/links.py [ROOT] [--skip FOLDER ...] [--graph FILE]
 ROOT defaults to the folder that holds _tools/. Standard library only.
 
-Checks every .md file outside dot-folders, node_modules/, _archive/, _templates/, raw/ and any
+Checks every .md file outside dot-folders, node_modules/, _archive/, _templates/, templates/, raw/ and any
 folder named with --skip:
   - markdown links [text](path), .md paths in consumes: / produces: frontmatter, and import
     lines such as @AGENTS.md (the one-line pointers CLAUDE.md and GEMINI.md hold).
@@ -26,12 +26,18 @@ import sys
 import urllib.parse
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "hooks"))
+    from config import log_error
+except (ImportError, IndexError):       # copied into a workspace, without the pack
+    log_error = lambda context: None
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
-    pass
+    log_error("links.py: output")
 
-SKIP = {"node_modules", "_archive", "_templates", "raw"}
+SKIP = {"node_modules", "_archive", "_templates", "templates", "raw"}      # a template links to files that exist once a project is made from it
 LINK = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)")
 TICK = re.compile(r"`([^`\s]+)`")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")

@@ -15,10 +15,16 @@ import sys
 import urllib.parse
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "hooks"))
+    from config import log_error
+except (ImportError, IndexError):       # copied into a workspace, without the pack
+    log_error = lambda context: None
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
-    pass
+    log_error("index.py: output")
 
 NOT_NOTES = {"_index.md", "index.md", "log.md", "context.md", "agents.md", "claude.md", "gemini.md"}
 

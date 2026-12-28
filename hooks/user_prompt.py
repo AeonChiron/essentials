@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Unified UserPromptSubmit hook for essentials (replaces moment.py, skipped.py, and saved_first.py).
+"""Unified UserPromptSubmit hook for essentials.
 
+Until the person has chosen how skills run in this chat (config.py), it only saves what they hand over, and says nothing except that
+the question is open. After that, each reminder belongs to a skill and comes only while that skill is on.
 Reads the chat transcript tail at most once per message, and stays silent when there is nothing to say:
 - Saves handed-over repos, package links, or long pasted text to Projects/_handed-over/ and nudges internalize.
 - On idle big chats: blocks once, writes a handoff note, and offers a new tab (zero tokens spent).
@@ -21,12 +23,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import config
+from config import BREAK_MINUTES, HOME, NEW_TAB_TOKENS, PROJECTS, SEEN, note_file, skill_enabled
 
-BREAK_MINUTES = 60          # how long a subscription keeps a main chat cached
 BREAK_TOKENS = 150_000
 SUBJECT_TOKENS = 150_000
 PART_TOKENS = 250_000
-NEW_TAB_TOKENS = 64_000     # what starting a new tab costs, counted as newly processed tokens
 TAIL = 30_000_000           # chat files can pass 300 MB, so only the end is read whole
 BLOCK = 16_000_000          # what comes before it is searched in pieces of this size
 SWITCHES = (b'"Skill"', b"move_sessions", b"get_session", b"<command-name>", b"rewriting")     # for the lines that still count
@@ -36,10 +39,7 @@ TINY = 6                    # nor does a message this small, even in two sentenc
 FILE_AGAIN = 5              # messages before the filing note comes back
 LONG = 2500                 # characters: longer than people type, so it was pasted
 
-HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 OUT = HOME / "handoffs"
-SEEN = OUT / "seen"
-PROJECTS = Path.home() / "Projects"
 
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 NOT_A_PERSON = (
@@ -63,6 +63,7 @@ WORKS_ON = re.compile(
     r"""(?:(?:memory|project)\.py["']?|\$\{?\w+\}?["']?)\s+(?:start|brief|thread|new|look|topic|requests?|settle|check|recheck)\s+"""
     r"""("[^"]*"|'[^']*'|[^\s;&|)]+)"""
 )
+OPENS = re.compile(r"/(?:essentials:)?essentials(?!\S)")
 MOVED = re.compile(r"\W*(?:moved\b(?!\W+0\b)|nothing to move)|.*\bis nested under\b|\s*$", re.I)     # a nested chat goes where its parent is
 
 
@@ -79,20 +80,6 @@ def own_words(text):
 def machine_made(own):
     """Another model's text without paste marks around it: nobody types bold marks, headings and tables in a message."""
     return len(own) > LONG or len(MADE.findall(own)) >= 3
-
-
-def note_file(sid, **new):
-    """What the scripts remember about this chat between two calls, in one small file."""
-    path = SEEN / f"{sid}-now.json"
-    try:
-        now = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        now = {}
-    if new:
-        now.update(new)
-        SEEN.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(now), encoding="utf-8")
-    return now
 
 
 NEWS = 4        # how many new things from other chats are named; the rest is counted
@@ -489,11 +476,11 @@ def scan_transcript(path, prompt):
 
 def skipped_notes(c, prompt, sid):
     out = []
-    if c["rebuild"] and needs_prompt(prompt) and not STOP.search(own_words(prompt)):
+    if skill_enabled(sid, "prompt-engineer") and c["rebuild"] and needs_prompt(prompt) and not STOP.search(own_words(prompt)):
         if c["working"]:
             note = (
                 "Rebuilt prompt: this message came in while you work. Put it, rebuilt and whole, at the top of your closing message. "
-                "Between steps only about 250 characters reach the person as you wrote them."
+                + ("Between steps only about 250 characters reach the person as you wrote them." if config.desktop() else "")
             )
             if first_time(f"{sid}-prompt-{c['messages']}"):
                 out.append(note)
@@ -504,7 +491,7 @@ def skipped_notes(c, prompt, sid):
             )
             if first_time(f"{sid}-prompt-{c['messages']}"):
                 out.append(note)
-    if c["project"] and not c["filed"]:
+    if c["project"] and not c["filed"] and config.desktop() and skill_enabled(sid, "handoff"):
         note = (
             f"Not filed: this chat works on {c['project']} and isn't known to be in a sidebar section. Look with get_session \"self\". "
             "If its group is null, file it now, by \"File it\" in the handoff skill."
@@ -521,16 +508,41 @@ def main():
     if not prompt or not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
 
-    notes, big = [], ""
-    asks = needs_prompt(prompt) and COMMAND.search(own_words(prompt))
     handed = check_handed_over(prompt, sid)
     if handed:
-        notes.append(handed)
+        note_file(sid, handed=handed)
+    if OPENS.match(prompt):         # typed, so no tool call will open it
+        import rules
+        notes = [rules.open_essentials(sid)]
+    elif config.session_state(sid)["skill_mode"] == "pending":
+        notes = [config.choice_note(sid)]
+    else:
+        notes = []
+    if config.session_state(sid)["skill_mode"] in config.ACTIVE:
+        if handed and skill_enabled(sid, "internalize"):
+            note_file(sid, handed="")
+            notes.append(handed)
+        more = reminders(prompt, sid, transcript)
+        if more is None:            # the message was stopped, and the person was told why
+            return
+        notes += more
+    if notes:
+        print(json.dumps({
+            "hookSpecificOutput": {
+                "hookEventName": "UserPromptSubmit",
+                "additionalContext": "\n".join(notes),
+            }
+        }))
 
+
+def reminders(prompt, sid, transcript):
+    """The notes for this message from the skills that are on, or None when it was blocked."""
+    notes, big = [], ""
+    asks = skill_enabled(sid, "memory-engine") and needs_prompt(prompt) and COMMAND.search(own_words(prompt))
     if os.path.isfile(transcript):
         (said, files, answer, tokens, last, summaries), c = scan_transcript(transcript, prompt)
 
-        if not prompt.lower().startswith("/handoff") and last and tokens >= min(BREAK_TOKENS, SUBJECT_TOKENS):
+        if skill_enabled(sid, "handoff") and not prompt.lower().startswith("/handoff") and last and tokens >= min(BREAK_TOKENS, SUBJECT_TOKENS):
             try:
                 stamp = datetime.fromisoformat(last.replace("Z", "+00:00"))
                 idle = (datetime.now(timezone.utc) - stamp).total_seconds() / 60
@@ -552,7 +564,7 @@ def main():
                             "Stay here: send your message again."
                         ),
                     }))
-                    return
+                    return None
             else:
                 note, (less, enough) = None, saving(tokens)
                 if tokens >= PART_TOKENS and less:
@@ -578,6 +590,9 @@ def main():
                 if note:
                     notes.append(f"Handoff moment: this chat is at {size}. {note}")
 
+        host = config.session_state(sid)["host"]
+        if host and c["messages"] and c["messages"] % config.HOST_AGAIN == 0:
+            notes.append(config.host_page(host)[1])
         notes.extend(skipped_notes(c, prompt, sid))
         before = note_file(sid)
         note_file(sid, open=big, asked=bool(c["working"] and before.get("asked")), plan=bool(c["working"] and before.get("plan")))
@@ -588,28 +603,16 @@ def main():
     if asks:
         said = " ".join(own_words(prompt).split()).replace('"', "'")
         note_file(sid, commands=(note_file(sid).get("commands") or []) + [[f"{datetime.now():%Y-%m-%d}", cut(said, 6000)]])
-    if c["project"]:
+    if c["project"] and skill_enabled(sid, "memory-engine"):
         flush(sid, c["project"])
         told = news(sid, c["project"])
         if told:
             notes.append(told)
-    if re.match(r"/(?:essentials:)?(?:essentials|memory-engine)(?!\S)", prompt):      # typed, so no tool call will open it
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import rules
-        rules.up.SEEN = SEEN
-        notes.append(rules.coordinator(sid))
-        notes = [n for n in notes if n]
-    if notes:
-        print(json.dumps({
-            "hookSpecificOutput": {
-                "hookEventName": "UserPromptSubmit",
-                "additionalContext": "\n".join(notes),
-            }
-        }))
+    return notes
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception:
-        pass
+        config.log_error("user_prompt.py")

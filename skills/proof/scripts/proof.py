@@ -35,14 +35,17 @@ import unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks"))
+from config import PROJECTS, log_error  # noqa: E402
+
 for stream in (sys.stdin, sys.stdout, sys.stderr):
     try:
         stream.reconfigure(encoding="utf-8")
     except Exception:
-        pass
+        log_error("proof.py: output")
 
 HERE = Path(__file__).resolve().parent
-HOME = Path(os.environ.get("PROJECTS_HOME") or Path.home() / "Projects").resolve()
+HOME = PROJECTS.resolve()
 CHATS = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
 CHAT = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
 LEVELS = ("normal", "big")   # a tiny change needs no plan
