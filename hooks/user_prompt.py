@@ -476,6 +476,8 @@ def scan_transcript(path, prompt):
 
 def skipped_notes(c, prompt, sid):
     out = []
+    if skill_enabled(sid, "coordinator2") and c["messages"] and not prompt.startswith("/") and len(own_words(prompt).split()) > 2:     # Claude judges what a correction is; words like "no" don't show it
+        out.append("If this message corrects or criticizes something a skill led to: fix the work, then follow \"On the spot\" in the coordinator2 skill, which updates that skill in this turn unless its header says otherwise.")
     if skill_enabled(sid, "prompt-engineer") and c["rebuild"] and needs_prompt(prompt) and not STOP.search(own_words(prompt)):
         if c["working"]:
             note = (

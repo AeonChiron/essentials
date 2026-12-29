@@ -28,6 +28,7 @@ from config import GUIDES, note_file, skill_enabled
 
 SKILLS = config.SKILLS_DIR
 ALWAYS = ("essentials", "memory-engine", "prompt-engineer", "coordinator", "handoff", "internalize", "token-optimization")
+UPDATES = re.compile(r"^\s+updates:\s*(?:each-correction|project-end|never)\s*$", re.M)      # in a skill's header: when coordinator2 may change it
 SKILL_PAGE = re.compile(r"[\\/]skills[\\/]+(?!synced)([\w.-]+)[\\/]+(?:SKILL|references[\\/]+[\w./\\-]+)\.md$", re.I)
 WRITES = re.compile(r"(?<![0-9&])>>?\s*[\"'~$\w/]|\bsed\s+-i|\btee\b|write_text|Set-Content|Out-File|Add-Content|open\([^)]*[\"'][wa]|\bcp\b|\bmv\b", re.I)
 MEMORY = re.compile(r"(?:^|[\\/])(?:CONTEXT|log|requests|commands|lessons)\.md$|steps\.json$|[\\/]threads[\\/]", re.I)
@@ -251,6 +252,10 @@ def closed(skill, sid):
             f"{config.command(sid, 'custom ' + ' '.join([*state['enabled_skills'], skill]))}. Otherwise go on without it.")
 
 
+ASK_UPDATES = ("Unless the person already said it, ask them now, with AskUserQuestion: when they correct something this skill did, should the skill be updated right away (recommended), "
+               "at the end of a project, or never by itself? Then put `updates: each-correction`, `project-end` or `never` under `metadata:` in its header.")
+
+
 def before_tool(e, sid):
     name, given = str(e.get("tool_name")), e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
     skill = str(given.get("skill", "")).split(":")[-1] if name == "Skill" else ""
@@ -291,7 +296,11 @@ def before_tool(e, sid):
         c, _ = scan(e.get("transcript_path"))
         if len(c["guides"]) < len(GUIDES):
             return deny(f"This changes a skill, and its two guides aren't open in this chat, or a summary removed them. {how_to_open()} "
-                        "Then write it by them. Only change a skill when the person ordered this change or said yes to it; otherwise fix the work and log a `request`.")
+                        "Then write it by them. Only change a skill when the person ordered this change, said yes to it, or corrected something this skill led to; otherwise fix the work and log a `request`.")
+    new = SKILL_PAGE.search(path)
+    if (new and name == "Write" and path.lower().endswith("skill.md") and "backup" not in path and skill_enabled(sid, "coordinator2") and not Path(path).exists()
+            and not UPDATES.search(str(given.get("content") or "")) and up.first_time(f"{sid}-updates-{new.group(1)}")):
+        return deny("This new skill doesn't say when it may be updated. " + ASK_UPDATES)
     if MEMORY.search(path):
         return
     if path and name in ("Edit", "Write", "NotebookEdit"):
@@ -307,6 +316,9 @@ def before_tool(e, sid):
         note_file(sid, asked=True)
         return deny(f"This chat is at {now['open']}, where a new part costs less in a new chat. Decide now. If the person's last message starts something new, or you said the next part gets "
                     "a new chat: load the handoff skill and open it before anything else. If you are finishing or correcting the same part, run this call again.")
+
+    if skill == "skill-creator" and skill_enabled(sid, "coordinator2"):
+        say("PreToolUse", additionalContext="If this makes a new skill, one question comes before the draft. " + ASK_UPDATES)
 
 
 def who_has(path, sid):

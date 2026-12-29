@@ -2,6 +2,16 @@
 
 **Whenever a skill's text is written or changed,** also in the middle of other work: `prompt-engineer` writes it by its guide for skills, and `coordinator2` holds it against its Opus 5.6 page before it is saved. Open both pages at that moment, also when you read them earlier in the chat. The rest of this page is for the pack itself.
 
+**A new skill starts with one question,** before any drafting, also when the rest of the request is clear. Ask it with AskUserQuestion: "When you correct something this skill did, when should the skill itself be updated?" Write the answer in the skill's header, where `coordinator2` reads it:
+
+| They pick | What they are told | In the header, under `metadata:` |
+|---|---|---|
+| **Right away (recommended)** | each correction improves it on the spot | `updates: each-correction` |
+| **At the end of a project** | corrections are collected, and they see them first | `updates: project-end` |
+| **Never by itself** | it changes only when they ask for that change | `updates: never` |
+
+If they already said which, write it down without asking.
+
 **A new skill, a real rework of one, or a port is made with `skill-creator`,** which Anthropic keeps up to date, so the pack holds no copy of it. It leads: what the skill is for, the draft, and trying it on real requests against the old version. The other two do their part inside its steps. A change of a few lines needs only those two. Its trial runs use helpers, so ask for those once, with the number; without a yes, say that it wasn't tried out. Save it the way step 8 says for the plugin it belongs to.
 
 When the person asks for a skill to join, that is the yes. These steps are the same every time.

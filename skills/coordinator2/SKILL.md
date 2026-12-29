@@ -1,6 +1,6 @@
 ---
 name: coordinator2
-description: Improves the person's skills from what really happened in a project. Use on /coordinator2, when a project is finished and they want its lessons put into their skills, or when they ask if a skill is optimized for 5.6. Not for choosing skills for a task (coordinator). Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits Opus 5.6. Changes a skill only after a yes.
+description: Improves the person's skills from what they correct. Use the moment they correct, criticize or ask again for something a skill led to, on /coordinator2, when a project is finished, or when they ask if a skill is optimized for 5.6. Not for choosing skills for a task (coordinator). Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits Opus 5.6. A correction is the yes for the small edit that prevents it; any other change waits for one.
 argument-hint: "[a skill, a project or chat, or nothing for this conversation]"
 allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py")
 ---
@@ -9,9 +9,30 @@ allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py")
 
 The request: $ARGUMENTS
 
-The aim: the person never has to make the same correction in the next project. `coordinator` casts skills at the start of a project. This is the review at the end of a project or of something big in it. Until then, a correction is fixed in the work and logged as a request, and the skill stays as it is, unless they order a change to the skill itself.
+The aim: the person never has to make the same correction in the next project. `coordinator` casts skills at the start of a project. This one works at two moments: at each correction, on the spot, and in a review when a project or something big in it is finished.
 
-Suggest first, and change a skill only after the person says yes to that change. When they ask for one exact change themselves, that is the yes.
+## On the spot: every correction
+
+A correction or critique from the person is the yes for the small edit that prevents it. In the same turn:
+
+1. Fix the work.
+2. Find the skill that led to it and the cause, with the table in [step 2](#2-judge-each-skill). Give the lesson its layer with [three-layers.md](references/three-layers.md): a remark about one thing stays with that thing, in the project's memory. When no skill had a part in it, stop here.
+3. Open both guides with `guide.py both`, unless they are open, and make the smallest edit by [step 5](#5-after-the-yes), points 1 to 3: the backup, the copy that counts, and the message tried on the new text.
+4. Add the ledger line as `saved`, and say in one line which skill now does what differently.
+
+Ask first, with your recommendation, when the edit would undo something they decided, loosen a safety rule, or rest on a guess about what they meant. Uploading the plugin to their account needs its own yes; offer it once, with everything that changed since the last upload.
+
+**Each skill can have its own choice,** made when it was created: `updates:` under `metadata:` in its header. Read it before step 3.
+
+| `updates:` | What a correction does |
+|---|---|
+| `each-correction`, or no such line | the steps above |
+| `project-end` | fix the work, log a `request`, and add the lesson to the ledger as `proposed` for the review |
+| `never` | fix the work and leave the skill alone, in the review too |
+
+When they order a change to the skill itself, make it, whatever the line says. When they want another choice, change the line.
+
+What you noticed yourself, without a word from them, is a suggestion: it waits for the review and their yes. The steps below are that review.
 
 ## Always with prompt-engineer
 
@@ -51,7 +72,7 @@ Then read the ledger, `~/.claude/skill-ledger.md`, if it exists. It holds earlie
 
 If they only ask whether a skill fits Opus 5.6, skip the chats: hold it against [fit-for-opus-5.6.md](references/fit-for-opus-5.6.md) and go to step 3.
 
-If the person named a skill, review only that one. Otherwise take each skill that was used, plus any that should have been and wasn't.
+If the person named a skill, review only that one. Otherwise take each skill that was used, plus any that should have been and wasn't, except those marked `updates: never`.
 
 Go through the person's messages in order. Mark what they corrected, changed, refused, repeated, praised or set as a rule ("always", "never"). A new idea is not a correction. Look also for trouble nobody complained about: work done twice, a step skipped, a skill far too heavy for the job.
 
@@ -81,7 +102,7 @@ Open [three-layers.md](references/three-layers.md). Give every lesson its layer 
 - Make small edits, never a rewrite.
 - Hold every skill you want to change against [fit-for-opus-5.6.md](references/fit-for-opus-5.6.md), and look first for something to remove. It should come out about the same length.
 - Put each lesson in one place: the skill whose job it is, at its layer. If it holds whichever skill is running, it is one line in `~/.claude/CLAUDE.md`.
-- A direct order or a repeated correction is enough for an edit. One mild reaction is `held` in the ledger until it happens again.
+- What only you noticed is `held` in the ledger until it happens again or they say yes.
 - "No change" is a good result. Don't invent findings.
 
 ## 4. Show it, then stop

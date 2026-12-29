@@ -28,4 +28,4 @@ Open this for every lesson, before deciding where it goes.
 
 - **High:** said three times or more, or it cost money or a whole round of work.
 - **Medium:** said twice, or a standing order ("always", "never").
-- **Low:** said once and mildly, or only noticed by you. It is `held`.
+- **Low:** only noticed by you. It is `held`. What the person said themselves, even once, goes in on the spot.

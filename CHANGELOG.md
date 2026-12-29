@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.7.2] - 2026-12-29
+- Correct something a skill did, and that skill is updated right away.
+- Making a new skill starts with one question: may corrections update it right away, at the end of a project, or never?
+
 ## [1.7.1] - 2026-12-28
 - Hosts: Jarvis and Rosa now give the same answer and differ only in wording, with a lighter touch of persona.
 - Hosts: they suggest in personal matters, and instruct when steps or safety call for it.

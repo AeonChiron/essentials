@@ -25,6 +25,8 @@ The person's own skills it builds on: `coordinator` (its Learn section) and `ski
 - **It no longer leans on skill-evolve.** On 2026-12-24 the person asked if the two are the same. In 42 chats over 30 days skill-evolve loaded twice, both times because this skill called it, and never when the person corrected something. The chats keep every correction, so nothing has to be caught on the spot. What only it had, watching for stated rules, moved here.
 - **A solution is tried on the old mistake.** In the first review done this way, a film shot the person called stiff and later choppy had passed a check for repeated pictures. Measuring how much it moves showed at once that the movement died away.
 
+- **Corrections go in on the spot.** Ordered by the person on 2026-12-29: "constantly updating all skills when I have corrections, instantly". It replaces their choice of 2026-12-26 to wait for the end of the project. Because a skill rarely opened itself at a correction, the script that runs with each message (`user_prompt.py`) names this one.
+
 ## The shared cause, added 2026-12-26
 
 The person asked that a review looks for one overarching cause before it treats every problem as different. The way to do it comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan, 3f7f415, MIT: `correct` groups mistakes into classes and counts a class once it has happened twice, `interrogate` merges findings that share a root cause, and `principle-fix-root-causes` fixes the first place that went wrong, not where it showed. The test on each problem is our own: it keeps a nice story from swallowing problems that really are separate.

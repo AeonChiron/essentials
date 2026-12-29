@@ -24,7 +24,7 @@ With each request, ask what they are really after, and whether a skill does exac
 | internalize | they give repos, files, another model's plan or ideas to build in |
 | proof | work with several parts is about to start, or is about to be called finished |
 | bug-free | a test, build, command or `proof` check fails, or something behaves wrongly |
-| coordinator2 | a project is finished, or something big in it is |
+| coordinator2 | they correct or criticize something a skill led to: at once; also when a project, or something big in it, is finished |
 | breakdown | something big or vague needs planning |
 | consultant | stuck, going in circles, or unsure where to start |
 | x1 | they wonder how best to do it, or are about to settle on a method |
@@ -72,4 +72,4 @@ Each chat has its own files. Before you change a file another chat may be workin
 
 ## 5. When the casting was wrong
 
-A skill that came in wrongly, was missing, was never used or got in another's way: log it with memory-engine's `request`, with that skill as the part. `coordinator2` fixes the cause when the project is finished.
+A skill that came in wrongly, was missing, was never used or got in another's way: log it with memory-engine's `request`, with that skill as the part. When the person said it, `coordinator2` fixes the cause at once; what only you noticed waits until the project is finished.
