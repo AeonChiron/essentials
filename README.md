@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.7.2** — A Claude Code plugin of 15 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.7.3** — A Claude Code plugin of 15 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -25,7 +25,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 | `prompt-engineer` | Rebuilds rough messages into precise prompts; writes rules and skills | Always on |
 | `memory-engine` | Stores facts, decisions, steps, and requests in plain files with provenance | Always on |
 | `coordinator` | Notices when another skill would help and offers it once | Always on |
-| `handoff` | Calculates whether a new chat costs less and moves work when it does | By moment |
+| `handoff` | Calculates whether a new chat costs less; you choose once whether it opens them, asks first, or stays | By moment |
 | `internalize` | Saves handed-over material first and organizes each part | By moment |
 | `token-optimization` | Achieves the same result in fewer steps and filters noisy output | By moment |
 | `bug-free` | Traces root causes before anything is edited | By moment |
@@ -65,7 +65,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 ```text
 .
 ├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest (v1.7.2)
+│   └── plugin.json          # Plugin manifest (v1.7.3)
 ├── hooks/
 │   ├── hooks.json           # SessionStart and UserPromptSubmit hook definitions
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders

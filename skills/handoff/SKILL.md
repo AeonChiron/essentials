@@ -37,7 +37,7 @@ Tokens decide first. When they come out about equal, order decides: one part in 
 
 ## Open it
 
-Cost decides whether a new chat opens, not a guess. In a big chat a script stops the first edit, helper or skill after a message of theirs, once, so that you decide; work that starts with commands or reading isn't stopped, so decide it yourself there: something new opens the new chat, and the same part goes on. A "Handoff moment" note already holds the answer: act on it, and say it in one line, so the person always knows whether the chat moves or stays. At other moments, run the check yourself before a task list or any reading:
+Cost decides whether a new chat opens, not a guess, and [their choice](#their-choice) decides what happens then. In a big chat a script stops you once where a new part seems to begin: a plan of three steps or more, a skill, a helper, or an edit after a longer message. Work that starts with commands or reading and no plan isn't stopped, so decide it yourself there. A "Handoff moment" note already holds the answer: act on it, and say it in one line, so the person always knows whether the chat moves or stays. At other moments, run the check yourself before a task list or any reading:
 
 - the person asks for a thread, or for several things side by side
 - they start a different subject, project or skill, and the chat is over 150k tokens
@@ -54,7 +54,7 @@ python -I "${CLAUDE_SKILL_DIR}/scripts/cost.py" --work <messages of work left> -
 
 | It prints | Do this |
 |---|---|
-| OPEN | open it, without asking |
+| OPEN | open it, unless [their choice](#their-choice) says otherwise |
 | SAME COST | open it if they asked for one, or it is another part, subject or project; stay when it continues this part |
 | STAY | stay, even when they asked for a thread, and give the reason in one line |
 
@@ -63,6 +63,22 @@ Without a note, stay and say nothing in the middle of a step, for a small follow
 If they first want to check that you understood, restate it here and say that the chat opens on their yes. Their yes opens it, nothing else comes first. If they want to stay, stay for that subject.
 
 Coming back after a long break needs nothing from you. The script stops that message before it reaches you, writes the handoff and asks the person itself.
+
+### Their choice
+
+The first time new work starts in a big chat, a note or a stop tells you to ask the person how that should go. Their answer in this chat goes before any general rule about new chats.
+
+| They chose | When new work starts |
+|---|---|
+| Open new chats for me | open it, and say so in one line |
+| Ask me first | one short question each time: a new chat, or here |
+| Stay here | go on here; the notes and stops about new chats are off |
+
+When they say they want it another way, record it, with `--keep` when they mean every chat:
+
+```
+python -I "${CLAUDE_SKILL_DIR}/../../hooks/config.py" new-work ${CLAUDE_SESSION_ID} open|ask|stay
+```
 
 ## Hand off
 

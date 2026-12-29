@@ -34,6 +34,7 @@ WRITES = re.compile(r"(?<![0-9&])>>?\s*[\"'~$\w/]|\bsed\s+-i|\btee\b|write_text|
 MEMORY = re.compile(r"(?:^|[\\/])(?:CONTEXT|log|requests|commands|lessons)\.md$|steps\.json$|[\\/]threads[\\/]", re.I)
 SEEN_WHOLE = 250            # characters: what the desktop app shows whole when Claude goes on working after it
 BIG_PLAN, BIG_PROJECT, TRIES = 4, 5, 2
+PART_PLAN = 3               # steps: a shorter plan is a small job, which costs less where it is
 
 
 def page(name):
@@ -276,6 +277,8 @@ def before_tool(e, sid):
             say("PreToolUse", additionalContext="\n\n".join([*out, *([told] if told else [])]))
         return
     if name.endswith("update_plan"):
+        if new_part(e, sid, plan=[str(i.get("content")) for i in given.get("items") or [] if isinstance(i, dict)]):
+            return
         if len(given.get("items") or []) >= BIG_PLAN and skill_enabled(sid, "coordinator") and note_file(sid).get("plan") is False:
             note_file(sid, plan=True)
             say("PreToolUse", additionalContext="Keep a simple job simple. Tell the person in your next words, a line each: what was already done, and what in this plan "
@@ -312,13 +315,32 @@ def before_tool(e, sid):
         note_file(sid, repos_asked=True)
         return deny(f"A repo was handed over ({repos}) and internalize isn't open. If any of it is going to be used, kept or built in, load internalize first. "
                     "If it was only a question or a link to look at, run this call again.")
-    if now.get("open") and not now.get("asked") and skill_enabled(sid, "handoff"):
-        note_file(sid, asked=True)
-        return deny(f"This chat is at {now['open']}, where a new part costs less in a new chat. Decide now. If the person's last message starts something new, or you said the next part gets "
-                    "a new chat: load the handoff skill and open it before anything else. If you are finishing or correcting the same part, run this call again.")
-
+    if new_part(e, sid, opens=name in ("Skill", "Agent")):
+        return
     if skill == "skill-creator" and skill_enabled(sid, "coordinator2"):
         say("PreToolUse", additionalContext="If this makes a new skill, one question comes before the draft. " + ASK_UPDATES)
+
+
+def new_part(e, sid, plan=None, opens=False):
+    """In a big chat: stops once where a new part begins, unless the person chose to stay. A part begins with a plan of some length, a skill or a helper,
+    or an edit after a message longer than a sentence. Short plans, and edits after an "ok", go on with the part that is running."""
+    now = note_file(sid)
+    if not now.get("open") or now.get("asked") or not skill_enabled(sid, "handoff") or config.new_work(sid) == "stay":
+        return False
+    if plan and re.search(r"\bnew (?:chat|tab)", " ".join(plan), re.I):       # Claude is opening it already
+        note_file(sid, asked=True)
+        return False
+    if not (len(plan) >= PART_PLAN if plan is not None else opens or now.get("long")):
+        return False
+    note_file(sid, asked=True)
+    deny(f"This chat is at {now['open']}, where a new part costs less in a new chat. Decide now. If you are finishing or correcting the same part, run this call again. "
+         f"If the person's last message starts something new, or you said the next part gets a new chat, do this before anything else: {config.before_new_work(sid, not config.new_work(sid) and was_asked(e))}.")
+    return True
+
+
+def was_asked(e):
+    return any(b.get("type") == "tool_use" and up.asks_new_work(b.get("name"), b.get("input"))
+               for r in up.read_tail(e.get("transcript_path")) if up.usable(r) and r.get("type") == "assistant" for b in up.blocks(r.get("message") or {}))
 
 
 def who_has(path, sid):

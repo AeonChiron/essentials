@@ -399,13 +399,18 @@ def switch(r, c, waiting):
                 waiting[b["id"]] = None
 
 
+def asks_new_work(name, given):
+    """Is this the question that config.before_new_work describes? The person sees it once in a chat."""
+    return name == "AskUserQuestion" and '"New work"' in json.dumps(given)
+
+
 def scan_transcript(path, prompt):
     """Single-pass scan over the transcript for both handoff (moment) and standing-rule (skipped) state."""
     names = [p.name for p in PROJECTS.iterdir() if p.is_dir() and p.name[0] not in "._"] if PROJECTS.is_dir() else []
     # moment state
     said, files, answer, tokens, last, summaries = [], [], "", 0, None, 0
     # skipped state
-    c = {"rebuild": False, "stopped": False, "project": "", "filed": False, "me": "self", "working": False, "messages": 0}
+    c = {"rebuild": False, "stopped": False, "project": "", "filed": False, "me": "self", "working": False, "messages": 0, "new_work": False}
     turn, waiting, reply, tools = {"asked": [], "shown": 0, "owed": 0}, {}, None, False
 
     for r in read_early(path, waiting):
@@ -461,7 +466,9 @@ def scan_transcript(path, prompt):
                     tools, name, given = True, b.get("name", ""), b.get("input") or {}
                     if not isinstance(name, str) or not isinstance(given, dict):
                         continue
-                    if name in ("Edit", "Write", "NotebookEdit"):
+                    if asks_new_work(name, given):
+                        c["new_work"] = True
+                    elif name in ("Edit", "Write", "NotebookEdit"):
                         p = given.get("file_path") or given.get("notebook_path")
                         if isinstance(p, str) and p:
                             files = [f for f in files if f != p] + [p]
@@ -544,7 +551,8 @@ def reminders(prompt, sid, transcript):
     if os.path.isfile(transcript):
         (said, files, answer, tokens, last, summaries), c = scan_transcript(transcript, prompt)
 
-        if skill_enabled(sid, "handoff") and not prompt.lower().startswith("/handoff") and last and tokens >= min(BREAK_TOKENS, SUBJECT_TOKENS):
+        choice = config.new_work(sid)
+        if choice != "stay" and skill_enabled(sid, "handoff") and not prompt.lower().startswith("/handoff") and last and tokens >= min(BREAK_TOKENS, SUBJECT_TOKENS):
             try:
                 stamp = datetime.fromisoformat(last.replace("Z", "+00:00"))
                 idle = (datetime.now(timezone.utc) - stamp).total_seconds() / 60
@@ -571,23 +579,24 @@ def reminders(prompt, sid, transcript):
                 note, (less, enough) = None, saving(tokens)
                 if tokens >= PART_TOKENS and less:
                     big = size
+                    first = config.before_new_work(sid, c["new_work"])
                     if first_time(f"{sid}-open-{summaries}-{tokens // 25_000}"):
                         note = (
                             f"OPEN: a new chat would cost about {less}% less for an ordinary next part. Finish and save the part you are on. "
                             "A message that asks for something new, instead of correcting or finishing that part, starts the next part: before you begin it, "
-                            "load the handoff skill and open the new chat. "
-                            + (f"New work of fewer than about {enough} messages, such as a question, stays here, where it costs less. " if enough > 1 else "") +
-                            "Tell the person now, in one line, that the next part will get a new chat and why."
+                            f"{first}. "
+                            + (f"New work of fewer than about {enough} messages, such as a question, stays here, where it costs less. " if enough > 1 else "")
+                            + ("Tell the person now, in one line, that the next part will get a new chat and why." if choice == "open" else "")
                         )
                     else:       # said before, but this message may be the one that starts the new part
-                        note = f"still OPEN, about {less}% less in a new chat. Something new: open the new chat first. The same part: carry on."
+                        note = f"still OPEN, about {less}% less in a new chat. Something new: first {config.NEW_WORK[choice or 'open'] if choice or c['new_work'] else 'ask how new work should run, as the OPEN note says'}. The same part: carry on."
                 elif tokens >= PART_TOKENS:
                     if first_time(f"{sid}-part-{summaries}"):
                         note = "STAY: a new chat would cost about the same or more. Tell the person so in one line."
                 elif first_time(f"{sid}-subject-{summaries}"):
                     note = (
-                        "Only if this message starts a different subject or project: load the handoff skill, and tell the person in one line "
-                        "whether you open a new chat or stay. Otherwise carry on and don't mention this."
+                        "Only if this message starts a different subject or project: " + ("ask them in one short question whether it gets a new chat. "
+                        if choice == "ask" else "load the handoff skill, and tell the person in one line whether you open a new chat or stay. ") + "Otherwise carry on and don't mention this."
                     )
                 if note:
                     notes.append(f"Handoff moment: this chat is at {size}. {note}")
@@ -597,7 +606,7 @@ def reminders(prompt, sid, transcript):
             notes.append(config.host_page(host)[1])
         notes.extend(skipped_notes(c, prompt, sid))
         before = note_file(sid)
-        note_file(sid, open=big, asked=bool(c["working"] and before.get("asked")), plan=bool(c["working"] and before.get("plan")))
+        note_file(sid, open=big, long=needs_prompt(prompt), asked=bool(c["working"] and before.get("asked")), plan=bool(c["working"] and before.get("plan")))
         asks = asks and prompt.split("\n", 1)[0].strip() not in c.get("labels", ())
     else:
         c = {"project": ""}

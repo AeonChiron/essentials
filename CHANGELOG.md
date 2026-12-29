@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.7.3] - 2026-12-29
+- When new work starts in a big chat, you choose once: open new chats for me, ask me first, or stay here.
+- The stop in a big chat comes once for each new part of the work, also when that part starts with a plan.
+
 ## [1.7.2] - 2026-12-29
 - Correct something a skill did, and that skill is updated right away.
 - Making a new skill starts with one question: may corrections update it right away, at the end of a project, or never?
