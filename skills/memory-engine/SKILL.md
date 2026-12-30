@@ -2,7 +2,7 @@
 name: memory-engine
 description: Remembers a project between chats in plain files on the person's PC - what is true now, what to do next, settled answers with their saved sources, and lessons they approved. Use on /memory-engine, when starting, resuming or saving ongoing work, when they ask "where were we" or say something was already decided, or when research needs organizing into folders so it can be found again. Not for one-off questions.
 argument-hint: "[project, or what to remember]"
-allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py" *)
+allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py" *), Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/taste.py" *)
 hooks:
   Stop:
   - hooks:
@@ -39,6 +39,7 @@ Every command is `python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py"` and then:
 | to keep an answer or an original | `topic PROJECT area/subject "what it covers"`; [keep-an-answer.md](references/keep-an-answer.md) |
 | to change a fact, or sources disagree | [change-a-fact.md](references/change-a-fact.md) |
 | to act on a mistake | [after-a-mistake.md](references/after-a-mistake.md) |
+| what they like or reject in one kind of work | `python -I "${CLAUDE_SKILL_DIR}/scripts/taste.py" show KIND`, or `add KIND likes\|avoid "one line" --said "their words"`. Each kind has its own short page, which opens only for work of that kind. In a claude.ai project keep the same pages in its memory folder |
 | the shape of a line | that file's section in [formats.md](references/formats.md) |
 
 When `/essentials` is running, use its `project.py`; it takes the same commands.

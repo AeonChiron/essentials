@@ -70,6 +70,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 │   ├── hooks.json           # SessionStart and UserPromptSubmit hook definitions
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders
 │   ├── route.py             # Sorts each message and holds its ticket until the check passes
+│   ├── undo.py              # Knows which steps can't be undone and need the person's words
 │   └── wake.json            # SessionStart context injection
 ├── skills/                  # 15 core skills (SKILL.md, references/, scripts/, templates/)
 ├── CHANGELOG.md

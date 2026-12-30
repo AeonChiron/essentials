@@ -6,6 +6,7 @@ A page or a reminder can be skipped; these moments can't:
 - before a tool runs (PreToolUse): keeps skills closed that the person left out, stops a skill page being changed by someone
   who hasn't opened the two guides, and work that starts in a big chat or on a handed-over repo without the choice being made.
 - just before the closing message (the app's wrap_up tool): says what that message still has to hold, for no extra step.
+- before a step that can't be undone: the person's own words for it are there (undo.py).
 - before a file changes: the message is sorted and has its ticket (route.py), and no failed check is left behind.
 - before Claude may finish (Stop): looks whether it is there, sends Claude back at most twice, then tells the person.
 - after a summary (SessionStart, compact): puts the host, coordinator and token-optimization back.
@@ -273,13 +274,17 @@ def before_tool(e, sid):
         route.opened(sid, skill)
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
-    reason, told = route.before_change(sid, name, given)
+    reason, told = route.before_no_return(sid, name, given), ""
+    if not reason:
+        reason, told = route.before_change(sid, name, given)
+    if not reason and not told:
+        reason, told = route.before_answer(sid, name, given)
     if reason:
         return deny(reason)
     if told:
         print(json.dumps({"systemMessage": told}))
         return
-    if name in ("Bash", "PowerShell"):      # only here for the ticket
+    if name in ("Bash", "PowerShell") or name.startswith("mcp__") and not re.search(r"__(?:wrap_up|update_plan)$", name):      # only here for the checks above
         return
     if name.endswith("wrap_up"):
         c, turn = scan(e.get("transcript_path"))
@@ -380,6 +385,8 @@ def stop(e, sid):
         c, turn = scan(e.get("transcript_path"))
     except (OSError, TypeError):            # a cloud project keeps no record on disk; the tickets are still there
         config.log_error("rules.py: no record")
+        if note_file(sid).get("rebuild") and skill_enabled(sid, "prompt-engineer"):
+            todo.append(("rebuilt prompt", "the person's message has no answer with its rebuilt prompt yet. Send one, with the prompt in a code block at the top."))
     else:
         key = turn["key"]
         if c["project"] and skill_enabled(sid, "memory-engine"):
@@ -399,9 +406,13 @@ def stop(e, sid):
 def main():
     e = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     sid = e.get("session_id", "")
-    if not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid) or e.get("agent_id"):
+    if not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
     kind = e.get("hook_event_name")
+    if e.get("agent_id"):       # a helper keeps no rules of the chat, but it can't do what can't be undone either
+        given = e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
+        reason = kind == "PreToolUse" and config.session_state(sid)["skill_mode"] in config.ACTIVE and route.before_no_return(sid, str(e.get("tool_name")), given)
+        return deny(reason) if reason else None
     if kind == "PreToolUse":
         before_tool(e, sid)
     elif kind == "Stop":

@@ -13,7 +13,9 @@ The person wants the right skill for the job, but often doesn't know it exists. 
 
 - A script stops the first change without a ticket, and won't let you finish while one is open.
 - **A failed check stops the line.** Fix it before anything else starts. Don't soften the check, and don't drop it without telling them.
-- `wait` is for what only they can do or judge. Their next message opens it again.
+- **They make only the decisions that are theirs:** taste, money, risk, something public, or what only they know. For anything else take the choice you would recommend, say so in a line, and go on. `wait` holds a ticket for them; their next message opens it again.
+- What someone will look at or read isn't closed until you named its weakest point and repaired it.
+- A script stops sending, publishing, deleting for good and spending until the person's own words for it are there.
 - To change what happens for a kind of message, edit [routes.md](references/routes.md); the script reads it from there.
 
 With each request, ask what they are really after, and whether a skill does exactly that. If you would do the job just as well without one, bring in none.

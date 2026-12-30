@@ -15,7 +15,8 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 1. Fix the work itself.
 2. Did a skill's text lead to it? Then `coordinator2`, "On the spot", in this turn. If not, stop after the fix.
 3. The reach decides what else changes, by [three-layers.md](../../coordinator2/references/three-layers.md): `once` stays in this work, `project` goes to its memory, `work` and `everywhere` go to the skill.
-4. The check is the thing they corrected, looked at again. If they said it before, the earlier fix failed, so change the approach.
+4. Was it about taste, and does it hold for more than this one thing? Add one line with `memory-engine`'s `taste.py add KIND likes|avoid`, in their words.
+5. The check is the thing they corrected, looked at again. If they said it before, the earlier fix failed, so change the approach.
 
 ## rule: how something should be from now on, or a clarification of that
 
@@ -26,6 +27,7 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 | It must | Its home |
 |---|---|
 | hold in this project only | the project's memory, by `memory-engine`; in a claude.ai project, its memory folder |
+| say what they like or reject in one kind of work | their taste page for that kind: `memory-engine`'s `taste.py add` |
 | guide one job of a skill | that skill, at the step where it matters |
 | hold for one kind of work | `references/for-<kind>.md` in the skill |
 | hold in every chat, in a line or two | `~/.claude/CLAUDE.md` |
@@ -36,6 +38,8 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 6. **Check it twice.** Take the message that led to it and see that the new text would have made it go right. Then close the ticket with `seen ID FILE "words of the rule"`, which looks in the file itself.
 
 ## make: they want something new, changed, built or written
+
+A person will look at it or read it? Name the kind with `--work`, such as `film`, `website` or `letter`. The ticket then opens the page of what they like in that kind, and asks for the weakest point before it can be closed. Code that nobody sees: `--work none`.
 
 1. Clear and small: do it, with `none`.
 2. Several parts: `proof` agrees the checks first, and `handoff` says what it costs. Big or vague: `breakdown`. Something for a screen: `taste`, or `frontend-design`. A new skill: `skill-creator`. Text that instructs a model: `prompt-engineer`.
@@ -57,3 +61,9 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 
 1. `memory-engine` starts the project; do its next ready step. Asking only where things stand needs no ticket.
 2. The check is the step's own check.
+
+## other: thinking out loud, or something that fits none of these
+
+1. Thinking out loud, a feeling or small talk: just talk with them. It needs no ticket until they want something done.
+2. Work that fits nowhere: take this ticket with the skill that comes closest, or `none`, and a check like any other.
+3. The same kind of work a third time earns its own heading on this page. Suggest it in one line.

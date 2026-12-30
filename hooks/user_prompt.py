@@ -38,7 +38,8 @@ SWITCHES = (b'"Skill"', b"move_sessions", b"get_session", b"<command-name>", b"r
 SHORT = 18                  # one sentence up to this many words needs no prompt rebuild
 TINY = 6                    # nor does a message this small, even in two sentences: "Yes. Do it."
 FILE_AGAIN = 5              # messages before the filing note comes back
-LONG = 2500                 # characters: longer than people type, so it was pasted
+LONG = 2500                 # characters: longer than people type...
+BLOCKS = 6                  # ...when it also has this many lines; dictated text comes in one or two
 
 OUT = HOME / "handoffs"
 
@@ -48,7 +49,7 @@ NOT_A_PERSON = (
     "<agent-message", "<<", "Another Claude session", "[Request interrupted", "Stop hook feedback",
     "Base directory for this skill", "This session is being continued", "Caveat:", "[auto-continue]",
     "Background (from the session that started this one)", "Written by Claude",
-    "<wake", "<relay", "<project_claude_message",
+    "<wake", "<relay", "<project_claude_message", "A message arrived in the bound thread",
 )
 SECRET = re.compile(r"(?<![\w/\\.-])[A-Za-z0-9_\-#+=]{40,}(?![\w/\\.-])")
 REPO = re.compile(r"(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|huggingface\.co)/[\w.-]+/[\w.-]+", re.I)
@@ -79,8 +80,9 @@ def own_words(text):
 
 
 def machine_made(own):
-    """Another model's text without paste marks around it: nobody types bold marks, headings and tables in a message."""
-    return len(own) > LONG or len(MADE.findall(own)) >= 3
+    """Another model's text without paste marks around it: nobody types bold marks, headings and tables in a message.
+    Length alone says nothing: a voice note runs past 2,500 characters too, but as one or two blocks of talk."""
+    return len(MADE.findall(own)) >= 3 or len(own) > LONG and len(re.findall(r"\S[^\n]*", own)) >= BLOCKS
 
 
 NEWS = 4        # how many new things from other chats are named; the rest is counted
@@ -321,7 +323,7 @@ def write_handoff(sid, transcript, prompt, said, files, answer, now):
 
 def check_handed_over(text, sid):
     repos = sorted({m.rstrip(".").removesuffix(".git") for m in REPO.findall(text)})
-    if not (repos or PACKAGE.search(text) or "<pasted_content" in text or len(text) > LONG):
+    if not (repos or PACKAGE.search(text) or "<pasted_content" in text or machine_made(own_words(text))):
         return None
     if not first_time(f"{sid}-saved-{hashlib.sha256(text.encode()).hexdigest()[:12]}"):
         return None
@@ -517,8 +519,8 @@ def main():
     raw = event.get("prompt", "")
     sid, transcript = event.get("session_id", ""), event.get("transcript_path", "")
     prompt = words(raw)
-    person = prompt or route.person_in_wake(raw)
-    ticket = route.new_message(sid, person) if person and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
+    person = prompt or SECRET.sub("[long code hidden]", route.person_in_wake(raw))
+    ticket = route.new_message(sid, person, project=not prompt) if person and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
     if ticket and not prompt:       # a message in a project: only the sorting works there, the other notes need the chat's record
         say(ticket)
         return

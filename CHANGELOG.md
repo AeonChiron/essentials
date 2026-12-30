@@ -6,6 +6,12 @@
 - New `hooks/route.py`: stops the first change without a ticket, stops new work after a failed check, and keeps Claude from finishing while a check is open.
 - The sorting also works on messages in a claude.ai project, where the hooks saw nothing before.
 - New guide for text that a GPT model will read.
+- `prompt-engineer` in auto: a voice note over 2,500 characters no longer counts as pasted text, and in a claude.ai project an answer without the rebuilt prompt is sent back.
+- What a person likes: a short page for each kind of work (`taste.py`), opened only for work of that kind.
+- Work that someone looks at or reads isn't closed until its weakest point was named and repaired.
+- New `hooks/undo.py`: sending, publishing, deleting for good and spending wait for the person's own words.
+- A route for thinking out loud and for work that fits nowhere.
+- `director`: a finish line first, a table for going on or stopping, and a limit that counts from the last check that passed.
 
 ## [1.7.3] - 2026-12-29
 - When new work starts in a big chat, you choose once: open new chats for me, ask me first, or stay here.
