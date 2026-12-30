@@ -45,7 +45,7 @@ def opens(path):
     """(when Claude gets this file, "chat" when every chat reads it, else "work", "step" or "script"). None when nothing opens it."""
     import workers
     parts, name = path.parts, path.name
-    if path.parent == workers.folder() or name == "checklist.md" and path.parent.name == "references":
+    if path.parent == workers.folder().resolve() or name == "checklist.md" and path.parent.name == "references":
         worker = path.parent.parent.name if name == "checklist.md" else path.stem
         if worker == "everyone":
             return "with the first message of every chat, and answered before the end", "chat"

@@ -538,6 +538,14 @@ class Routing(unittest.TestCase):
         self.assertIn("Put it on the page for GPT", look(skill / "SKILL.md", "use headings", "--for", "gpt"))
         self.assertIn("doesn't hold", look(skill / "SKILL.md", "never written", "--for", "any"))
 
+    @unittest.skipIf(os.name == "nt", "Windows gives its own folders two names; elsewhere a link does")
+    def test_a_folder_with_two_names_is_one_folder(self):
+        (self.dir / "real").mkdir()
+        (self.dir / "link").symlink_to(self.dir / "real")
+        self.env["ESSENTIALS_PROJECTS_DIR"] = str(self.dir / "link")
+        self.cli("workers.py", "add", "bug-free", "any", "Name the cause first", "--said", "cause first")
+        self.assertIn("COBRA CERTIFIED", self.cli("certify.py", str(self.dir / "link/_workers/bug-free.md"), "Name the cause", "--for", "any")[1])
+
 
 if __name__ == "__main__":
     unittest.main()
