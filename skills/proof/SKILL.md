@@ -1,6 +1,6 @@
 ---
 name: proof
-description: Shows the person that the work was really done. Use on /proof, before calling any app, website, tool, skill, research, deployment, film or other result with several parts finished, or when they ask "did you really do it?", "prove it", "show me" or "is it all done?". Not for finding root causes of bugs (bug-free) or remembering a project (memory-engine). Turns what they asked into observable checks before the work starts, runs each one on the finished thing, proves the checks can catch faults, records what came out, and tells them what is proved, what isn't and what needs their eye.
+description: Shows the person that the work was really done. Use on /proof, before calling any app, website, tool, skill, research, deployment, film or other result with several parts finished, or when they ask "did you really do it?", "prove it", "show me" or "is it all done?". Not for whether it is good (cobra), root causes of bugs (bug-free) or remembering a project (memory-engine). Turns what they asked into observable checks before the work starts, runs each one on the finished thing, proves the checks can catch faults, records what came out, and tells them what is proved, what isn't and what needs their eye.
 argument-hint: "[the work to prove]"
 ---
 

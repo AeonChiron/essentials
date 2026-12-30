@@ -14,7 +14,7 @@ The person wants the right skill for the job, but often doesn't know it exists. 
 - A script stops the first change without a ticket, and won't let you finish while one is open.
 - **A failed check stops the line.** Fix it before anything else starts. Don't soften the check, and don't drop it without telling them.
 - **They make only the decisions that are theirs:** taste, money, risk, something public, or what only they know. For anything else take the choice you would recommend, say so in a line, and go on. `wait` holds a ticket for them; their next message opens it again.
-- What someone will look at or read isn't closed until you named its weakest point and repaired it.
+- What someone will look at or read isn't closed until `cobra` called it good. For a small correction it is enough to name the weakest point and repair it.
 - A script stops sending, publishing, deleting for good and spending until the person's own words for it are there.
 - To change what happens for a kind of message, edit [routes.md](references/routes.md); the script reads it from there.
 
@@ -32,6 +32,7 @@ With each request, ask what they are really after, and whether a skill does exac
 | handoff | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
 | internalize | they give repos, files, another model's plan or ideas to build in |
 | proof | work with several parts is about to start, or is about to be called finished |
+| cobra | something that people will look at or read is finished, before they see it |
 | bug-free | a test, build, command or `proof` check fails, or something behaves wrongly |
 | coordinator2 | they correct or criticize something a skill led to: at once; also when a project, or something big in it, is finished |
 | breakdown | something big or vague needs planning |
@@ -64,7 +65,7 @@ Say what they are looking for and what the skill would do for them, one skill at
 - **A skill can ask another for help with one component.** When a neighbour knows something that would change that part's result, read only the section it needs, use it there, and go back to the skill that leads. This needs no offer, because it is part of the job they asked for, but a skill that is off stays closed. When one skill does the job well alone, it works alone.
 - What one skill makes is what the next one starts from. Say in one line what is handed over.
 - A helper gets only the part for its role.
-- On a big job, `breakdown` or `consultant` make the steps, `handoff` says before the first one what fits today, `token-optimization` keeps each step cheap, and `proof` shows what was really done. Whoever made something doesn't approve it.
+- On a big job, `breakdown` or `consultant` make the steps, `handoff` says before the first one what fits today, `token-optimization` keeps each step cheap, `proof` shows what was really done, and `cobra` says whether it is good. Whoever made something doesn't approve it.
 - Back and forth is normal: do a step, show it, and let the person tweak it. In a run under `director`, take every ready step in turn, and stop only for their yes, their choice, or something only they can do.
 - When the work is itself a skill, rule or agent, `prompt-engineer` writes it by its guide, and `coordinator2` holds it against its page for the model before it is saved.
 - Scripts check the rules that can be checked. When one stops you, do what it asks; it names the rule.

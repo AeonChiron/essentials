@@ -15,7 +15,7 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 1. Fix the work itself.
 2. Did a skill's text lead to it? Then `coordinator2`, "On the spot", in this turn. If not, stop after the fix.
 3. The reach decides what else changes, by [three-layers.md](../../coordinator2/references/three-layers.md): `once` stays in this work, `project` goes to its memory, `work` and `everywhere` go to the skill.
-4. Was it about taste, and does it hold for more than this one thing? Add one line with `memory-engine`'s `taste.py add KIND likes|avoid`, in their words.
+4. Was it about taste, and does it hold for more than this one thing? Add one line with `memory-engine`'s `taste.py add KIND likes|avoid`, in their words. It teaches most when they reject what `cobra` passed, or like what it sent back.
 5. The check is the thing they corrected, looked at again. If they said it before, the earlier fix failed, so change the approach.
 
 ## rule: how something should be from now on, or a clarification of that
@@ -39,7 +39,7 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 
 ## make: they want something new, changed, built or written
 
-A person will look at it or read it? Name the kind with `--work`, such as `film`, `website` or `letter`. The ticket then opens the page of what they like in that kind, and asks for the weakest point before it can be closed. Code that nobody sees: `--work none`.
+A person will look at it or read it? Name the kind with `--work`, such as `film`, `website` or `letter`. The ticket then opens the page of what they like in that kind, and needs `cobra` to call the result good before it can be closed. Code that nobody sees: `--work none`.
 
 1. Clear and small: do it, with `none`.
 2. Several parts: `proof` agrees the checks first, and `handoff` says what it costs. Big or vague: `breakdown`. Something for a screen: `taste`, or `frontend-design`. A new skill: `skill-creator`. Text that instructs a model: `prompt-engineer`.

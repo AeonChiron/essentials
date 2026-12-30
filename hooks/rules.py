@@ -274,7 +274,7 @@ def before_tool(e, sid):
         route.opened(sid, skill)
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
-    reason, told = route.before_no_return(sid, name, given), ""
+    reason, told = route.before_no_return(sid, name, given) or route.before_verdict(sid, name, given, False), ""
     if not reason:
         reason, told = route.before_change(sid, name, given)
     if not reason and not told:
@@ -411,7 +411,7 @@ def main():
     kind = e.get("hook_event_name")
     if e.get("agent_id"):       # a helper keeps no rules of the chat, but it can't do what can't be undone either
         given = e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
-        reason = kind == "PreToolUse" and config.session_state(sid)["skill_mode"] in config.ACTIVE and route.before_no_return(sid, str(e.get("tool_name")), given)
+        reason = kind == "PreToolUse" and config.session_state(sid)["skill_mode"] in config.ACTIVE and (route.before_no_return(sid, str(e.get("tool_name")), given) or route.before_verdict(sid, str(e.get("tool_name")), given, True))
         return deny(reason) if reason else None
     if kind == "PreToolUse":
         before_tool(e, sid)

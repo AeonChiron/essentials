@@ -75,7 +75,7 @@ def main(argv):
         return print(for_work(kind))
     if verb == "add" and len(argv) == 4:
         problem = add(kind, argv[2], argv[3], said)
-        return sys.exit(problem) if problem else print(f"Saved for {kind}. It opens only with work of that kind.")
+        return sys.exit(problem) if problem else print(f"Saved for {kind}. " + ("It holds for everything they get." if kind == "always" else "It opens only with work of that kind."))
     if verb == "drop" and len(argv) == 3:
         gone = [ln for ln in lines(kind) if argv[2] in ln]
         if len(gone) != 1:

@@ -191,7 +191,41 @@ class Routing(unittest.TestCase):
         self.assertIn("slow light", self.take("make", "film", "--work", "film")[1])
         self.assertNotIn("slow light", self.take("make", "page", "--work", "website")[1])
 
-    def test_good_comes_before_done(self):
+    def cobra(self, says, why="the ending is abrupt; add a fade", helper=True, ticket="t1", thing="film.txt"):
+        """What cobra does: its call passes the hook, then the command runs."""
+        event = {"command": f'python -I "x/hooks/route.py" verdict s {ticket} {says}'}
+        out = self.hook("rules.py", hook_event_name="PreToolUse", tool_name="Bash", tool_input=event, **({"agent_id": "a"} if helper else {}))
+        return ("", out["hookSpecificOutput"]["permissionDecisionReason"]) if out else self.route("verdict", ticket, says, why, thing)
+
+    def test_cobra_has_the_say_over_good(self):
+        film = self.dir / "film.txt"
+        film.write_text("one")
+        self.say("Make a short film about the sea, and it has to feel calm")
+        self.assertIn("load cobra", self.take("make", "film", "--work", "film")[1])
+        close = lambda: self.route("run", "t1", "true")[1]
+        self.assertIn("hasn't looked yet", close())
+        self.assertIn("has to feel calm", self.route("brief", "t1")[1])          # the person's words, not the maker's
+        self.assertIn("doesn't approve it", self.cobra("good", helper=False)[1])
+        self.assertNotEqual(self.cobra("good", thing="nowhere.txt")[0], 0)
+        self.cobra("repair")
+        self.assertIn("add a fade", close())
+        self.cobra("good")
+        film.write_text("two")
+        self.assertIn("changed after", close())
+        self.cobra("good")
+        self.assertIn("PASSED", close())
+
+    def test_after_three_looks_the_person_decides(self):
+        (self.dir / "film.txt").write_text("one")
+        self.say("Make a short film about the sea")
+        self.take("make", "film", "--work", "film")
+        for _ in range(3):
+            self.assertEqual(self.cobra("repair")[0], 0)
+        self.assertIn("Use wait", self.route("run", "t1", "true")[1])
+        self.assertNotEqual(self.cobra("good")[0], 0)
+
+    def test_without_cobra_the_maker_names_the_weakest_point(self):
+        self.mode("custom", "coordinator", "proof")
         self.say("Make a short film about the sea")
         self.take("make", "film", "--work", "film")
         self.assertIn("whether it is good", self.route("run", "t1", "true")[1])

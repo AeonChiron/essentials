@@ -8,7 +8,7 @@
 - New guide for text that a GPT model will read.
 - `prompt-engineer` in auto: a voice note over 2,500 characters no longer counts as pasted text, and in a claude.ai project an answer without the rebuilt prompt is sent back.
 - What a person likes: a short page for each kind of work (`taste.py`), opened only for work of that kind.
-- Work that someone looks at or reads isn't closed until its weakest point was named and repaired.
+- New skill `cobra`: the critic. With fresh eyes it says whether something made for people is good, by their taste. The work isn't done without its "good", and a change afterwards needs a new look. `director` still decides whether to go on.
 - New `hooks/undo.py`: sending, publishing, deleting for good and spending wait for the person's own words.
 - A route for thinking out loud and for work that fits nowhere.
 - `director`: a finish line first, a table for going on or stopping, and a limit that counts from the last check that passed.

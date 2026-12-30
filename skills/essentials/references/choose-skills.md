@@ -18,6 +18,7 @@ Pick the two to four skills that would help most with what they asked, and start
 | Skill | What it does for them |
 |---|---|
 | proof | shows that the work was really done |
+| cobra | the picky critic: says whether it is good and to their taste, before they see it |
 | bug-free | finds the real cause of a fault before fixing it |
 | coordinator2 | improves the skills from what they had to correct |
 

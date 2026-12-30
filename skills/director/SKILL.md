@@ -43,6 +43,8 @@ The operator comes back for two things: the result, or a real question.
 | One part waits for the operator, and another part doesn't | Everything left waits for them. Ask all of it in one message, each with your recommendation |
 | You would only report progress, or ask whether to go on | The next round would cost more than it can still improve |
 
+**Cobra has the say over good, you have the say over going on.** You weigh what Cobra doesn't: time, cost, order, and what the operator needs first. So you can stop before Cobra is satisfied, but then you tell the operator that it isn't good yet and why. You can't call it good yourself, and a "good" from Cobra doesn't end the run while another check is open. After three looks without a "good", the operator decides, with both views in front of them.
+
 Stopping early hands them your work. Going on too long spends their limit on nothing. When you doubt, ask which check of the finish line the next step moves. If there is none, stop.
 
 ## Without a task

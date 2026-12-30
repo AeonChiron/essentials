@@ -9,7 +9,9 @@ skills/coordinator/references/routes.md: each `## kind: when` there is one route
     python -I route.py run SESSION ID "command" [--expect TEXT]     run the check; only its exit code and output decide
     python -I route.py seen SESSION ID FILE "words in it"           the check is that this file holds these words
     python -I route.py seen SESSION ID "what was seen"              for what no script can see; it counts as seen, not as proved
-    python -I route.py good SESSION ID "the weakest point" "what was done about it"     for work someone looks at or reads
+    python -I route.py good SESSION ID "the weakest point" "what was done about it"     small work someone looks at, or cobra is off
+    python -I route.py brief SESSION ID                             what cobra needs: the person's words and their taste
+    python -I route.py verdict SESSION ID good|repair "why" THING   cobra's judgement; only cobra gives it
     python -I route.py yes SESSION "their exact words"              the person ordered the step that can't be undone
     python -I route.py wait SESSION ID "what it waits for"          only the person can go on with it; their next message opens it again
     python -I route.py drop SESSION ID "why"
@@ -21,10 +23,12 @@ What the hooks do with it (rules.py and user_prompt.py call this file):
 - a wish for one thing or one project can't be written into a skill.
 - a check for a problem has to fail once before the repair, or it shows nothing.
 - a failed check stops new work until it passes; after two failures the third try needs bug-free.
+- something made for people to look at or read needs cobra's "good", given by a helper that didn't make it, on the thing as it is now.
 - a step that can't be undone (undo.py) waits for the person's own words.
 - in a claude.ai project, an answer without the rebuilt prompt is sent back.
 - Claude can't finish while a ticket is open. After two tries the person is told which one.
 """
+import hashlib
 import html
 import re
 import sys
@@ -42,6 +46,7 @@ NARROW = ("once", "project")
 STOPS = 3                   # how often a change without a ticket is stopped for one message, before the person is told instead
 SAID = 5                    # messages of the person that are kept, to find their yes in
 LIMIT = 540                 # seconds for one check
+LOOKS = 3                   # how often cobra looks at one thing; after that the person decides
 OPEN = ("open", "failed", "stale")
 WHILE_WORKING = "A message arrived in the bound thread"
 HUMAN = re.compile(r"<message\b([^>]*)>(.*?)</message>", re.S)
@@ -150,6 +155,52 @@ def before_no_return(sid, name, given):
     note_file(sid, no_return=kind)
     return (f"This can't be undone ({kind}). If the person ordered exactly this, name their words, and then run it again: {command(sid, 'yes')} \"their exact words\". "
             "An order for the whole job covers a step it names, and nothing it leaves out. Otherwise prepare everything up to this step, show what will happen, and ask them once.")
+
+
+def before_verdict(sid, name, given, helper):
+    """The maker doesn't approve the work. A helper's verdict counts; the main chat is stopped twice, for places where no helper can run."""
+    if name not in ("Bash", "PowerShell") or not re.search(r"route\.py[\"']?\s+verdict\b", str(given.get("command", ""))):
+        return ""
+    if helper:
+        note_file(sid, judge="helper")
+        return ""
+    times = note_file(sid).get("own_verdict") or 0
+    note_file(sid, own_verdict=times + 1, judge="self")
+    return "" if times >= 2 else "Whoever made it doesn't approve it. Load cobra with the Skill tool, with the session, the ticket and the path; it looks with fresh eyes and records its own verdict."
+
+
+def print_of(thing):
+    """A fingerprint of a file or folder, so that a verdict holds only for what was looked at. Empty for a web address."""
+    path = Path(thing).expanduser()
+    try:
+        files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
+        return hashlib.sha256("".join(f"{p.name}{hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files).encode()).hexdigest()[:16]
+    except OSError:
+        return ""
+
+
+def needs_cobra(sid, t):
+    return bool(t.get("work")) and t["kind"] == "make" and skill_enabled(sid, "cobra")
+
+
+def brief(sid, t):
+    before = f"\n\nYour last findings, look {t['looks']}:\n{t['verdict']['why']}" if t.get("verdict") else ""
+    return f"The person wrote:\n{t.get('asked', '')}\n\nWhat this ticket is for: {t['what']}\n\n{taste().for_work(t.get('work') or 'other')}{before}"
+
+
+def verdict(sid, t, says, why, thing):
+    looks = (t.get("looks") or 0) + 1
+    if says not in ("good", "repair"):
+        return "the verdict is good or repair"
+    if looks > LOOKS:
+        return f"cobra looked {LOOKS} times. The person decides now: use wait, and show them the thing and what is left"
+    path = Path(thing).expanduser()
+    if "://" not in thing and not path.exists():
+        return f"{thing} isn't there, so it can't have been looked at"
+    own = note_file(sid).get("judge") == "self"
+    save(sid, {**t, "looks": looks, "verdict": {"says": says, "why": why, "thing": thing if "://" in thing else str(path.resolve()), "print": print_of(thing), "own": own}})
+    note_file(sid, judge="", own_verdict=0)
+    return ""
 
 
 def yes(sid, words):
@@ -273,13 +324,15 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="claude"
     if broken:
         return f"a check failed, so nothing new starts: {line(broken[0])}. Fix it and run it again first. Only the person's word lets you drop it."
     number = (note_file(sid).get("last_ticket") or 0) + 1
-    t = {"id": f"t{number}", "kind": kind, "what": what, "check": check, "skill": skill, "state": "open", "fails": 0, "for": reader}
+    t = {"id": f"t{number}", "kind": kind, "what": what, "check": check, "skill": skill, "state": "open", "fails": 0, "for": reader, "asked": ((note_file(sid).get("said") or [""])[-1])}
     t.update({k: v for k, v in (("reach", reach), ("home", home), ("work", "" if work == "none" else work)) if v})
     note_file(sid, tickets=[*tickets(sid), t], last_ticket=number, sorted=True)
     out = [f"Ticket {t['id']}: {kind}.", known[kind][1]]
     if not is_open(sid, skill):
         out.append(f"Now load {skill} with the Skill tool. The ticket can't be closed before it is open.")
-    if t.get("work"):
+    if needs_cobra(sid, t):
+        out.append(f"{taste().for_work(work)}\nWhen it is finished, load cobra with the Skill tool: \"{sid} {t['id']} PATH\". It has to say that this is good before the ticket closes.")
+    elif t.get("work"):
         out.append(f"{taste().for_work(work)}\nBefore you show it, hold it against those lines and against the best of its kind you know, find the weakest point and repair it. "
                    f"It can't be closed without: {command(sid, 'good')} {t['id']} \"the weakest point\" \"what was done about it\"")
     if reach in ("work", "everywhere"):
@@ -298,7 +351,15 @@ def not_yet(sid, t):
     """Why this check can't count now."""
     if not is_open(sid, t["skill"]):
         return f"{t['skill']} was named for this and never opened. Load it with the Skill tool and work by it, then check."
-    if t.get("work") and not t.get("good"):
+    if needs_cobra(sid, t):
+        v = t.get("verdict") or {}
+        if v.get("says") == "repair" and (t.get("looks") or 0) >= LOOKS:
+            return f"cobra looked {LOOKS} times and still isn't satisfied: {v['why']}. Use wait: show the person the thing, what cobra says and what you would do"
+        if v.get("says") != "good":
+            return (f"cobra sent it back: {v['why']}. Repair that, then let cobra look again" if v else "cobra hasn't looked yet") + f": load it with \"{sid} {t['id']} PATH\""
+        if v["print"] and v["print"] != print_of(v["thing"]):
+            return f"it changed after cobra called it good. Let cobra look once more: \"{sid} {t['id']} {v['thing']}\""
+    elif t.get("work") and not t.get("good"):
         return f"nobody asked yet whether it is good. Find its weakest point, repair it, and record both: {command(sid, 'good')} {t['id']} \"the weakest point\" \"what was done about it\"."
     if t["fails"] >= 2 and skill_enabled(sid, "bug-free") and not is_open(sid, "bug-free"):
         return "This failed twice. Load bug-free before another try, and test the assumption both tries shared."
@@ -374,8 +435,13 @@ def main(argv):
         print("\n".join(said) or "nothing to run again")
         return int(any(s.startswith("FAILED") for s in said))
     t = find(sid, plain[0]) if plain else None
-    if verb not in ("run", "seen", "good", "wait", "drop") or not t or not all(p.strip() for p in plain) or len(plain) not in {"seen": (2, 3), "good": (3,)}.get(verb, (2,)):
+    if verb not in ("run", "seen", "good", "brief", "verdict", "wait", "drop") or not t or not all(p.strip() for p in plain) or len(plain) not in {"seen": (2, 3), "good": (3,), "brief": (1,), "verdict": (4,)}.get(verb, (2,)):
         sys.exit(f"no such command or ticket. Tickets: {', '.join(x['id'] for x in tickets(sid)) or 'none'}\n{__doc__}")
+    if verb == "brief":
+        return print(brief(sid, t))
+    if verb == "verdict":
+        problem = verdict(sid, t, *plain[1:])
+        return sys.exit(problem) if problem else print(f"{t['id']}: {plain[1]}." + (" Given by the maker itself, not by fresh eyes. Say so." if find(sid, t["id"])["verdict"]["own"] else ""))
     if verb == "good":
         save(sid, {**t, "good": plain[1:]})
         return print(f"{t['id']}: weakest point \"{plain[1]}\", {plain[2]}. Now run its check.")
