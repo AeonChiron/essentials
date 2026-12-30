@@ -49,6 +49,20 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 
 ## Installation
 
+### In your Claude account (updates by itself)
+
+1. Open [Customize > Plugins](https://claude.ai/customize/plugins) and choose **Add > Add marketplace**.
+2. Enter `AeonChiron/essentials`, add **essentials**, and turn on **Sync automatically**.
+3. If you uploaded Essentials as a zip before, remove that copy, so it doesn't run twice.
+
+Each new version on `main` then reaches your new chats without an upload.
+
+### In Claude Code
+
+```bash
+claude plugin install essentials --marketplace AeonChiron/essentials
+```
+
 ### From a local clone
 
 ```bash
@@ -66,6 +80,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 ```text
 .
 ├── .claude-plugin/
+│   ├── marketplace.json     # Lets an account install and update from this repo
 │   └── plugin.json          # Plugin manifest (v1.9.0)
 ├── hooks/
 │   ├── hooks.json           # Which events run the hooks

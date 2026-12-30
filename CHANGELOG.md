@@ -13,6 +13,7 @@
 - All tests run on GitHub with every change, on Windows, macOS and Linux, and a repaired fault leaves its check behind.
 - The two guides are now also required before a skill is changed in a claude.ai project, where that check used to crash unseen.
 - `coordinator`: working together is the normal case in a project.
+- The repository is now a marketplace: an account that adds it once gets each new version by itself, without an upload.
 
 ## [1.8.0] - 2026-12-30
 - Every message is sorted before work starts: what kind it is, which skill leads, and what will show it worked. The routes are plain text in `skills/coordinator/references/routes.md`.

@@ -18,3 +18,12 @@ Contributions, bug reports, and skill improvements are welcome.
    claude plugin validate .
    ```
 6. Open a pull request describing the problem, the change, and how you verified it.
+
+## Releasing
+
+An update isn't finished until it runs. Whoever makes the change does all of it, without leaving a step to the owner:
+
+1. Raise `version` in `.claude-plugin/plugin.json`. Accounts only take an update whose version changed.
+2. Merge once every check is green and the owner has said yes to the change.
+3. Accounts that added this repository as a marketplace with **Sync automatically** then get it by themselves.
+4. Start a fresh chat and see that the new version is the one that loads. Only then call it updated.
