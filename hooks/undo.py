@@ -2,6 +2,7 @@
 
 It knows the common commands and the names connectors give their tools. It is a safety net under Claude's own judgement, not a full list.
 """
+import json
 import re
 
 # A named folder inside the work is ordinary cleaning up. Everything here, a whole home, another place or the history isn't.
@@ -115,7 +116,13 @@ BACK = re.compile(r"\b(?:don t(?! stop)|dont(?! stop)|do not(?! stop)|(?<!non )(
 # What a merge on GitHub is called. "Merge the two columns" is another job.
 MERGED = re.compile(r"\bmerge(?: (?:it|this|that|them|now|please|already))*(?=$| ,| and\b| then\b)|\b(?:pr|prs|pull requests?|branch|release|version|main|master|github|\d+ \d+(?: \d+)?)\b")
 # How the app writes down a press on a button: the words on it, and what was asked.
-TAP = re.compile(r'\s*Chose "(.+?)" on the decision card asking "(.+)"\s*', re.S)
+TAP = re.compile(r'\s*Chose "(.+?)" on the decision card asking "(.+?)"(?:\s*Beside it, the card said: "(.+)")?\s*', re.S)
+# "merge 1.9.1 (PR 3) and 1.9.2": the versions or pull requests that stand together right behind the word.
+PULL = r"(?:prs?|pull requests?)\s*#?|#"
+ITEM = rf"(?:(?:{PULL})\s*(\d+)|v?(\d+(?:\.\d+)+)(?:\s*\(?(?:{PULL})\s*(\d+)\)?)?)"
+FIRST = re.compile(rf"\bmerg(?:e|es|ing)\s+(?:[^\W\d]+:?\s+){{0,3}}?(?={ITEM})", re.I)
+NEXT = re.compile(rf"\s*(?:,\s*and\b|,\s*then\b|,|&|\band then\b|\band\b|\bthen\b)\s*(?:(?:essentials|version)\s+)?(?:{ITEM}|(\d+)\b(?!\.\d))", re.I)
+CALLED = re.compile(r"/pulls?/(\d+)|\bpr\s+merge\s+(?:-\S+\s+)*[\"']?#?(\d+)|(?:pull_?number|pr_?number|pr|number)[\"']?\s*:\s*[\"']?(\d+)", re.I)
 
 
 PEOPLE = re.compile(r"^(?:to|cc|bcc|recipients?|channel|user|email|emails|attendees|guests|invitees|phone|number|contact|thread)(?:_?\w*)$", re.I)
@@ -147,7 +154,7 @@ def named(kind, name, given):
     """What the person has to name for this call: a list of word sets, one word from each. None when nothing in it can be named.
     Everyone who gets a message and every folder that goes has to be named, not only one of them."""
     if kind == "merge":
-        groups = [set(re.findall(r"\d+", str(given)))]            # the number of the pull request, held against one they name
+        groups = [set(pulls(given) or re.findall(r"\d+", str(given)))]            # the number of the pull request, held against one they name
     elif name in ("Bash", "PowerShell"):
         groups = []
         for found, part, places in shell(str(given.get("command", ""))):
@@ -162,6 +169,36 @@ def named(kind, name, given):
     return groups if groups and all(groups) else None
 
 
+def pulls(given):
+    """The numbers of the pull requests that this call merges."""
+    text = str(given["command"]) if "command" in given else json.dumps(given, default=str)
+    return sorted({next(filter(None, m)) for m in CALLED.findall(text)})
+
+
+def merges(text):
+    """The merges these words name, one by one: {the version or the number: the number of the pull request, where it is said}."""
+    start, out = FIRST.search(text or ""), {}
+    if not start:
+        return out
+    found, first = re.compile(ITEM, re.I).match(text, start.end()), True
+    while found:
+        bare = None if first else found[4]
+        if bare and not all(out.values()):
+            break                                   # "1.9.1 and 2 pages": a bare number only goes on after pull requests
+        number = found[1] or found[3] or bare or ""
+        out[found[2] or number] = number
+        found, first = NEXT.match(text, found.end()), False
+    return out
+
+
+def meant(sentence, tap):
+    """The merges a yes covers. Of a button: what its own words name, or its question; what the card said beside it can only narrow that."""
+    if not tap:
+        return merges(sentence)
+    own, beside = merges(tap[1]) or merges(tap[2]), merges(tap[3])
+    return {k: v or beside[k] for k, v in own.items() if k in beside} if own and beside else own or beside
+
+
 def orders(kind, words, sentence, groups):
     """Do these words of the person, in the sentence they come from, order this step? They have to ask for this kind of step, and
     name what it is done to (`named`). In doubt the answer is no: asking once more costs less than a step that can't be undone."""
@@ -169,7 +206,7 @@ def orders(kind, words, sentence, groups):
     if kind not in ("merge", DIRECTOR) and not (groups and all(g & (set(whole.split()) - {","}) for g in groups)):
         return False
     if kind == "merge":
-        number = set(re.findall(r"\b(?:pr|pull request) (\d+)", whole))
+        number = set(re.findall(r"\b(?:pr|pull request) (\d+)", whole)) | set(filter(None, merges(sentence).values()))
         if not MERGED.search(whole) or number and groups and not number & groups[0]:
             return False
     for verb in re.finditer(rf"\b(?:{ORDER[kind]})\b", whole):

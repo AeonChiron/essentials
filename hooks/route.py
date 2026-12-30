@@ -15,7 +15,8 @@ skills/coordinator/references/routes.md: each `## kind: when` there is one route
     python -I route.py good SESSION ID "the weakest point" "what was done about it"     small work someone looks at, or cobra is off
     python -I route.py brief SESSION ID                             what cobra needs: the person's words and their taste
     python -I route.py verdict SESSION ID good|repair "why" THING   cobra's judgement; only cobra gives it
-    python -I route.py yes SESSION "their exact words"              the person ordered the step that was just stopped; good for that one call, once
+    python -I route.py yes SESSION "their exact words"              the person ordered the step that was just stopped; good for that one call, once,
+                                                                    or for each merge that the words or the question on their card name, once each
     python -I route.py did SESSION WORKER RULE "what shows it"      a rule on a worker's checklist was kept; `not` with a reason when it has no place here
     python -I route.py learned SESSION WORKER "the lesson" "what showed it"     what a skill should do differently next time, seen by itself
     python -I route.py shown SESSION "the first words of the answer" ["the first words of the rebuilt prompt"]     in a claude.ai project
@@ -221,7 +222,7 @@ def before_no_return(sid, name, given):
         note_file(sid, yes="", no_return={})
         return ""
     groups = undo.named(kind, name, given)
-    note_file(sid, no_return={"kind": kind, "call": call, "names": [sorted(g)[:40] for g in groups or []]})
+    note_file(sid, no_return={"kind": kind, "call": call, "names": [sorted(g)[:40] for g in groups or []], "pulls": undo.pulls(given) if kind == "merge" else []})
     if kind == undo.DIRECTOR:
         return (f"The person decides about a long run ({kind}). If they asked for one or just said yes to it, name their words and load it again: {command(sid, 'yes')} \"their exact words\". "
                 "Otherwise offer it now, in one line of your answer: what it would finish while they are away, and what it would still ask them. A plain yes in their next message starts it.")
@@ -285,7 +286,7 @@ def yes(sid, words):
     step, said, used = now.get("no_return") or {}, now.get("said") or [], now.get("used") or []
     if not step:
         return "no step is waiting for a yes"
-    kind, found = step["kind"], False
+    kind, found, spent = step["kind"], False, ""
     taps = [undo.TAP.fullmatch(message) for message in said]          # of a press on a button only its own words count
     cut = [re.split(r"(?<=[.!?])\s+|\n+", tap[1] if tap else message) for tap, message in zip(taps, said)]
     for i, message in enumerate(said):
@@ -293,17 +294,26 @@ def yes(sid, words):
             if not given or f" {given} " not in f" {flat(sentence)} ":
                 continue
             found = True
-            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence, taps[i][2] if taps[i] else "")
+            plan = undo.meant(sentence, taps[i]) if kind == "merge" else {}         # the merges they said yes to, when they were named
+            agreed = undo.agrees(kind, sentence, " ".join(filter(None, taps[i].groups()[1:])) if taps[i] else "") and (
+                bool(plan and taps[i]) or i == len(said) - 1 and now.get("asked_call") == step["call"])
             if not agreed and not undo.orders(kind, words, sentence, [set(g) for g in step.get("names") or []]):
                 continue
             if undo.taken_back([*cut[i][j + 1:], *(s for later in cut[i + 1:] for s in later)]):
                 continue
             order = hashlib.sha256(f"{kind}|{message}|{sentence}".encode()).hexdigest()[:16]
-            if order in used:
-                return "that order was used already, for one call. Put what is left into one call and ask them, or show them what comes next"
-            note_file(sid, yes=step["call"], used=[*used, order][-40:])
+            these = step.get("pulls") or [step["call"]]
+            if plan and all(plan.values()) and not set(these) <= set(plan.values()):
+                continue                    # a pull request they didn't name
+            before = [u for u in used if u.split(":")[0] == order]
+            uses = [f"{order}:{one}" for one in these] if plan else [order]
+            if before and (not plan or order in before) or set(uses) & set(before) or plan and len(before) + len(uses) > len(plan):
+                spent = (f"that yes covers {len(plan)} merges ({', '.join(plan)}), each one once, and this isn't one that is left. Ask them" if len(plan) > 1 else
+                         "that order was used already, for one call. Put what is left into one call and ask them, or show them what comes next")
+                continue                    # a later message can hold the same words
+            note_file(sid, yes=step["call"], used=[*used, *uses][-40:])
             return ""
-    return (f"those words don't order this step ({kind}), don't name what it is done to, or were taken back later. Show them exactly what will happen and ask; a plain yes then opens this call" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
+    return spent or (f"those words don't order this step ({kind}), don't name what it is done to, or were taken back later. Show them exactly what will happen and ask; a plain yes then opens this call" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
 
 
 def line(t):
