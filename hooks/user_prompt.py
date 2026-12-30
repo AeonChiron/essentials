@@ -528,12 +528,16 @@ def main():
 
 
 def first_words(sid):
-    """What has to come with the first message: the settings line, and the rules that hold in every chat."""
+    """What has to come with the first message: the question about the settings, the host when the chat began without one, and the rules that hold in every chat."""
     import workers
     out = [config.greeting(sid)]
     if config.session_state(sid)["skipped"]:
         config.greeted(sid)                 # the pack is off, so nothing looks for the line; it is said once
-    elif first_time(f"{sid}-everyone"):
+        return list(filter(None, out))
+    host = config.session_state(sid)["host"]
+    if host and first_time(f"{sid}-host-{host}"):       # saved in another chat, or read only now
+        out.append(config.host_page(host)[0])
+    if first_time(f"{sid}-everyone"):
         out.append(workers.opened(sid, "everyone"))
     return list(filter(None, out))
 

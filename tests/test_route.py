@@ -360,44 +360,26 @@ class Routing(unittest.TestCase):
         self.assertIn("open with this line", self.ends("new1", "It adds two numbers.")["reason"])
         self.assertEqual(self.ends("new1", f"**{line}**\n\nIt adds two numbers."), {})
         self.assertNotIn("above anything else", self.chat("new1", "And the other function?"))
-        told = self.chat("new2", "Hello there")
-        self.assertIn("Sort this message", told)
-        self.assertNotIn("above anything else", told)                                 # asked once, and not repeated
+        self.assertNotIn("Essentials:", self.chat("new2", "Hello there"))              # asked once, not in every chat
+        self.assertEqual(self.ends("new2", "Hello."), {})
 
-    def test_the_settings_line_is_said_once_until_they_change(self):
-        for project in (False, True):
-            with self.subTest(project=project):
-                keep = lambda host: self.cli("config.py", "set-mode", f"k{project}", "auto", "--host", host, "--keep", "every")
-                self.chat(f"k{project}", "Hello", project=project)
-                keep("jarvis")
-                line = self.line(self.chat(f"one{project}", "Hello", project=project))
-                self.assertIn("Jarvis and auto", self.line(self.chat(f"two{project}", "Hello", project=project)))      # nobody has said it yet
-                if project:
-                    self.cli("route.py", "shown", f"one{project}", line)
-                else:
-                    self.assertEqual(self.ends(f"one{project}", line + " Hello!"), {})
-                told = self.chat(f"three{project}", "Hello", project=project)
-                self.assertIn("Sort this message", told)
-                self.assertNotIn("above anything else", told)
-                self.assertNotIn("settings line", json.dumps(self.ends(f"three{project}", "Hello!")))
-                self.assertEqual(self.note(f"three{project}")["host"], "jarvis")            # silent, and still in force
-                keep("rosa")
-                self.assertIn("Rosa and auto", self.line(self.chat(f"four{project}", "Hello", project=project)))
-
-    def test_usual_settings_are_offered_and_others_hold_just_for_now(self):
+    def test_settings_are_said_once_and_others_hold_just_for_now(self):
         self.chat("a", "Hello")
         code, out = self.cli("config.py", "set-mode", "a", "auto", "--host", "rosa")
         self.assertIn("usual settings", out)                                          # chosen, not kept yet: Claude asks whether to keep it
         self.assertNotIn("Essentials: your usual settings", self.line(self.chat("b", "Hello")))
         self.cli("config.py", "set-mode", "a", "auto", "--host", "rosa", "--keep", "every")
-        told = self.chat("c", "Hello")
-        self.assertIn("your usual settings, Rosa and auto", self.line(told))
-        self.assertIn("different ones just for now", self.line(told))
-        self.assertIn("two buttons", told)
-        self.assertIn("holds a task", told)                                           # the offer never holds up the work
+        self.assertIn("your usual settings, Rosa and auto", self.line(self.chat("a", "Go on")))         # said once, where they were saved
+        self.assertIn("open with this line", self.ends("a", "Done.")["reason"])
+        for sid, project in (("c", False), ("p", False), ("d", False)):
+            self.assertNotIn("Essentials:", self.chat(sid, "Hello"))                   # later chats just use them
+            self.assertEqual(self.ends(sid, "Hello."), {})
+            self.assertEqual(self.note(sid)["host"], "rosa")
         out = self.cli("config.py", "set-mode", "c", "custom", "proof", "--host", "jarvis")[1]
-        self.assertIn("just for this chat", out)
-        self.assertIn("your usual settings, Rosa and auto", self.line(self.chat("d", "Hello")))
+        self.assertIn("Say it once", out)                                              # a change is said once, too
+        self.assertIn("just for this chat, Jarvis and custom (proof)", out)
+        self.assertNotIn("Essentials:", self.chat("e", "Hello"))
+        self.assertEqual(self.note("e")["host"], "rosa")
 
     def test_settings_belong_to_one_person(self):
         """In a shared claude.ai project two people use the same files, and each has their own settings."""
@@ -411,29 +393,31 @@ class Routing(unittest.TestCase):
                                   text=True, encoding="utf-8", capture_output=True, env=self.env).stdout
         hello = lambda who, sid: run(who, "user_prompt.py", event={"session_id": sid, "hook_event_name": "UserPromptSubmit", "prompt": WAKE.format(who="human", trust="principal", text="Hello")})
         run("org_ann", "config.py", "set-mode", "x1", "auto", "--host", "rosa", "--keep", "every")
-        self.assertIn("your usual settings, Rosa and auto", hello("org_ann", "x2"))
+        self.assertNotIn("Essentials:", hello("org_ann", "x2"))
         self.assertIn("nothing saved yet", hello("org_bob", "x3"))
         self.assertNotIn("ann", " ".join(p.name for p in (self.dir / "shared").rglob("*")))         # the files don't name anyone
         self.assertIn("nothing can be kept here", self.cli("config.py", "set-mode", "x4", "auto", "--host", "rosa", "--keep", "every")[1])      # a copy without an account
         self.assertEqual(self.cli("config.py", "set-mode", "x4", "auto", "--host", "rosa")[0], 0)
         told = self.chat("x5", "Hello", project=True)
-        self.assertIn("nothing saved yet", told)
-        self.assertNotIn("Rosa", self.line(told))
+        self.assertNotIn("Essentials:", told)                                          # nothing can be kept, so asking would come back in every chat
+        self.assertIsNone(self.note("x5")["host"])
 
     def test_saved_settings_hold_in_later_chats(self):
         self.chat("a", "Hello")
         keep = lambda *a: self.assertEqual(self.cli("config.py", "set-mode", "a", *a)[0], 0)
         keep("auto", "--host", "jarvis", "--keep", "every")
         keep("custom", "proof", "cobra", "--host", "rosa", "--keep", "project")
-        self.assertIn("your settings for this project, Rosa and custom (proof, cobra)", self.chat("b", "Hello"))
+        def starts(sid, cwd="/work/shop"):
+            """What a new chat runs with, and that nobody has to hear it."""
+            self.assertNotIn("Essentials:", json.dumps(self.hook("user_prompt.py", session_id=sid, hook_event_name="UserPromptSubmit", prompt="Hello", cwd=cwd)))
+            now = self.note(sid)
+            return now["host"], now["skill_mode"], now["enabled_skills"]
+        self.assertEqual(starts("b"), ("rosa", "custom", ["proof", "cobra"]))
         self.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
-        far = self.hook("user_prompt.py", session_id="c", hook_event_name="UserPromptSubmit", prompt="Hello", cwd="/work/other")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("your usual settings, Jarvis and auto", far)
+        self.assertEqual(starts("c", "/work/other"), ("jarvis", "auto", []))
         keep("auto", "--host", "both", "--keep", "every")
-        said = {("Rosa this time" in t) for t in (self.chat(f"turn{i}", "Hello") for i in range(12))}
-        self.assertEqual(said, {True, False})
+        self.assertEqual({starts(f"turn{i}")[0] for i in range(12)}, {"rosa", "jarvis"})
         keep("skip", "--keep", "every")
-        self.assertIn("skills off", self.chat("d", "Hello"))
         self.assertEqual(self.chat("d", "Make a page for the café"), "")
         self.assertNotEqual(self.cli("config.py", "set-mode", "a", "auto", "--host", "bob")[0], 0)
 
@@ -441,11 +425,12 @@ class Routing(unittest.TestCase):
         self.chat("p1", "Hello", project=True)
         self.assertEqual(self.cli("config.py", "set-mode", "p1", "auto", "--host", "rosa", "--keep", "project")[0], 0)
         self.env["CLAUDE_CONFIG_DIR"] = str(self.dir / "fresh machine")
-        self.assertIn("your settings for this project, Rosa and auto", self.chat("p2", "Hello", project=True))
+        self.assertNotIn("Essentials:", self.chat("p2", "Hello", project=True))
+        self.assertEqual(json.loads((self.dir / "fresh machine/handoffs/seen/p2-now.json").read_text())["host"], "rosa")
         (self.dir / "shared").rename(self.dir / "later")                             # the shared files can arrive after the chat began
-        self.assertIn("nothing saved", self.chat("p4", "Hello", project=True))
+        self.assertNotIn("Essentials:", self.chat("p4", "Hello", project=True))          # it can't tell yet whether they were asked
         (self.dir / "later").rename(self.dir / "shared")
-        self.assertIn("your settings for this project, Rosa and auto", self.chat("p4", "Hello", project=True))
+        self.assertIn("# Rosa", self.chat("p4", "Hello", project=True))
         start = self.hook("rules.py", session_id="p3", hook_event_name="SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
         self.assertIn("You are Rosa", start)
 
@@ -681,7 +666,7 @@ class Routing(unittest.TestCase):
         self.script("config.py", "set-mode", "other", "auto", "--host", "jarvis", "--keep", "every")
         self.note("old", skill_mode="auto")
         said = json.dumps(self.hook("user_prompt.py", session_id="old", hook_event_name="UserPromptSubmit", prompt="hi there"))
-        self.assertIn("your usual settings, Jarvis and auto", said)
+        self.assertIn("# Jarvis", said)
 
     def test_injector_may_take_in_the_repos_it_joins(self):
         for skill, held in (("injector", False), ("breakdown", True)):

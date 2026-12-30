@@ -51,6 +51,18 @@ Take the first one that does the job. Further down means more code that is their
 
 **Settle both before any code.** Joined programs usually fail where parts overlap or licences clash, and both show on paper. Start `PARTS.md` in the program now: who owns each shared thing, and for each part its address, exact version, licence and way in. While an overlap has no owner or a licence doesn't fit, nothing gets built.
 
+**Name every cut before the first one.** A surgeon knows from the scan where to cut before the patient is on the table. Add the list to `PARTS.md`, in the order of the work, one line for each place where a part meets the base. You have opened that place yourself, at the pinned version:
+
+| | |
+|---|---|
+| Where | the file and function, opening or command |
+| What goes in | and what comes out or is replaced |
+| What already hangs on it | who calls it, and what else fires at the same moment, such as two hooks or two sidebars |
+| What could go wrong | and the check that would show it |
+| The way back | how to take it out so that the base is as it was |
+
+A place you haven't opened is a guess, so mark it as one and settle it with a small try-out first. Count the cuts: when a part needs many, or the same file twice, look for a way in higher in the table. When the work shows that a cut belongs somewhere else, stop, correct the list, and then go on.
+
 ## 4. One question at most
 
 Asking to combine these repos is the yes for downloading them and running them in a separate folder, without the person's keys. Go straight on to building, unless the cards show something only they can decide:
@@ -59,13 +71,13 @@ Asking to combine these repos is the yes for downloading them and running them i
 - a licence that limits what they may do with the result
 - a payment, a key or an account that it needs
 
-Put all of it in one question, with your recommendation. Show the plan with it: the base, each part with its way in, and what stays out.
+Put all of it in one question, with your recommendation. Show the plan with it: the base, each part with its way in, the cuts in plain words, and what stays out.
 
 ## 5. Build
 
 1. **Take the measure first.** Install and start the base untouched, and note the result of its tests, type check and build. Most attempts to reuse a repo fail right here, at the setup. Faults that were already there are then known, and aren't yours. Look at what an install would run before you let it.
 2. **See each part work in its old home.** Do one normal thing with it and one that it should refuse, and write down what happens. That pair is the check for its new home. When a part can't run by itself, use its tests, and say so.
-3. **One part at a time, the riskiest join first,** each in its own commit, so any part can be taken out again. Pin the exact version.
+3. **One part at a time, by the list of cuts, the riskiest join first,** each in its own commit, so any part can be taken out again. Pin the exact version.
 4. **Put one thin file between the base and each part.** The base talks only to that file, so a part can be updated or replaced without touching the rest. A plugin needs none.
 5. **Before the next part:** the pair from step 2 gives the same results in the new place, and the base's tests, type check and build are no worse than in step 1. When something fails, `bug-free` finds the cause. When the same join fails twice, change its way in instead of patching on.
 
