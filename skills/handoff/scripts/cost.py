@@ -74,6 +74,21 @@ def one_guess(size, messages, read, parts, both, either):
     return out
 
 
+def best_moment(start=SHARED + FRESH, growth=GROWTH, again=(15e3, 40e3)):
+    """The smallest size at which an ordinary next part costs less in a new chat, for a chat that began at `start` tokens and
+    grows by `growth` for each step. 0 when staying always costs less, because the app summarizes first."""
+    global FRESH, GROWTH
+    before = FRESH, GROWTH
+    try:
+        FRESH, GROWTH = max(5e3, start - SHARED), min(12e3, max(1e3, growth))
+        for size in range(100_000, int(LIMIT) + 1, 10_000):
+            if sum(1 - r["one new chat"] / r["stay"] for m in (3, 6, 12) for r in (ways(size, m, read) for read in again)) / (3 * len(again)) > TIE:
+                return size
+    finally:
+        FRESH, GROWTH = before
+    return 0
+
+
 def learned():
     """(likely, safe, point, how): real cost of past chats on this PC divided by this estimate of it,
     for the model of this chat, and what one point has bought. (1, 1, POINT, why) where it can't be read.
@@ -147,9 +162,11 @@ def forecast(size, names, a):
 
 
 def this_chat():
-    import user_prompt
-    found = list(HOME.glob(f"projects/*/{os.environ.get('CLAUDE_CODE_SESSION_ID') or 'none'}.jsonl"))
-    return user_prompt.scan_transcript(found[0], "")[0][3] if found else 0
+    """From the chat's record; in a claude.ai project, which keeps none, from what size.py counted."""
+    import size
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID") or "none"
+    found = list(HOME.glob(f"projects/*/{sid}.jsonl"))
+    return size.now(sid, found[0] if found else "") if found or size.counted(sid) else 0
 
 
 def main():

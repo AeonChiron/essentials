@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.9.0] - 2026-12-30
+- The skills are on from the first message, in auto, without anyone switching them on. Before, a chat where nobody had chosen stayed silent.
+- The first answer in every chat opens with the settings. With nothing saved it asks once: Rosa, Jarvis, both by turns or no host, auto or custom, and whether to keep that as your usual settings.
+- Every later chat names your usual settings and offers different ones just for now, which leave the usual ones alone. In a claude.ai project they live in its shared files, one file for each account, so they reach each new thread and nobody gets another's.
+- `director` is offered by itself when a job can go on for many steps without you, and a yes starts it. Before, only typing `/director` did.
+- The skills learn from their own work. What Cobra or another skill notices is kept for the skill that can use it and comes with it next time; a big, clear mistake in a skill's own text is corrected on the spot. `coordinator` watches over this for all of them.
+- A step that can't be undone needs words that order that step and name what it is done to, or a plain yes to exactly that step. They open one call, once. Before, any word you had written did, for every call of that kind.
+- An order you take back later ("wait, don't") opens nothing any more.
+- More of those steps are recognised: forced pushes with `+` or `:`, every target of `rm` and `find -delete`, renting, ads, invitations and calendar events with guests.
+- Passwords and keys are taken out before anything is kept, and only you can open the folder with a chat's notes.
+- Scripts that run side by side no longer lose each other's tickets.
+- Claude hears once, by itself, when a chat reaches the size where a new one costs less, and hands off. Each chat's moment is worked out from its own start and growth. Works in claude.ai projects too.
+- A prompt is rebuilt when an expert's wording would get a better result. Claude judges and says so on the ticket; no script counts words any more.
+- In a claude.ai project, where no hook sees a posted answer, Claude confirms how the answer began. Before, it was sent back for a prompt that was there.
+- New `hooks/workers.py`: a checklist for each worker. Each rule is marked for Claude, for GPT or for any model, and has to be answered each time that worker runs.
+- New `hooks/certify.py`: "Cobra certified" for rules. A short look at whether a rule will be remembered, sits in the right place and is worded for its model. A rule in a script needs a passing test.
+- A script that breaks says so to the person, once a day for each fault. Before, it failed in silence and its check was simply skipped.
+- All tests run on GitHub with every change, on Windows, macOS and Linux, and a repaired fault leaves its check behind.
+- The two guides are now also required before a skill is changed in a claude.ai project, where that check used to crash unseen.
+- A page is written by the guide of the model that reads it: Claude's for `CLAUDE.md` and Claude skills, GPT's for `AGENTS.md` and Codex skills, both where both read it. A script stops the change until that guide is open, and stops a feature that the reader's app doesn't have. Before, every page asked for the Claude guides.
+- The GPT guide is brought up to GPT-6.3 Astra, with a table of what is called what in Claude Code and in Codex.
+- `coordinator`: working together is the normal case in a project.
+- The repository is now a marketplace: an account that adds it once gets each new version by itself, without an upload.
+
 ## [1.8.0] - 2026-12-30
 - Every message is sorted before work starts: what kind it is, which skill leads, and what will show it worked. The routes are plain text in `skills/coordinator/references/routes.md`.
 - New rules and corrections say how far they reach. One for a single thing or project can't be written into a skill.

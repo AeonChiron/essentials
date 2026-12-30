@@ -23,6 +23,17 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/rules.py\"; exit 0"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

@@ -9,6 +9,7 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 1. **What kind of problem?** Software, a test, a build or a tool: `bug-free`. A project that is stuck or goes in circles: `consultant`. A limit that runs out: `token-optimization`, or `usagelimit` when it is installed. A result that works but isn't what they wanted is a `correction`.
 2. Make it fail first, with the command that will be the check. The script refuses a check that was never seen failing.
 3. Repair the cause, then run the same command again.
+4. Leave that check behind in the work's own tests, so the same fault can't come back unseen. Where the tests don't run by themselves on every change, set that up once.
 
 ## correction: they reject or change something that was made
 
@@ -27,15 +28,16 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 | It must | Its home |
 |---|---|
 | hold in this project only | the project's memory, by `memory-engine`; in a claude.ai project, its memory folder |
+| be done by one skill each time it works | that worker's checklist: `--worker NAME`. A script asks for it before Claude finishes |
 | say what they like or reject in one kind of work | their taste page for that kind: `memory-engine`'s `taste.py add` |
 | guide one job of a skill | that skill, at the step where it matters |
 | hold for one kind of work | `references/for-<kind>.md` in the skill |
-| hold in every chat, in a line or two | `~/.claude/CLAUDE.md` |
+| hold in every chat, in a line or two | the checklist of `everyone`, five rules at most. Important isn't enough: it must really be needed in every chat, because every chat pays for it |
 | happen every time, without judgement | a hook or a script; text can be skipped |
 
-4. **Who reads it?** `--for claude` or `--for gpt`. The ticket names the guide to write it by. For a rule that two makers' models read, write plain outcomes that fit both guides.
+4. **Who reads it?** `--for claude`, `--for gpt` or `--for any`. Take the model they were talking about, and `any` only when it holds for every model; don't generalize what was said about one. The ticket names the guide to write it by.
 5. **Does it clash?** With an older rule, their newest word counts: change the old line. Ask only when it would undo a safety rule or a decision they made on purpose.
-6. **Check it twice.** Take the message that led to it and see that the new text would have made it go right. Then close the ticket with `seen ID FILE "words of the rule"`, which looks in the file itself.
+6. **Check it twice.** Take the message that led to it and see that the new text would have made it go right. Then close the ticket with `seen ID FILE "words of the rule"`. It looks in the file itself and gives cobra's short look: will it be remembered, is this the right place, what does it cost there, and is it worded for its model. `COBRA CERTIFIED` is a second mark, apart from done; tell the person both. A rule in a script also needs `--test NAME`, the test that shows it. When it is refused, move or reword the rule. Don't argue with it.
 
 ## make: they want something new, changed, built or written
 

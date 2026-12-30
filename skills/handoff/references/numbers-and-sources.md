@@ -39,6 +39,20 @@ The person's 17 biggest chats were replayed call by call, with the same new text
 - **Three chats side by side** from a 200k chat: 3 to 14% less when the parts share nothing, 1 to 11% more when half the messages touch every part.
 - **Estimated, not known:** where parts ended in the other 16 chats (one message in three, drawn ten times), and 15k tokens to get going in a new chat. At 40k, the 11% became 6%.
 
+## The best moment for each chat, 2026-12-30
+
+`cost.py` compares staying with a new chat for an ordinary next part (3, 6 and 12 messages, reading 15k or 40k again). The smallest size at which the new chat is more than 5% cheaper, by what a chat starts with and how much each step adds:
+
+| Starts with | 2k a step | 4k a step | 6k a step |
+|---|---|---|---|
+| 50k | 150k | 170k | 180k |
+| 70k | 200k | 220k | 210k |
+| 87k, a thread in a claude.ai project | 240k | 240k | 260k |
+| 105k | 280k | 280k | never |
+| 130k | never | never | never |
+
+"Never" means that the app's own summary comes first and is cheaper. The differences between neighbours are inside the error of the estimate. So the cheapest thing anyone can do is start with less: fewer connectors make every later chat cheaper and move the moment forward. In a claude.ai project the size is added up from the text of messages, calls and results, because no record is kept there, so it is rougher.
+
 ## Other ways to save tokens without losing quality
 
 1. Turn off connectors a chat doesn't need. Their descriptions were about 28k tokens on every step, up to 5% of usage.

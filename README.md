@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.8.0** — A Claude Code plugin of 16 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.9.0** — A Claude Code plugin of 16 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -10,7 +10,7 @@ Pairs with **Essentials Design** (companion visual design plugin).
 
 Essentials separates **events**, **triggers**, **judgment**, **computation**, and **storage**:
 
-- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart` via `wake.json`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
+- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart`, tool calls and `Stop` via `rules.py`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
 - **Skills** (`skills/`): 16 focused skills loaded only when needed.
 - **Scripts**: Python standard-library-only scripts (`memory.py`, `proof.py`, `cost.py`, `measure.py`, etc.) for deterministic checks, retrieval, and cost calculations.
 - **Files**: Plain-text project folders for persistent state, checks, handoffs, and sources.
@@ -22,10 +22,10 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 | Skill | Responsibility | Activation |
 | --- | --- | --- |
 | `essentials` | Entry relay: routes work to the right skill and maintains the project folder | At the start of real work |
-| `prompt-engineer` | Rebuilds rough messages into precise prompts; writes rules and skills | Always on |
+| `prompt-engineer` | Rebuilds a message when an expert's wording would get a better result; writes rules and skills | Always on |
 | `memory-engine` | Stores facts, decisions, steps, and requests in plain files with provenance | Always on |
 | `coordinator` | Sorts each message, brings in the right skill, and stops when a check fails | Always on |
-| `handoff` | Calculates whether a new chat costs less; you choose once whether it opens them, asks first, or stays | By moment |
+| `handoff` | Calculates whether a new chat costs less; tells Claude by itself at the right size; you choose once whether it opens them, asks first, or stays | By moment |
 | `internalize` | Saves handed-over material first and organizes each part | By moment |
 | `token-optimization` | Achieves the same result in fewer steps and filters noisy output | By moment |
 | `bug-free` | Traces root causes before anything is edited | By moment |
@@ -49,6 +49,20 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 
 ## Installation
 
+### In your Claude account (updates by itself)
+
+1. Open [Customize > Plugins](https://claude.ai/customize/plugins) and choose **Add > Add marketplace**.
+2. Enter `AeonChiron/essentials`, add **essentials**, and turn on **Sync automatically**.
+3. If you uploaded Essentials as a zip before, remove that copy, so it doesn't run twice.
+
+Each new version on `main` then reaches your new chats without an upload.
+
+### In Claude Code
+
+```bash
+claude plugin install essentials --marketplace AeonChiron/essentials
+```
+
 ### From a local clone
 
 ```bash
@@ -66,13 +80,20 @@ Then install or point Claude Code to the plugin directory according to your Clau
 ```text
 .
 ├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest (v1.8.0)
+│   ├── marketplace.json     # Lets an account install and update from this repo
+│   └── plugin.json          # Plugin manifest (v1.9.0)
 ├── hooks/
-│   ├── hooks.json           # SessionStart and UserPromptSubmit hook definitions
+│   ├── hooks.json           # Which events run the hooks
+│   ├── config.py            # Each person's settings: usual, for one project, or just for one chat
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders
 │   ├── route.py             # Sorts each message and holds its ticket until the check passes
+│   ├── size.py              # Knows how big a chat is and when a new one costs less
+│   ├── workers.py           # The checklist of rules for each skill
+│   ├── certify.py           # Checks that a rule is remembered, well placed and worded for its model
 │   ├── undo.py              # Knows which steps can't be undone and need the person's words
-│   └── wake.json            # SessionStart context injection
+│   ├── rules.py             # Runs at the start of a chat, around tool calls and before Claude stops
+│   └── wake.json            # The text rules.py gives at the start of a chat
+├── tests/                   # Runs the hooks the way Claude Code does, on every change
 ├── skills/                  # 16 core skills (SKILL.md, references/, scripts/, templates/)
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
@@ -86,7 +107,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 
 Essentials evolved from separate skills backed by plain files into a consolidated plugin. Version 1.4.0 brought architectural rework, debugging and verification work; versions 1.4.1–1.4.5 restored a single source and fixed reproduced defects.
 
-The Essentials weekly progress report for 22–27 December 2026 records 404 of 404 tests across the proof, memory, reminder and new-chat suites, and 33 of 33 offline harness tests. It also records 45 skill-ablation and 21 routing stress trials (pp. 4, 51–53).
+The Essentials weekly progress report for 22–27 December 2026 records 404 of 404 tests across the proof, memory, reminder and new-chat suites, and 33 of 33 offline harness tests. Those suites aren't part of this repository; the tests that are here are in `tests/` and run on every change. The report also records 45 skill-ablation and 21 routing stress trials (pp. 4, 51–53).
 
 The trials used scripted replies and do not measure general live Claude performance. The live Claude pilot was prepared but not started; daily token savings and individual skills’ effects on answer quality were unmeasured, and adaptive routing remained experimental.
 

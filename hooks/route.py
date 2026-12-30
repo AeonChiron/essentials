@@ -4,15 +4,22 @@
 Claude judges what a message is; this script keeps the ticket, so a skipped step shows. The routes themselves are plain text in
 skills/coordinator/references/routes.md: each `## kind: when` there is one route, and a new heading is a new route.
 
-    python -I route.py take SESSION KIND "what they want" --check "what will show it worked" --skill NAME|none
-                            [--reach once|project|work|everywhere --home FILE] [--for claude|gpt|other] [--work film|website|...|none]
+    python -I route.py take SESSION KIND "what they want" --check "what will show it worked" --skill NAME|none --prompt rebuilt|clear
+                            [--reach once|project|work|everywhere --for claude|gpt|any --worker SKILL|everyone|none --home FILE]
+                            [--work film|website|...|none]
     python -I route.py run SESSION ID "command" [--expect TEXT]     run the check; only its exit code and output decide
     python -I route.py seen SESSION ID FILE "words in it"           the check is that this file holds these words
+                            [--always "why"] [--test NAME]          for a lasting rule certify.py looks too: remembered, right place, right model;
+                                                                    a rule in a script also names the test that shows it
     python -I route.py seen SESSION ID "what was seen"              for what no script can see; it counts as seen, not as proved
     python -I route.py good SESSION ID "the weakest point" "what was done about it"     small work someone looks at, or cobra is off
     python -I route.py brief SESSION ID                             what cobra needs: the person's words and their taste
     python -I route.py verdict SESSION ID good|repair "why" THING   cobra's judgement; only cobra gives it
-    python -I route.py yes SESSION "their exact words"              the person ordered the step that can't be undone
+    python -I route.py yes SESSION "their exact words"              the person ordered the step that was just stopped; good for that one call, once
+    python -I route.py did SESSION WORKER RULE "what shows it"      a rule on a worker's checklist was kept; `not` with a reason when it has no place here
+    python -I route.py learned SESSION WORKER "the lesson" "what showed it"     what a skill should do differently next time, seen by itself
+    python -I route.py shown SESSION "the first words of the answer" ["the first words of the rebuilt prompt"]     in a claude.ai project
+    python -I route.py handed SESSION "the new chat, or why none is needed"      after the note that this chat got too big
     python -I route.py wait SESSION ID "what it waits for"          only the person can go on with it; their next message opens it again
     python -I route.py drop SESSION ID "why"
     python -I route.py again SESSION                                run every check again that an edit came after
@@ -25,11 +32,13 @@ What the hooks do with it (rules.py and user_prompt.py call this file):
 - a failed check stops new work until it passes; after two failures the third try needs bug-free.
 - something made for people to look at or read needs cobra's "good", given by a helper that didn't make it, on the thing as it is now.
 - a step that can't be undone (undo.py) waits for the person's own words.
-- in a claude.ai project, an answer without the rebuilt prompt is sent back.
+- in a claude.ai project no hook sees the answers, so Claude says with `shown` how the answer began, and is stopped until it did.
+- the rules on a worker's checklist (workers.py) are answered one by one before Claude finishes.
 - Claude can't finish while a ticket is open. After two tries the person is told which one.
 """
 import hashlib
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -38,7 +47,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 import undo
-from config import note_file, skill_enabled
+import workers
+from config import note_file, one_at_a_time, skill_enabled
 
 ROUTES = config.SKILLS_DIR / "coordinator" / "references" / "routes.md"
 REACH = ("once", "project", "work", "everywhere")
@@ -53,7 +63,12 @@ HUMAN = re.compile(r"<message\b([^>]*)>(.*?)</message>", re.S)
 # Where a shell command writes to. Scratch output doesn't change the work.
 SCRATCH = re.compile(r"(?:&|\d)?>>?\s*[\"']?(?:/dev/null|/tmp/|/var/tmp/|\$\{?(?:TMPDIR|TEMP|TMP)\b|\$null|&\d)[^\s;|&]*", re.I)
 QUOTED = re.compile(r"'[^'\n]*'|\"[^\"\n]*\"")          # a ">" in here is text and writes nothing
-OWN = re.compile(r"\b(?:route|config|memory|project|proof)\.py\b")
+OWN = re.compile(r"\b(?:route|config|memory|project|proof|workers)\.py\b")
+
+
+# The whole rule for rebuilding. A script can't see whether words are good enough, so Claude judges and the ticket holds it to that.
+REBUILD = ("--prompt rebuilt when an expert's wording of this would get a better result than theirs, the way a supervisor steps in for a student; "
+           "then the rebuilt prompt opens your answer. --prompt clear when anyone would understand it and do it well as it stands.")
 
 
 def person_in_wake(raw):
@@ -89,6 +104,7 @@ def owing(sid):
     return [t for t in tickets(sid) if t["state"] in OPEN]
 
 
+@one_at_a_time
 def save(sid, ticket):
     note_file(sid, tickets=[ticket if t["id"] == ticket["id"] else t for t in tickets(sid)])
 
@@ -97,66 +113,124 @@ def how(sid):
     """The whole explanation: once when the pack starts, and again when it was skipped."""
     kinds = "\n".join(f"- {kind}: {when}" for kind, (when, _) in routes().items())
     return ("Sort every message of the person before you work on it. One you only answer needs no ticket. For anything else take one ticket for each separate thing they want:\n"
-            f"{command(sid, 'take')} KIND \"what they want\" --check \"what will show it worked\" --skill NAME|none\n"
+            f"{command(sid, 'take')} KIND \"what they want\" --check \"what will show it worked\" --skill NAME|none{' --prompt rebuilt|clear' if judges(sid) else ''}\n"
+            f"{REBUILD + chr(10) if judges(sid) else ''}"
             f"The kinds:\n{kinds}\n"
             "With only KIND it prints the route for that kind, which helps to choose the skill. Close the ticket with its check before you finish; a script looks.")
 
 
+def judges(sid):
+    """Is rebuilding on, so that a ticket says whether these words need it?"""
+    return skill_enabled(sid, "prompt-engineer") and not note_file(sid).get("no_rebuild")
+
+
+@one_at_a_time
 def new_message(sid, prompt, project=False):
     """A message of the person came in. Returns the line Claude gets with it. project: it came in a claude.ai project, where only
-    a tool call reaches the person and no record is kept, so the rebuilt prompt is counted here."""
+    a tool call reaches the person and no record is kept."""
     import user_prompt as up
     before = note_file(sid)
+    prompt = config.hide(prompt)
     said = [*(before.get("said") or []), prompt[:6000]][-SAID:]
     off = bool(up.STOP.search(up.own_words(prompt)) or before.get("no_rebuild") and not up.TYPED.match(prompt))
     rebuild = [] if off else before.get("rebuild") or []
-    if project and not off and up.needs_prompt(prompt):
-        rebuild = [*rebuild, " ".join(up.own_words(prompt).split()[:7])]
-    note_file(sid, said=said, yes={}, no_rebuild=off, rebuild=rebuild, unshown=0)
+    if project:
+        note_file(sid, project=True)
+    asked = (before.get("no_return") or {}).get("call") or ""        # the step that was stopped last: a plain yes now answers that one
+    note_file(sid, said=said, yes="", no_return={}, asked_call=asked, no_rebuild=off, rebuild=rebuild, unshown=0)
     typed = re.match(r"/(?:[\w-]+:)?([\w-]+)", prompt)
+    rules_of = ""
     if typed:
         opened(sid, typed[1])
+        if skill_enabled(sid, typed[1]) and typed[1] not in workers.APART:
+            rules_of = workers.opened(sid, typed[1])
     kept = [{**t, "state": "open"} if t["state"] == "waiting" else t for t in tickets(sid) if t["state"] in (*OPEN, "waiting")]
     short = len(prompt.split()) <= 6 and bool(kept)          # "yes, do it" goes on with what is open
     note_file(sid, tickets=kept, sorted=short, stops=0, message=(note_file(sid).get("message") or 0) + 1)
-    first = " Open your answer with the rebuilt prompt in a code block; it is sent back without one." if rebuild and skill_enabled(sid, "prompt-engineer") else ""
+    first = ""
+    if project and unseen(sid):
+        first = f" Together with your answer, run {command(sid, 'shown')} \"its first words\"."
     if not on(sid):
         return first.strip()
     still = f" Still open: {'; '.join(line(t) for t in kept)}." if kept else ""
-    return f"Sort this message first: {', '.join(routes())}, or only an answer. Work needs a ticket (route.py take).{still}{first}"
+    return f"Sort this message first: {', '.join(routes())}, or only an answer. Work needs a ticket (route.py take).{still}{first}" + (f"\n{rules_of}" if rules_of else "")
 
 
+def unseen(sid):
+    """In a project: what the answer has to begin with, until Claude said that it did. No hook sees what is posted there."""
+    now, need = note_file(sid), []
+    if not now.get("greeted"):
+        need.append(f'the line "{config.settings_line(sid)}"')
+    if now.get("rebuild") and skill_enabled(sid, "prompt-engineer"):
+        need.append("the rebuilt prompt in a code block (" + "; ".join(f'"{m}..."' for m in now["rebuild"]) + ")")
+    if not need:
+        return []
+    return [("opening of the answer", f"the answer has to open with {', then '.join(need)}. If it did, don't post it again, only run: "
+             f"{command(sid, 'shown')} \"its first words\" \"first words of the rebuilt prompt\". If it didn't, edit that answer so that it does, then run it.")]
+
+
+@one_at_a_time
+def shown(sid, *opening):
+    now, said = note_file(sid), [config.plain(o) for o in opening]
+    if not now.get("greeted"):
+        line = config.plain(config.settings_line(sid))
+        if not any(len(s.split()) >= 5 and (line.startswith(s) or s.startswith(line)) for s in said):
+            return f'the first answer has to open with: "{config.settings_line(sid)}"'
+        said = said[1:]
+    if now.get("rebuild") and skill_enabled(sid, "prompt-engineer") and not any(len(s.split()) >= 4 for s in said):
+        return "give the first words of the rebuilt prompt too"
+    config.greeted(sid)
+    note_file(sid, rebuild=[], unshown=0)
+    return ""
+
+
+@one_at_a_time
 def before_answer(sid, name, given):
-    """In a project: the answer to a message longer than a sentence holds its rebuilt prompt. Returns (reason, message) like before_change."""
+    """In a project, where the app runs hooks for posts: the answer holds the rebuilt prompt that a ticket promised. Returns (reason, message) like before_change."""
     import user_prompt as up
     missing, text = note_file(sid).get("rebuild") or [], str(given.get("text", ""))
+    if name.endswith("hearthbot__post_message") and not note_file(sid).get("greeted"):
+        if config.plain(config.settings_line(sid)) not in config.plain(text):
+            return f'The first answer in a chat opens with this line, word for word: "{config.settings_line(sid)}"', ""
+        config.greeted(sid)
     if not name.endswith("hearthbot__post_message") or not missing or not skill_enabled(sid, "prompt-engineer"):
         return "", ""
     if given.get("update_type") == "progress" and len(text) <= 250:     # a word in passing
         return "", ""
-    lack = missing[up.prompts_in(text):]
-    if not lack:
+    if up.prompts_in(text):
         note_file(sid, rebuild=[], unshown=0)
         return "", ""
     times = note_file(sid).get("unshown") or 0
     if times < 2:
         note_file(sid, unshown=times + 1)
-        return (f"{len(lack)} of {len(missing)} messages have no rebuilt prompt in this answer: " + "; ".join(f'"{m}..."' for m in lack) +
-                ". Open the answer with one code block for each, by the prompt-engineer skill, and send it again."), ""
+        return ("no rebuilt prompt in this answer, though a ticket promised one: " + "; ".join(f'"{m}..."' for m in missing) +
+                ". Open the answer with it in a code block, by the prompt-engineer skill, and send it again."), ""
     note_file(sid, rebuild=[], unshown=0)
     return "", "Claude was sent back twice and still answered without the rebuilt prompt."
 
 
+@one_at_a_time
 def before_no_return(sid, name, given):
-    """A step that can't be undone needs the person's own words, checked against what they really wrote."""
+    """A step that can't be undone needs the person's own order for this very call. The order is used up when the call goes through."""
     kind = undo.cannot(name, given)
-    if not kind or kind in (note_file(sid).get("yes") or {}):
+    if not kind:
         return ""
-    note_file(sid, no_return=kind)
-    return (f"This can't be undone ({kind}). If the person ordered exactly this, name their words, and then run it again: {command(sid, 'yes')} \"their exact words\". "
-            "An order for the whole job covers a step it names, and nothing it leaves out. Otherwise prepare everything up to this step, show what will happen, and ask them once.")
+    does = {"command": given.get("command")} if name in ("Bash", "PowerShell") else {} if kind == undo.DIRECTOR else given     # not how Claude describes it
+    call = hashlib.sha256(json.dumps([kind if kind == undo.DIRECTOR else name, does], sort_keys=True, default=str).encode()).hexdigest()[:16]
+    if note_file(sid).get("yes") == call:
+        note_file(sid, yes="", no_return={})
+        return ""
+    groups = undo.named(kind, name, given)
+    note_file(sid, no_return={"kind": kind, "call": call, "names": [sorted(g)[:40] for g in groups or []]})
+    if kind == undo.DIRECTOR:
+        return (f"The person decides about a long run ({kind}). If they asked for one or just said yes to it, name their words and load it again: {command(sid, 'yes')} \"their exact words\". "
+                "Otherwise offer it now, in one line of your answer: what it would finish while they are away, and what it would still ask them. A plain yes in their next message starts it.")
+    return (f"This can't be undone ({kind}). If the person ordered exactly this, name their words, and then run the same call again: {command(sid, 'yes')} \"their exact words\". "
+            "The words must order this step and name what it is done to: everyone who gets it, every folder that goes. They open this one call, once. "
+            "Otherwise prepare everything up to this step, show exactly what will happen, and ask them. A plain yes in their next message then opens this same call, and no other.")
 
 
+@one_at_a_time
 def before_verdict(sid, name, given, helper):
     """The maker doesn't approve the work. A helper's verdict counts; the main chat is stopped twice, for places where no helper can run."""
     if name not in ("Bash", "PowerShell") or not re.search(r"route\.py[\"']?\s+verdict\b", str(given.get("command", ""))):
@@ -185,9 +259,10 @@ def needs_cobra(sid, t):
 
 def brief(sid, t):
     before = f"\n\nYour last findings, look {t['looks']}:\n{t['verdict']['why']}" if t.get("verdict") else ""
-    return f"The person wrote:\n{t.get('asked', '')}\n\nWhat this ticket is for: {t['what']}\n\n{taste().for_work(t.get('work') or 'other')}{before}"
+    return f"The person wrote:\n{t.get('asked', '')}\n\nWhat this ticket is for: {t['what']}\n\n{taste().for_work(t.get('work') or 'other')}{before}\n\n{workers.opened(sid, 'cobra')}".rstrip()
 
 
+@one_at_a_time
 def verdict(sid, t, says, why, thing):
     looks = (t.get("looks") or 0) + 1
     if says not in ("good", "repair"):
@@ -203,22 +278,38 @@ def verdict(sid, t, says, why, thing):
     return ""
 
 
+@one_at_a_time
 def yes(sid, words):
     flat = lambda s: " ".join(re.sub(r"[^\w ]", " ", s.lower()).split())
     now, given = note_file(sid), flat(words)
-    kind = now.get("no_return")
-    if not kind:
+    step, said, used = now.get("no_return") or {}, now.get("said") or [], now.get("used") or []
+    if not step:
         return "no step is waiting for a yes"
-    if not given or not any(f" {given} " in f" {flat(s)} " for s in now.get("said") or []):
-        return "the person didn't write those words in their last messages. Ask them"
-    note_file(sid, yes={**(now.get("yes") or {}), kind: words}, no_return="")
-    return ""
+    kind, found = step["kind"], False
+    cut = [re.split(r"(?<=[.!?])\s+|\n+", message) for message in said]
+    for i, message in enumerate(said):
+        for j, sentence in enumerate(cut[i]):
+            if not given or f" {given} " not in f" {flat(sentence)} ":
+                continue
+            found = True
+            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence)
+            if not agreed and not undo.orders(kind, words, sentence, [set(g) for g in step.get("names") or []]):
+                continue
+            if undo.taken_back([*cut[i][j + 1:], *(s for later in cut[i + 1:] for s in later)]):
+                continue
+            order = hashlib.sha256(f"{kind}|{message}|{sentence}".encode()).hexdigest()[:16]
+            if order in used:
+                return "that order was used already, for one call. Put what is left into one call and ask them, or show them what comes next"
+            note_file(sid, yes=step["call"], used=[*used, order][-40:])
+            return ""
+    return (f"those words don't order this step ({kind}), don't name what it is done to, or were taken back later. Show them exactly what will happen and ask; a plain yes then opens this call" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
 
 
 def line(t):
     return f"{t['id']} {t['kind']} \"{t['what']}\" ({t['state']}; check: {t['check']})"
 
 
+@one_at_a_time
 def opened(sid, skill):
     known = note_file(sid).get("opened") or []
     if skill not in known:
@@ -240,6 +331,7 @@ def changes(name, given):
     return ""
 
 
+@one_at_a_time
 def before_change(sid, name, given):
     """Why this change has to wait, and what the person hears when it was stopped too often: (reason, message)."""
     import rules
@@ -265,6 +357,7 @@ def before_change(sid, name, given):
     return "", ""
 
 
+@one_at_a_time
 def owed(sid):
     """What keeps Claude from finishing: (short name, what to do)."""
     if not on(sid):
@@ -278,6 +371,12 @@ def owed(sid):
               "stale": f"something changed after its check passed: {command(sid, 'again')}",
               "failed": f"its check failed ({t.get('why', '')}): fix the cause and run it again"}[t["state"]]
         out.append((f"{t['what']} ({'check failed' if t['state'] == 'failed' else 'not checked'})", f"{line(t)}: {do}."))
+    if not any(t["state"] == "waiting" for t in tickets(sid)):
+        out += [(f"rule {i} of {w}", f"{i} on the checklist of {w}: \"{rule}\". Do it, then {command(sid, 'did')} {w} {i} \"what shows it\", or `not` with the reason it has no place here.")
+                for w, i, rule in workers.left(sid)]
+    due = note_file(sid).get("handoff")
+    if due and skill_enabled(sid, "handoff"):
+        out.append(("handoff", f"this chat is at {due}. Hand off what is left with the handoff skill, or say why nothing has to move: {command(sid, 'handed')} \"the new chat, or why none is needed\"."))
     return out
 
 
@@ -304,30 +403,51 @@ def taste():
     return page
 
 
-def take(sid, kind, what, check="", skill="", reach="", home="", reader="claude", work=""):
+@one_at_a_time
+def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work="", worker="", prompt=""):
     known = routes()
     if kind not in known:
         return f"unknown kind: {kind}. Choose from: {', '.join(known)}"
     skill = skill.split(":")[-1]
+    if judges(sid) and what.strip() and prompt not in ("rebuilt", "clear"):
+        return "say whether their words need an expert's: " + REBUILD
     if not what.strip() or not check.strip() or not skill:
         return "a ticket needs what they want, --check and --skill (none when no skill would do it better). The route for this kind:\n\n" + known[kind][1]
-    if skill in config.TYPED_ONLY or skill in config.SKILLS and not skill_enabled(sid, skill):
-        return f"{skill} is off or can only be started by the person. Take another skill or none, or offer it by section 2 of coordinator."
+    if skill in config.SKILLS and not skill_enabled(sid, skill):
+        return f"{skill} is off. Take another skill or none, or offer it by section 2 of coordinator."
+    what, check = config.hide(what), config.hide(check)
     if kind in ("rule", "correction") and reach not in REACH:
         return ("say how far it reaches: --reach once (only this thing), project (only this project), work (this kind of work) or everywhere. "
                 "Take out the names, numbers and chosen looks: if nothing useful is left, it is once or project. In doubt, the narrower one.")
+    reader, worker = reader.lower(), worker.split(":")[-1].lower()
+    lasting = kind in ("rule", "correction") and reach in ("work", "everywhere") or kind == "rule" and reach == "project"
+    if lasting and not reader:
+        return "say which model it is for: --for claude, --for gpt or --for any. Only `any` when they meant every model; don't generalize what was said about one."
+    if kind == "rule" and lasting and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", worker):
+        return "say who has to do it: --worker SKILL (its checklist gets the rule), everyone, or none for a taste or a fact, which nobody carries out."
+    if kind == "rule" and lasting and worker != "none":
+        home = home or workers.file(worker).as_posix()
     if kind == "rule" and reach != "once" and not home:
         return "say where the rule will live: --home FILE. " + known["rule"][1]
     if kind == "make" and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", work):
         return f"say what kind of work a person will look at or read: --work film, website, letter... or none. Pages about their taste: {', '.join(taste().kinds()) or 'none yet'}"
     broken = [t for t in tickets(sid) if t["state"] == "failed"]
     if broken:
+        note_file(sid, sorted=True)         # the repair is the work now, so the message doesn't hold it up
         return f"a check failed, so nothing new starts: {line(broken[0])}. Fix it and run it again first. Only the person's word lets you drop it."
     number = (note_file(sid).get("last_ticket") or 0) + 1
-    t = {"id": f"t{number}", "kind": kind, "what": what, "check": check, "skill": skill, "state": "open", "fails": 0, "for": reader, "asked": ((note_file(sid).get("said") or [""])[-1])}
+    t = {"id": f"t{number}", "kind": kind, "what": what, "check": check, "skill": skill, "state": "open", "fails": 0, "for": reader or "claude", "asked": ((note_file(sid).get("said") or [""])[-1])}
     t.update({k: v for k, v in (("reach", reach), ("home", home), ("work", "" if work == "none" else work)) if v})
     note_file(sid, tickets=[*tickets(sid), t], last_ticket=number, sorted=True)
     out = [f"Ticket {t['id']}: {kind}.", known[kind][1]]
+    if judges(sid) and prompt == "rebuilt":
+        note_file(sid, rebuild=[*(note_file(sid).get("rebuild") or []), " ".join(what.split()[:7])])
+        out.append("Your answer opens with the rebuilt prompt in a code block, by the prompt-engineer skill." +
+                   (f" Together with that answer, run {command(sid, 'shown')} \"its first words\" \"first words of the rebuilt prompt\"." if note_file(sid).get("project") else ""))
+    if kind in ("make", "problem", "continue") and skill_enabled(sid, "director") and not note_file(sid).get("offered") and not is_open(sid, "director"):
+        note_file(sid, offered=True)
+        out.append("Could this go on for many steps without their eyes? Then offer director: load it, which a script stops until they said yes, and put the offer in one line of your answer: what it would finish while they are away, and what it would still ask them. "
+                   "On their yes, load it again. Don't offer it for a short job, and start on the work meanwhile.")
     if not is_open(sid, skill):
         out.append(f"Now load {skill} with the Skill tool. The ticket can't be closed before it is open.")
     if needs_cobra(sid, t):
@@ -335,9 +455,13 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="claude"
     elif t.get("work"):
         out.append(f"{taste().for_work(work)}\nBefore you show it, hold it against those lines and against the best of its kind you know, find the weakest point and repair it. "
                    f"It can't be closed without: {command(sid, 'good')} {t['id']} \"the weakest point\" \"what was done about it\"")
+    if kind == "rule" and lasting and worker != "none" and Path(home) == workers.file(worker):
+        out.append(f"Put it on the checklist of {worker}, which {worker} has to answer rule by rule each time it works:\n"
+                   f"{command('', '').replace('route.py', 'workers.py').strip()} add {worker} {reader} \"the rule in one line\" --said \"their exact words\"\n"
+                   f"Then close it: {command(sid, 'seen')} {t['id']} \"{home}\" \"words of the rule\"")
     if reach in ("work", "everywhere"):
-        guide = {"claude": f"python -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both",
-                 "gpt": f"read {(config.SKILLS_DIR / 'prompt-engineer/references/for-gpt.md').as_posix()}"}
+        both = f"python -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both"
+        guide = {"claude": both, "gpt": both[:-4] + "gpt", "any": both[:-4] + "all, so that it fits both"}
         out.append("Write it by the guide for the model that will read it: " + guide.get(reader.lower(), f"open the current prompting guide of the maker of {reader} first") + ".")
     out.append(f"To close it: {command(sid, 'run')} {t['id']} \"command\", or `seen`, `wait`, `drop` (route.py alone lists them).")
     return "\n\n".join(out)
@@ -351,6 +475,8 @@ def not_yet(sid, t):
     """Why this check can't count now."""
     if not is_open(sid, t["skill"]):
         return f"{t['skill']} was named for this and never opened. Load it with the Skill tool and work by it, then check."
+    if lasts(t) and skill_enabled(sid, "prompt-engineer") and not is_open(sid, "prompt-engineer"):
+        return "a rule that stays is worded by prompt-engineer's page. Load it with the Skill tool, hold the wording against it, then check"
     if needs_cobra(sid, t):
         v = t.get("verdict") or {}
         if v.get("says") == "repair" and (t.get("looks") or 0) >= LOOKS:
@@ -366,12 +492,18 @@ def not_yet(sid, t):
     return ""
 
 
+@one_at_a_time
 def result(sid, t, why, **more):
     t = {**t, **more, "state": "failed" if why else "passed", "why": why or "", "fails": t["fails"] + bool(why)}
     save(sid, t)
     if not why:
         note_file(sid, proved=(note_file(sid).get("proved") or 0) + 1)      # director's limit counts from the last real progress
-    return f"FAILED {t['id']}: {why}. Nothing new starts until this passes." if why else f"PASSED {t['id']}: {t['check']}"
+    if why:
+        return f"FAILED {t['id']}: {why}. Nothing new starts until this passes."
+    hard = t["fails"] or (t.get("looks") or 0) > 1              # it went wrong before it went right, so there may be something to learn
+    return f"PASSED {t['id']}: {t['check']}" + (
+        f"\nThis went wrong before it went right. Would the same skill walk into it again? Then keep the lesson: {command(sid, 'learned')} SKILL \"what to do differently\" \"what showed it\". "
+        "If it was chance, or any good worker knows it, keep nothing." if hard else "")
 
 
 def run(sid, t, cmd, expect=""):
@@ -393,12 +525,23 @@ def run(sid, t, cmd, expect=""):
     return said + ("\n" + out[-2000:] if why and out else "")
 
 
-def seen(sid, t, *given):
+def lasts(t):
+    return t["kind"] == "rule" and t.get("reach") not in NARROW
+
+
+def seen(sid, t, *given, always="", test=""):
     if len(given) == 2:
         file, words = given
         full = str(Path(file).expanduser().resolve())
-        return result(sid, t, "" if holds(full, words) else f"{file} doesn't hold those words", file=full, words=words)
-    if t["kind"] == "rule" and t.get("reach") not in NARROW:
+        why, found = "" if holds(full, words) else f"{file} doesn't hold those words", ""
+        if not why and lasts(t) and skill_enabled(sid, "cobra"):
+            import certify
+            problems, found = certify.look(full, words, t.get("for") or "any", always, test)
+            why = "; ".join(problems)
+            if not why:
+                workers.certified(full, words)
+        return result(sid, t, why, file=full, words=words) + (f"\nCOBRA CERTIFIED. {found} Say so to the person." if found and not why else "")
+    if lasts(t):
         return f"a rule that stays is checked in its file: seen {sid} {t['id']} \"{t.get('home') or 'FILE'}\" \"words of the rule\""
     return result(sid, t, "", eye=given[0]) + "\nThis is seen by you and not proved. Say so in your answer."
 
@@ -420,14 +563,26 @@ def main(argv):
     if len(argv) < 2 or not re.fullmatch(r"[\w-]+", argv[1]):
         sys.exit(__doc__)
     verb, sid = argv[:2]
-    plain, opt = options(argv[2:], "check", "skill", "reach", "home", "for", "expect", "work")
+    plain, opt = options(argv[2:], "check", "skill", "reach", "home", "for", "expect", "work", "worker", "prompt", "always", "test")
     if verb == "take" and len(plain) in (1, 2):
-        said = take(sid, plain[0], "".join(plain[1:]), opt.get("check", ""), opt.get("skill", ""), opt.get("reach", ""), opt.get("home", ""), opt.get("for", "claude"), opt.get("work", ""))
+        said = take(sid, plain[0], "".join(plain[1:]), opt.get("check", ""), opt.get("skill", ""), opt.get("reach", ""), opt.get("home", ""), opt.get("for", ""), opt.get("work", ""), opt.get("worker", ""), opt.get("prompt", ""))
         print(said)
         return 0 if said.startswith("Ticket ") else 1
     if verb == "yes" and len(plain) == 1:
         problem = yes(sid, plain[0])
-        return sys.exit(problem) if problem else print("Their words are there. Run that step now; this holds until their next message.")
+        return sys.exit(problem) if problem else print("Their order is there. Run that same call now; it opens once.")
+    if verb in ("did", "not") and len(plain) == 3 and all(p.strip() for p in plain):
+        problem = workers.answer(sid, plain[0], plain[1], verb == "did", plain[2])
+        return sys.exit(problem) if problem else print(f"{plain[0]} {plain[1]}: {'done' if verb == 'did' else 'not this time'}, {plain[2]}")
+    if verb == "learned" and len(plain) == 3:
+        kept, told = workers.learn(plain[0].split(":")[-1], plain[1], plain[2])
+        return print(told) if kept else sys.exit(told)
+    if verb == "shown" and len(plain) in (1, 2):
+        problem = shown(sid, *plain)
+        return sys.exit(problem) if problem else print("Noted. Don't post that answer again.")
+    if verb == "handed" and len(plain) == 1 and plain[0].strip():
+        note_file(sid, handoff="")
+        return print(f"Noted: {plain[0]}")
     if verb == "show":
         return print("\n".join(line(t) for t in tickets(sid)) or "no tickets")
     if verb == "again":
@@ -452,7 +607,7 @@ def main(argv):
     said = not_yet(sid, t)
     if said:
         sys.exit(said)
-    said = run(sid, t, plain[1], opt.get("expect", "")) if verb == "run" else seen(sid, t, *plain[1:])
+    said = run(sid, t, plain[1], opt.get("expect", "")) if verb == "run" else seen(sid, t, *plain[1:], always=opt.get("always", ""), test=opt.get("test", ""))
     print(said)
     return 0 if said.startswith(("PASSED", "SEEN FAILING")) else 1
 

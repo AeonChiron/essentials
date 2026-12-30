@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Unified UserPromptSubmit hook for essentials.
 
-Until the person has chosen how skills run in this chat (config.py), it only saves what they hand over, and says nothing except that
-the question is open. After that, each reminder belongs to a skill and comes only while that skill is on.
+Each reminder belongs to a skill and comes only while that skill is on; with nothing saved every skill is on (config.py).
+Until the first answer has shown the settings, each message brings the line that has to open it.
 Reads the chat transcript tail at most once per message, and stays silent when there is nothing to say:
 - Saves handed-over repos, package links, or long pasted text to Projects/_handed-over/ and nudges internalize.
 - On idle big chats: blocks once, writes a handoff note, and offers a new tab (zero tokens spent).
 - On active big chats: calculates whether a new chat costs less and injects a one-line handoff note.
 - Asks for a ticket for each message of the person (route.py), also inside a claude.ai project.
-- Reminds Claude when a rebuilt prompt was missed on a message longer than a sentence or a project chat isn't filed.
+- Reminds Claude when a project chat isn't filed.
 
-Any problem ends in silence, so a message is never lost because of this script.
+A fault never loses a message: the message goes on, and the person hears once that a check didn't run.
 """
 import hashlib
 import json
@@ -33,10 +33,10 @@ SUBJECT_TOKENS = 150_000
 PART_TOKENS = 250_000
 TAIL = 30_000_000           # chat files can pass 300 MB, so only the end is read whole
 BLOCK = 16_000_000          # what comes before it is searched in pieces of this size
-SWITCHES = (b'"Skill"', b"move_sessions", b"get_session", b"<command-name>", b"rewriting")     # for the lines that still count
+SWITCHES = (b'"Skill"', b"move_sessions", b"get_session", b"AskUserQuestion", b"wrap_up")     # for the lines that still count
 
-SHORT = 18                  # one sentence up to this many words needs no prompt rebuild
-TINY = 6                    # nor does a message this small, even in two sentences: "Yes. Do it."
+SHORT = 18                  # one sentence up to this many words is a short message
+TINY = 6                    # and so is one this small, even in two sentences: "Yes. Do it."
 FILE_AGAIN = 5              # messages before the filing note comes back
 LONG = 2500                 # characters: longer than people type...
 BLOCKS = 6                  # ...when it also has this many lines; dictated text comes in one or two
@@ -51,7 +51,6 @@ NOT_A_PERSON = (
     "Background (from the session that started this one)", "Written by Claude",
     "<wake", "<relay", "<project_claude_message", "A message arrived in the bound thread",
 )
-SECRET = re.compile(r"(?<![\w/\\.-])[A-Za-z0-9_\-#+=]{40,}(?![\w/\\.-])")
 REPO = re.compile(r"(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|huggingface\.co)/[\w.-]+/[\w.-]+", re.I)
 PACKAGE = re.compile(r"npmjs\.com/package/|pypi\.org/project/|/plugin (?:install|marketplace)|claude plugin|\.(?:skill|plugin)\b", re.I)
 # A paste ends at the closing tag with its own id, as in proof.py: another tag can stand inside it.
@@ -155,8 +154,8 @@ def news(sid, project, mine="", quiet=False):
             "Whole: commands.md and CONTEXT.md of the project.")
 
 
-def needs_prompt(text):
-    """Is it longer than a sentence, counting only what the person wrote?"""
+def long_message(text):
+    """More than a sentence, counting only what the person wrote? It says that new work may start here, not whether to rebuild it."""
     own = own_words(text)
     if machine_made(own):
         return False
@@ -172,7 +171,7 @@ def words(content):
     if command:
         args = re.search(r"<command-args>(.*?)</command-args>", text, re.S)
         text = f"/{command[1]} {args[1] if args else ''}".strip()
-    return "" if text.startswith(NOT_A_PERSON) else SECRET.sub("[long code hidden]", text)
+    return "" if text.startswith(NOT_A_PERSON) else config.hide(text)
 
 
 def by_person(r):
@@ -311,7 +310,7 @@ def write_handoff(sid, transcript, prompt, said, files, answer, now):
     if said:
         parts.append("## What the person said before that, oldest first\n\n" + "\n\n".join(quote(cut(t, 600)) for t in said[-5:]))
     if answer:
-        parts.append("## Claude's last answer\n\n" + cut(SECRET.sub("[long code hidden]", answer), 3000))
+        parts.append("## Claude's last answer\n\n" + cut(config.hide(answer), 3000))
     if files:
         parts.append("## Files changed last\n\n" + "\n".join(f"- {f}" for f in files[-15:]))
     parts.append(f"## The old chat\n\n{transcript}\n\nSearch it for one missing thing. Don't read it whole.")
@@ -367,15 +366,10 @@ def usable(r):
 
 
 def switch(r, c, waiting):
-    """What holds for the whole chat, however long ago it happened: is rebuilding on, and is the chat filed?
+    """What holds for the whole chat, however long ago it happened: is the chat filed, and what stood on its buttons?
 
     `waiting` holds the calls about filing whose answer hasn't come yet, because only the answer says whether it worked."""
     m = r.get("message") or {}
-    text = own_words(their_message(r))
-    if STOP.search(text):
-        c["rebuild"], c["stopped"] = False, True
-    elif TYPED.match(text):
-        c["rebuild"], c["stopped"] = True, False
     for b in blocks(m):
         if b.get("type") == "tool_result" and b.get("tool_use_id") in waiting:
             to = waiting.pop(b["tool_use_id"])
@@ -392,9 +386,7 @@ def switch(r, c, waiting):
             name, given = b["name"], b["input"]
             if name == "AskUserQuestion" or name.endswith("wrap_up"):     # a button's words are Claude's, also when the person clicks it
                 c.setdefault("labels", set()).update(re.findall(r'"label": "([^"]+)"', json.dumps(given, ensure_ascii=False)))
-            if name == "Skill" and str(given.get("skill", "")).split(":")[-1] in REBUILDS:
-                c["rebuild"] = not c["stopped"]         # only the person switches it on again
-            elif name.endswith("move_sessions") and any(i in (given.get("session_ids") or []) for i in ("self", c["me"])):
+            if name.endswith("move_sessions") and any(i in (given.get("session_ids") or []) for i in ("self", c["me"])):
                 places = [given[k] for k in ("section_id", "group_id") if k in given]
                 if b.get("id") and places:
                     waiting[b["id"]] = places[0] not in (None, "", "sessions")
@@ -413,8 +405,8 @@ def scan_transcript(path, prompt):
     # moment state
     said, files, answer, tokens, last, summaries = [], [], "", 0, None, 0
     # skipped state
-    c = {"rebuild": False, "stopped": False, "project": "", "filed": False, "me": "self", "working": False, "messages": 0, "new_work": False}
-    turn, waiting, reply, tools = {"asked": [], "shown": 0, "owed": 0}, {}, None, False
+    c = {"project": "", "filed": False, "me": "self", "working": False, "messages": 0, "new_work": False}
+    waiting, reply, tools = {}, None, False
 
     for r in read_early(path, waiting):
         if usable(r) and not r.get("isMeta"):
@@ -426,7 +418,6 @@ def scan_transcript(path, prompt):
         kind, m = r.get("type"), r.get("message") or {}
         if r.get("subtype") == "compact_boundary":
             tokens, last, tools, reply = 0, None, False, None
-            turn = {"asked": [], "shown": 0, "owed": 0}
             waiting.clear()
             summaries += 1
             continue
@@ -437,12 +428,8 @@ def scan_transcript(path, prompt):
         if text:
             said.append(text)
             if kind == "attachment":
-                turn["asked"].append(text)
                 c["messages"] += 1
             elif not (text == prompt and not tools and reply):
-                # The reminder is silent at a short message, so what was missed before it is still owed at the next one.
-                missed = max(0, turn["owed"] + sum(map(needs_prompt, turn["asked"])) - turn["shown"])
-                turn = {"asked": [text], "shown": 0, "owed": 0 if needs_prompt(text) or not c["rebuild"] else missed}
                 c["messages"] += 1
         switch(r, c, waiting)
         if kind == "assistant":
@@ -464,7 +451,6 @@ def scan_transcript(path, prompt):
                         continue
                     if t.strip():
                         answer = t.strip()
-                    turn["shown"] += prompts_in(t)
                 elif btype == "tool_use":
                     tools, name, given = True, b.get("name", ""), b.get("input") or {}
                     if not isinstance(name, str) or not isinstance(given, dict):
@@ -479,8 +465,6 @@ def scan_transcript(path, prompt):
                         c["project"] = project_in(str(given.get("command", "")), names) or c["project"]
 
     c["working"] = tools
-    c["asked"] = turn["owed"] + sum(map(needs_prompt, turn["asked"]))
-    c["shown"] = turn["shown"]
     return (said, files, answer, tokens, last, summaries), c
 
 
@@ -488,21 +472,6 @@ def skipped_notes(c, prompt, sid):
     out = []
     if skill_enabled(sid, "coordinator2") and c["messages"] and not prompt.startswith("/") and len(own_words(prompt).split()) > 2:     # Claude judges what a correction is; words like "no" don't show it
         out.append("If this message corrects or criticizes something a skill led to: fix the work, then follow \"On the spot\" in the coordinator2 skill, which updates that skill in this turn unless its header says otherwise.")
-    if skill_enabled(sid, "prompt-engineer") and c["rebuild"] and needs_prompt(prompt) and not STOP.search(own_words(prompt)):
-        if c["working"]:
-            note = (
-                "Rebuilt prompt: this message came in while you work. Put it, rebuilt and whole, at the top of your closing message. "
-                + ("Between steps only about 250 characters reach the person as you wrote them." if config.desktop() else "")
-            )
-            if first_time(f"{sid}-prompt-{c['messages']}"):
-                out.append(note)
-        elif c["shown"] < c["asked"]:
-            note = (
-                f"Rebuilt prompt: in your last answers {c['asked'] - c['shown']} of {c['asked']} messages reached the person without one. "
-                "If you work before you answer this one, put its prompt at the top of the closing message, where it arrives whole."
-            )
-            if first_time(f"{sid}-prompt-{c['messages']}"):
-                out.append(note)
     if c["project"] and not c["filed"] and config.desktop() and skill_enabled(sid, "handoff"):
         note = (
             f"Not filed: this chat works on {c['project']} and isn't known to be in a sidebar section. Look with get_session \"self\". "
@@ -514,15 +483,23 @@ def skipped_notes(c, prompt, sid):
 
 
 def main():
-    event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    given = sys.stdin.buffer.read().decode("utf-8")
+    if not given.strip():
+        return
+    event = json.loads(given)
     import route
     raw = event.get("prompt", "")
     sid, transcript = event.get("session_id", ""), event.get("transcript_path", "")
+    import size
+    if isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid):
+        config.begin(sid, event.get("cwd"))
+        size.add(sid, raw)
     prompt = words(raw)
-    person = prompt or SECRET.sub("[long code hidden]", route.person_in_wake(raw))
+    person = prompt or config.hide(route.person_in_wake(raw))
     ticket = route.new_message(sid, person, project=not prompt) if person and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
-    if ticket and not prompt:       # a message in a project: only the sorting works there, the other notes need the chat's record
-        say(ticket)
+    if person and not prompt and (ticket or config.greeting(sid)):       # a message in a project: only the sorting works there, the other notes need the chat's record
+        config.note_file(sid, long=long_message(person), asked=False, plan=False)
+        say("\n".join([*first_words(sid), *filter(None, [ticket, size.reminder(sid)])]))
         return
     if not prompt or not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
@@ -537,6 +514,7 @@ def main():
         notes = [config.choice_note(sid)]
     else:
         notes = []
+    notes = [*first_words(sid), *notes]
     if config.session_state(sid)["skill_mode"] in config.ACTIVE:
         if handed and skill_enabled(sid, "internalize"):
             note_file(sid, handed="")
@@ -549,6 +527,17 @@ def main():
         say("\n".join(notes))
 
 
+def first_words(sid):
+    """What has to come with the first message: the settings line, and the rules that hold in every chat."""
+    import workers
+    out = [config.greeting(sid)]
+    if config.session_state(sid)["skipped"]:
+        config.greeted(sid)                 # the pack is off, so nothing looks for the line; it is said once
+    elif out[0] and first_time(f"{sid}-everyone"):
+        out.append(workers.opened(sid, "everyone"))
+    return list(filter(None, out))
+
+
 def say(text):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}}))
 
@@ -556,7 +545,7 @@ def say(text):
 def reminders(prompt, sid, transcript):
     """The notes for this message from the skills that are on, or None when it was blocked."""
     notes, big = [], ""
-    asks = skill_enabled(sid, "memory-engine") and needs_prompt(prompt) and COMMAND.search(own_words(prompt))
+    asks = skill_enabled(sid, "memory-engine") and long_message(prompt) and COMMAND.search(own_words(prompt))
     if os.path.isfile(transcript):
         (said, files, answer, tokens, last, summaries), c = scan_transcript(transcript, prompt)
 
@@ -615,7 +604,7 @@ def reminders(prompt, sid, transcript):
             notes.append(config.host_page(host)[1])
         notes.extend(skipped_notes(c, prompt, sid))
         before = note_file(sid)
-        note_file(sid, open=big, long=needs_prompt(prompt), asked=bool(c["working"] and before.get("asked")), plan=bool(c["working"] and before.get("plan")))
+        note_file(sid, open=big, long=long_message(prompt), asked=bool(c["working"] and before.get("asked")), plan=bool(c["working"] and before.get("plan")))
         asks = asks and prompt.split("\n", 1)[0].strip() not in c.get("labels", ())
     else:
         c = {"project": ""}
@@ -635,4 +624,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        config.log_error("user_prompt.py")
+        config.broke("user_prompt.py")

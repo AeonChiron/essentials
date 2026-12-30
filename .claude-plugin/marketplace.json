@@ -1,0 +1,12 @@
+{
+  "name": "aeonchiron",
+  "description": "Essentials: core skills for Claude that work as one",
+  "owner": { "name": "AeonChiron" },
+  "plugins": [
+    {
+      "name": "essentials",
+      "source": "./",
+      "description": "Core skills that work as one: clear prompts, memory, planning, debugging, proof, taste and small chats."
+    }
+  ]
+}

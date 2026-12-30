@@ -15,6 +15,7 @@ The person wants the right skill for the job, but often doesn't know it exists. 
 - **A failed check stops the line.** Fix it before anything else starts. Don't soften the check, and don't drop it without telling them.
 - **They make only the decisions that are theirs:** taste, money, risk, something public, or what only they know. For anything else take the choice you would recommend, say so in a line, and go on. `wait` holds a ticket for them; their next message opens it again.
 - What someone will look at or read isn't closed until `cobra` called it good. For a small correction it is enough to name the weakest point and repair it.
+- **Each worker has a checklist** of the rules the person made for it. It arrives when that skill opens, and a script asks for each rule before you finish: `route.py did`, or `not` with the reason. `hooks/workers.py show` prints them all, and the person can open the same pages.
 - A script stops sending, publishing, deleting for good and spending until the person's own words for it are there.
 - To change what happens for a kind of message, edit [routes.md](references/routes.md); the script reads it from there.
 
@@ -26,7 +27,7 @@ With each request, ask what they are really after, and whether a skill does exac
 
 | Skill | Its moment |
 |---|---|
-| prompt-engineer | from the start: every message of theirs longer than a sentence is rebuilt |
+| prompt-engineer | from the start: a message is rebuilt when an expert's wording would get a better result |
 | memory-engine | from the start: a project, a decision, a wish or a correction |
 | token-optimization | from the start: every step |
 | handoff | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
@@ -39,7 +40,7 @@ With each request, ask what they are really after, and whether a skill does exac
 | consultant | stuck, going in circles, or unsure where to start |
 | x1 | they wonder how best to do it, or are about to settle on a method |
 | agentbudget | work that splits into large independent parts, or they name a time or a share of their limit |
-| director | a long run they don't want to steer. Only the person can start it: ask them to type `/director finish this project` |
+| director | a job with many steps that can go on without their eyes: offer it in one line, unasked, with what it would finish and what it would still ask. A yes starts it |
 
 Three skills come from outside the pack, when they are installed: `skill-creator` when they want a new skill, `taste` when something is designed, built or restyled for a screen, and `rsi` when they want tests to show which version wins. Bring in any other skill only for a step that can't be done well without it.
 
@@ -58,6 +59,8 @@ Say what they are looking for and what the skill would do for them, one skill at
 - Asking for the very thing a skill does is already a yes: "find me the best way" adds `x1`.
 
 ## 3. When a job needs several skills
+
+Working together is the normal case in a project, not the exception. Before a part starts, ask of each neighbour whether it knows something that would change the result: who words it (`prompt-engineer`), what it costs and where it should live so it costs least (`token-optimization`, `handoff`), whether it really works (`proof`), whether it is good and in its place (`cobra`). Bring in the ones with a yes for that one question, not for a round of their own.
 
 - Split the job into phases and give each one skill, five at most for the whole job. When two cover the same work, pick one. Two voices on one job give conflicting output.
 - Write the cast in the project's plan: skill, role, the moment it comes in, and the part of its page it needs. Later chats follow the same cast.
@@ -80,6 +83,12 @@ When a project has several open chats, one of them is its control room, where th
 
 Each chat has its own files. Before you change a file another chat may be working on, when a skill is about to change, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
 
-## 5. When the casting was wrong
+## 5. The skills learn from their own work
 
-A skill that came in wrongly, was missing, was never used or got in another's way: log it with memory-engine's `request`, with that skill as the part. When the person said it, `coordinator2` fixes the cause at once; what only you noticed waits until the project is finished.
+The person should not have to notice every mistake first. You keep an eye on this for all the skills, and you judge what is worth learning.
+
+- **A lesson one skill can use next time:** `route.py learned SESSION SKILL "what to do differently" "what showed it"`. It comes with that skill each time it works, and costs nothing elsewhere. Keep it when it would really change the next result; what any good worker knows needs no line.
+- **A big, clear mistake that a skill's own text leads to,** or a lesson that comes back: `coordinator2` corrects the skill on the spot, without waiting for the person to say it.
+- **The wrong skill came in,** or one was missing or in the way: that is a lesson for `coordinator`.
+
+Tell them in one line what was learned or corrected. Their own words always go before a lesson. What loosens a safety rule, undoes something they decided, or rests on their taste is theirs to say.
