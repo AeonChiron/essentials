@@ -12,7 +12,8 @@ NAME is jarvis or rosa, the voice Claude speaks with; for set-mode also both (on
 be run again at any moment of a chat, and changes nothing but the choice; without --host the voice stays as it was.
 
 Every chat starts with the person's usual settings; those of the project go before them. With nothing saved the skills run in auto.
-The first answer in a chat opens with one line that says so (`settings_line`), and rules.py and route.py look for it. Without
+The first answer after they were saved or changed opens with one line that says so (`settings_line`), and rules.py and route.py look for
+it. Later chats don't repeat it. Without
 --keep a choice holds just for this chat and leaves the usual settings alone. Each person has their own, also in a shared project.
 A chat's `skill_mode` is "auto", "custom", None after skip, or "pending" while someone who had skipped is asked again.
 
@@ -242,6 +243,18 @@ def pick_host(sid, choice):
     return choice if choice in HOSTS else None
 
 
+def in_force(sid, found):
+    """Where the settings of this chat were saved, and what they are. Nothing when none were saved."""
+    mine = (found.get("projects") or {}).get(place(sid))
+    return (f"project {place(sid)}", mine) if mine else ("every", found.get("every") or {})
+
+
+def heard(sid, found):
+    """Did an earlier chat already tell this person these settings, or ask for them? Then this chat doesn't repeat it."""
+    where, chosen = in_force(sid, found)
+    return (found.get("said") or {}).get(where) == chosen if chosen else bool(found.get("asked"))
+
+
 @one_at_a_time
 def begin(sid, cwd=""):
     """The first script that runs in a chat gives it the saved settings, or auto. Later calls change nothing."""
@@ -261,6 +274,7 @@ def begin(sid, cwd=""):
     host = chosen.get("host") if chosen.get("host") in HOST_CHOICES else "none"
     note_file(sid, skill_mode=None if mode == "skip" else mode, skipped=mode == "skip", enabled_skills=chosen.get("skills") or [],
               host=pick_host(sid, host), host_choice=host, kept="project" if mine else "every" if every else "", asked_settings=bool(found.get("asked")) or not settings_file(),
+              **({"greeted": True} if heard(sid, found) else {}),
               early=in_project() and not shared())          # the shared files weren't there yet: look once more when they are
 
 
@@ -299,8 +313,15 @@ def greeting(sid):
 
 
 def greeted(sid):
-    """The first answer showed the line. When it was the question, no other chat asks it again."""
+    """The first answer showed the line, so no other chat says it again until the settings change."""
     now = note_file(sid)
+    if not now.get("greeted") and now.get("kept") in ("every", "project"):
+        with alone("settings"):
+            found = saved_settings()
+            where, chosen = in_force(sid, found)
+            if chosen:
+                found.setdefault("said", {})[where] = chosen
+                write_settings(found)
     if not now.get("greeted") and not now.get("kept") and not now.get("asked_settings"):
         write_settings({**saved_settings(), "asked": time.strftime("%Y-%m-%d")})
     note_file(sid, greeted=True)

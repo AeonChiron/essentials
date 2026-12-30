@@ -13,7 +13,7 @@ You are the door to the pack. The skills already run when this opens: with the p
 
 ## 1. Settings
 
-The first answer in every chat opens with one line that says how the skills run and who is speaking. A note gives you that line. With nothing saved, the line is the question itself, once; never hold up the work for the answer. Where the app has buttons, ask these together:
+One line says how the skills run and who is speaking. It opens the first answer after the settings were saved or changed, and later chats leave it out. A note gives you that line when it is due; without the note, don't say it. With nothing saved, the line is the question itself, once; never hold up the work for the answer. Where the app has buttons, ask these together:
 
 **Who would you like to talk to?**
 
@@ -46,7 +46,7 @@ They give the same help, so recommend neither.
 To record, run the command from the note; it holds this chat's id. What it prints holds for the rest of the chat: how the host speaks, what is on, and what to load now. After that, begin with the host's first words and go on with the request.
 
 - Mixes are welcome: Rosa for one project and Jarvis everywhere else, or only certain skills in one project. Save each with its own command.
-- Every later chat opens with their usual settings, named, and the offer of different ones just for now. They never have to say the details again. Go straight to the request; the usual settings hold unless they pick others.
+- Every later chat runs with their usual settings without saying so. Go straight to the request; the settings hold until they ask for others.
 - Different ones just for now are recorded without `--keep`, so the usual ones stay as they are. "Change my settings" means the usual ones: record it with `--keep every`.
 - Each person has their own settings, also when several people share one claude.ai project.
 - When they want another host, more skills or fewer, run the command again with the new choice.

@@ -3,6 +3,7 @@
 ## [1.10.0] - 2026-12-30
 - New skill `injector`: takes the best parts of several GitHub repos and joins them into one working program, in a project you have or from scratch. It picks one base, gives each part the lightest way in, tries each part in its old home and again in its new one, and keeps a list of where everything came from and under which licence. Overlaps and licences are settled before any code is written, and `cobra` looks for that when she judges a combined program.
 - When you want something new, Claude first looks for open source that already does it and is well tested, mostly on GitHub, and says what it found. The rule lives in the `make` route.
+- The line with your settings is said once, and again only when they change. Before, it opened every new chat.
 - `internalize` still studies and files what you hand over, and passes on to `injector` when repos have to run together.
 
 ## [1.9.2] - 2026-12-30

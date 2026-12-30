@@ -360,9 +360,29 @@ class Routing(unittest.TestCase):
         self.assertIn("open with this line", self.ends("new1", "It adds two numbers.")["reason"])
         self.assertEqual(self.ends("new1", f"**{line}**\n\nIt adds two numbers."), {})
         self.assertNotIn("above anything else", self.chat("new1", "And the other function?"))
-        other = self.line(self.chat("new2", "Hello there"))
-        self.assertIn("skills auto", other)                                           # said again, not asked again
-        self.assertNotIn("Would you like", other)
+        told = self.chat("new2", "Hello there")
+        self.assertIn("Sort this message", told)
+        self.assertNotIn("above anything else", told)                                 # asked once, and not repeated
+
+    def test_the_settings_line_is_said_once_until_they_change(self):
+        for project in (False, True):
+            with self.subTest(project=project):
+                keep = lambda host: self.cli("config.py", "set-mode", f"k{project}", "auto", "--host", host, "--keep", "every")
+                self.chat(f"k{project}", "Hello", project=project)
+                keep("jarvis")
+                line = self.line(self.chat(f"one{project}", "Hello", project=project))
+                self.assertIn("Jarvis and auto", self.line(self.chat(f"two{project}", "Hello", project=project)))      # nobody has said it yet
+                if project:
+                    self.cli("route.py", "shown", f"one{project}", line)
+                else:
+                    self.assertEqual(self.ends(f"one{project}", line + " Hello!"), {})
+                told = self.chat(f"three{project}", "Hello", project=project)
+                self.assertIn("Sort this message", told)
+                self.assertNotIn("above anything else", told)
+                self.assertNotIn("settings line", json.dumps(self.ends(f"three{project}", "Hello!")))
+                self.assertEqual(self.note(f"three{project}")["host"], "jarvis")            # silent, and still in force
+                keep("rosa")
+                self.assertIn("Rosa and auto", self.line(self.chat(f"four{project}", "Hello", project=project)))
 
     def test_usual_settings_are_offered_and_others_hold_just_for_now(self):
         self.chat("a", "Hello")

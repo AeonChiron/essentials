@@ -533,7 +533,7 @@ def first_words(sid):
     out = [config.greeting(sid)]
     if config.session_state(sid)["skipped"]:
         config.greeted(sid)                 # the pack is off, so nothing looks for the line; it is said once
-    elif out[0] and first_time(f"{sid}-everyone"):
+    elif first_time(f"{sid}-everyone"):
         out.append(workers.opened(sid, "everyone"))
     return list(filter(None, out))
 
