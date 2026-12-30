@@ -460,7 +460,7 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
                    f"{command('', '').replace('route.py', 'workers.py').strip()} add {worker} {reader} \"the rule in one line\" --said \"their exact words\"\n"
                    f"Then close it: {command(sid, 'seen')} {t['id']} \"{home}\" \"words of the rule\"")
     if reach in ("work", "everywhere"):
-        both = f"python -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both"
+        both = f"{config.python()} -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both"
         guide = {"claude": both, "gpt": both[:-4] + "gpt", "any": both[:-4] + "all, so that it fits both"}
         out.append("Write it by the guide for the model that will read it: " + guide.get(reader.lower(), f"open the current prompting guide of the maker of {reader} first") + ".")
     out.append(f"To close it: {command(sid, 'run')} {t['id']} \"command\", or `seen`, `wait`, `drop` (route.py alone lists them).")

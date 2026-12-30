@@ -628,6 +628,22 @@ class Routing(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Repair the page itself", out)
 
+    def test_it_runs_where_python_is_only_called_python3(self):
+        """A Mac has no `python`. A page that runs a command while it loads doesn't load at all when that command fails."""
+        pages = [p for p in HOOKS.parent.glob("skills/*/SKILL.md") if any(ln.startswith("!`") for ln in p.read_text(encoding="utf-8").splitlines())]
+        self.assertEqual(pages, [])
+        self.env["PATH"] = str(self.dir / "nothing")
+        start = self.hook("rules.py", hook_event_name="SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Python is called python3", start)
+        self.say("Make me a page about bees, please")
+        page = str(self.dir / "skills/bees/SKILL.md")
+        self.take("make", "a page about bees")
+        self.assertIn("python3 -I", self.edit(page))
+
+    def test_memory_opens_with_its_skill(self):
+        said = self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Skill", tool_input={"skill": "essentials:memory-engine"}, tool_response={}, cwd=str(self.dir))
+        self.assertTrue(said["hookSpecificOutput"]["additionalContext"].strip())
+
     def test_a_page_needs_the_guide_of_the_model_that_reads_it(self):
         self.say("Make our skills for Claude and for Codex")
         self.take("make", "skills for both apps", "--work", "none")

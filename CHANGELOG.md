@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.9.1] - 2026-12-30
+- Works for someone who installs it on a computer where Python is only called `python3`, as on a Mac. There, `memory-engine` and `coordinator2` could not load at all.
+- What you correct in a skill of the pack goes on that skill's own checklist, where an update leaves it alone. Before, Claude would have made you a second copy of the whole plugin.
+- The README opens with the install, step by step, with automatic updates included.
+
 ## [1.9.0] - 2026-12-30
 - The skills are on from the first message, in auto, without anyone switching them on. Before, a chat where nobody had chosen stayed silent.
 - The first answer in every chat opens with the settings. With nothing saved it asks once: Rosa, Jarvis, both by turns or no host, auto or custom, and whether to keep that as your usual settings.

@@ -393,9 +393,13 @@ def host_page(name):
     return voice.strip() + "\n\n" + (folder / "host-shared.md").read_text(encoding="utf-8").replace("\r\n", "\n").strip(), reminder.strip()
 
 
+def python():
+    """What Python is called here. A Mac has only python3."""
+    return "python" if shutil.which("python") else "python3"
+
+
 def command(sid, choice):
-    python = "python" if shutil.which("python") else "python3"
-    return f'{python} -I "{(HOOKS / "config.py").as_posix()}" set-mode {sid} {choice}'
+    return f'{python()} -I "{(HOOKS / "config.py").as_posix()}" set-mode {sid} {choice}'
 
 
 def choice_note(sid):
