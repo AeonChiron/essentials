@@ -6,6 +6,7 @@ Open this for every lesson, before deciding where it goes.
 |---|---|---|---|
 | **Everywhere** | any project that uses the skill | the skill's main page: the step where it matters, or its section of rules that always hold | `G` |
 | **One kind of work**, called by its name ("AI films", "landing pages") | every project of that kind | its own file in the skill, `references/for-<kind>.md`, or the fitting page if the skill is a library. The main page gets one line saying when to open it | `G:<kind>` |
+| **What someone likes** in one kind of work | that person, whichever skill runs | their taste page: `memory-engine`'s `taste.py add KIND`, never a skill, because other people use the skill too | `T` |
 | **Only this project** | nothing else | the project's own memory, through `memory-engine`, never a skill | `P` |
 
 ## How to tell

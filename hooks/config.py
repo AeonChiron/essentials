@@ -48,7 +48,7 @@ GUIDES = tuple(g.strip() for g in os.environ.get("ESSENTIALS_GUIDES", "").split(
 
 GROUPS = {
     "Core": ("prompt-engineer", "memory-engine", "coordinator", "token-optimization", "handoff", "internalize"),
-    "Quality & Debug": ("proof", "bug-free", "coordinator2"),
+    "Quality & Debug": ("proof", "cobra", "bug-free", "coordinator2"),
     "Planning & Cost": ("breakdown", "consultant", "x1", "agentbudget", "director"),
 }
 SKILLS = tuple(name for group in GROUPS.values() for name in group)

@@ -6,6 +6,8 @@ A page or a reminder can be skipped; these moments can't:
 - before a tool runs (PreToolUse): keeps skills closed that the person left out, stops a skill page being changed by someone
   who hasn't opened the two guides, and work that starts in a big chat or on a handed-over repo without the choice being made.
 - just before the closing message (the app's wrap_up tool): says what that message still has to hold, for no extra step.
+- before a step that can't be undone: the person's own words for it are there (undo.py).
+- before a file changes: the message is sorted and has its ticket (route.py), and no failed check is left behind.
 - before Claude may finish (Stop): looks whether it is there, sends Claude back at most twice, then tells the person.
 - after a summary (SessionStart, compact): puts the host, coordinator and token-optimization back.
 
@@ -23,6 +25,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import config
+import route
 import user_prompt as up
 from config import GUIDES, note_file, skill_enabled
 
@@ -228,6 +231,8 @@ def start_pack(sid, again=False):
         out.append("They left coordinator out, so don't offer other skills in this chat.")
     if state["host"] and (up.first_time(f"{sid}-host-{state['host']}") or again):
         out += [config.host_page(state["host"])[0]] + ["The first words were already said in this chat."] * again
+    if route.on(sid):
+        out.append(route.how(sid))
     return [*out, *filter(None, [pages(sid, again)])]
 
 
@@ -266,11 +271,24 @@ def before_tool(e, sid):
             return deny(reason)
         if skill == "essentials":
             return say("PreToolUse", additionalContext=open_essentials(sid))
+        route.opened(sid, skill)
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
+        return
+    reason, told = route.before_no_return(sid, name, given) or route.before_verdict(sid, name, given, False), ""
+    if not reason:
+        reason, told = route.before_change(sid, name, given)
+    if not reason and not told:
+        reason, told = route.before_answer(sid, name, given)
+    if reason:
+        return deny(reason)
+    if told:
+        print(json.dumps({"systemMessage": told}))
+        return
+    if name in ("Bash", "PowerShell") or name.startswith("mcp__") and not re.search(r"__(?:wrap_up|update_plan)$", name):      # only here for the checks above
         return
     if name.endswith("wrap_up"):
         c, turn = scan(e.get("transcript_path"))
-        todo = owed(c, turn, sid)
+        todo = [*route.owed(sid), *owed(c, turn, sid)]
         out = ["Before you finish, a check will look for this:\n- " + "\n- ".join(t for _, t in todo)] if todo else []
         told = up.news(sid, c["project"], turn["inputs"]) if c["project"] and skill_enabled(sid, "memory-engine") else ""
         if out or told:
@@ -362,24 +380,39 @@ def who_has(path, sid):
 def stop(e, sid):
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
-    c, turn = scan(e.get("transcript_path"))
-    if c["project"] and skill_enabled(sid, "memory-engine"):
-        up.news(sid, c["project"], turn["inputs"], quiet=True)
-    todo = owed(c, turn, sid, str(e.get("last_assistant_message") or ""))
+    todo, key = route.owed(sid), f"m{note_file(sid).get('message') or 0}"
+    try:
+        c, turn = scan(e.get("transcript_path"))
+    except (OSError, TypeError):            # a cloud project keeps no record on disk; the tickets are still there
+        config.log_error("rules.py: no record")
+        if note_file(sid).get("rebuild") and skill_enabled(sid, "prompt-engineer"):
+            todo.append(("rebuilt prompt", "the person's message has no answer with its rebuilt prompt yet. Send one, with the prompt in a code block at the top."))
+    else:
+        key = turn["key"]
+        if c["project"] and skill_enabled(sid, "memory-engine"):
+            up.news(sid, c["project"], turn["inputs"], quiet=True)
+        todo += owed(c, turn, sid, str(e.get("last_assistant_message") or ""))
     if not todo:
+        lost = route.given_up(sid) if route.on(sid) else ""
+        if lost:
+            print(json.dumps({"systemMessage": f"Claude gave up a check that had failed: {lost}."}))
         return
-    if any(up.first_time(f"{sid}-stop-{turn['key']}-{i}") for i in range(TRIES)):
+    if any(up.first_time(f"{sid}-stop-{key}-{i}") for i in range(TRIES)):
         return print(json.dumps({"decision": "block", "reason": "Not finished yet. Do this, then close with your whole answer again:\n- " + "\n- ".join(t for _, t in todo)}))
-    if up.first_time(f"{sid}-stop-{turn['key']}-told"):
+    if up.first_time(f"{sid}-stop-{key}-told"):
         print(json.dumps({"systemMessage": "Claude was sent back twice and still skipped: " + ", ".join(n for n, _ in todo) + "."}))
 
 
 def main():
     e = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     sid = e.get("session_id", "")
-    if not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid) or e.get("agent_id"):
+    if not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
     kind = e.get("hook_event_name")
+    if e.get("agent_id"):       # a helper keeps no rules of the chat, but it can't do what can't be undone either
+        given = e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
+        reason = kind == "PreToolUse" and config.session_state(sid)["skill_mode"] in config.ACTIVE and (route.before_no_return(sid, str(e.get("tool_name")), given) or route.before_verdict(sid, str(e.get("tool_name")), given, True))
+        return deny(reason) if reason else None
     if kind == "PreToolUse":
         before_tool(e, sid)
     elif kind == "Stop":
