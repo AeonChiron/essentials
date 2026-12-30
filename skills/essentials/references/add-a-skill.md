@@ -1,6 +1,6 @@
 # Make or change a skill, and add, replace or remove one in the pack
 
-**Whenever a skill's text is written or changed,** also in the middle of other work: `prompt-engineer` writes it by its guide for skills, and `coordinator2` holds it against its Opus 5.6 page before it is saved. Open both pages at that moment, also when you read them earlier in the chat. The rest of this page is for the pack itself.
+**Whenever a skill's text is written or changed,** also in the middle of other work: `prompt-engineer` writes it by its guide for skills, and `coordinator2` holds it against its Opus 5.6 page before it is saved. Open both pages at that moment, also when you read them earlier in the chat. If GPT will read it, in Codex, the guide is prompt-engineer's page for GPT instead. A skill for both gets two versions, each by its own guide. The rest of this page is for the pack itself.
 
 **A new skill starts with one question,** before any drafting, also when the rest of the request is clear. Ask it with AskUserQuestion: "When you correct something this skill did, when should the skill itself be updated?" Write the answer in the skill's header, where `coordinator2` reads it:
 

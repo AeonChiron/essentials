@@ -17,6 +17,7 @@ skills/coordinator/references/routes.md: each `## kind: when` there is one route
     python -I route.py verdict SESSION ID good|repair "why" THING   cobra's judgement; only cobra gives it
     python -I route.py yes SESSION "their exact words"              the person ordered the step that was just stopped; good for that one call, once
     python -I route.py did SESSION WORKER RULE "what shows it"      a rule on a worker's checklist was kept; `not` with a reason when it has no place here
+    python -I route.py learned SESSION WORKER "the lesson" "what showed it"     what a skill should do differently next time, seen by itself
     python -I route.py shown SESSION "the first words of the answer" ["the first words of the rebuilt prompt"]     in a claude.ai project
     python -I route.py handed SESSION "the new chat, or why none is needed"      after the note that this chat got too big
     python -I route.py wait SESSION ID "what it waits for"          only the person can go on with it; their next message opens it again
@@ -429,6 +430,7 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
         return f"say what kind of work a person will look at or read: --work film, website, letter... or none. Pages about their taste: {', '.join(taste().kinds()) or 'none yet'}"
     broken = [t for t in tickets(sid) if t["state"] == "failed"]
     if broken:
+        note_file(sid, sorted=True)         # the repair is the work now, so the message doesn't hold it up
         return f"a check failed, so nothing new starts: {line(broken[0])}. Fix it and run it again first. Only the person's word lets you drop it."
     number = (note_file(sid).get("last_ticket") or 0) + 1
     t = {"id": f"t{number}", "kind": kind, "what": what, "check": check, "skill": skill, "state": "open", "fails": 0, "for": reader or "claude", "asked": ((note_file(sid).get("said") or [""])[-1])}
@@ -456,8 +458,7 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
                    f"Then close it: {command(sid, 'seen')} {t['id']} \"{home}\" \"words of the rule\"")
     if reach in ("work", "everywhere"):
         both = f"python -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both"
-        gpt = (config.SKILLS_DIR / "prompt-engineer/references/for-gpt.md").as_posix()
-        guide = {"claude": both, "gpt": f"read {gpt}", "any": f"{both}, and {gpt}, so that it fits both"}
+        guide = {"claude": both, "gpt": both[:-4] + "gpt", "any": both[:-4] + "all, so that it fits both"}
         out.append("Write it by the guide for the model that will read it: " + guide.get(reader.lower(), f"open the current prompting guide of the maker of {reader} first") + ".")
     out.append(f"To close it: {command(sid, 'run')} {t['id']} \"command\", or `seen`, `wait`, `drop` (route.py alone lists them).")
     return "\n\n".join(out)
@@ -494,7 +495,12 @@ def result(sid, t, why, **more):
     save(sid, t)
     if not why:
         note_file(sid, proved=(note_file(sid).get("proved") or 0) + 1)      # director's limit counts from the last real progress
-    return f"FAILED {t['id']}: {why}. Nothing new starts until this passes." if why else f"PASSED {t['id']}: {t['check']}"
+    if why:
+        return f"FAILED {t['id']}: {why}. Nothing new starts until this passes."
+    hard = t["fails"] or (t.get("looks") or 0) > 1              # it went wrong before it went right, so there may be something to learn
+    return f"PASSED {t['id']}: {t['check']}" + (
+        f"\nThis went wrong before it went right. Would the same skill walk into it again? Then keep the lesson: {command(sid, 'learned')} SKILL \"what to do differently\" \"what showed it\". "
+        "If it was chance, or any good worker knows it, keep nothing." if hard else "")
 
 
 def run(sid, t, cmd, expect=""):
@@ -565,6 +571,9 @@ def main(argv):
     if verb in ("did", "not") and len(plain) == 3 and all(p.strip() for p in plain):
         problem = workers.answer(sid, plain[0], plain[1], verb == "did", plain[2])
         return sys.exit(problem) if problem else print(f"{plain[0]} {plain[1]}: {'done' if verb == 'did' else 'not this time'}, {plain[2]}")
+    if verb == "learned" and len(plain) == 3:
+        problem = workers.learn(plain[0].split(":")[-1], plain[1], plain[2])
+        return sys.exit(problem) if problem else print(f"Kept for {plain[0]}: it comes with every next time {plain[0]} works. Say so in one line of your answer.")
     if verb == "shown" and len(plain) in (1, 2):
         problem = shown(sid, *plain)
         return sys.exit(problem) if problem else print("Noted. Don't post that answer again.")

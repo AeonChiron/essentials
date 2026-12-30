@@ -108,7 +108,7 @@ class Routing(unittest.TestCase):
         page.parent.mkdir(parents=True)
         page.write_text("nothing yet")
         code, out = self.take("rule", "round buttons", "--reach", "everywhere", "--home", str(page), "--for", "gpt", "--worker", "none")
-        self.assertIn("for-gpt.md", out)
+        self.assertIn("guide.py\" gpt", out)
         self.assertIn("worded by prompt-engineer", self.route("seen", "t1", str(page), "Buttons are round")[1])
         self.tool("Skill", skill="prompt-engineer")
         self.assertIn("checked in its file", self.route("seen", "t1", "I wrote it")[1])
@@ -534,6 +534,38 @@ class Routing(unittest.TestCase):
         self.assertEqual(self.route("not", "bug-free", "r1", "there was no bug")[0], 0)
         self.assertRegex(page.read_text(), r"\[ \] r1 .*left out")
 
+    def test_a_skill_keeps_what_it_learned(self):
+        """Nobody has to say it first: what went wrong before it went right is kept, and comes with that skill next time."""
+        self.say("Make a page for the café")
+        self.take("make", "page")
+        self.assertIn("FAILED", self.route("run", "t1", "test -f page")[1])
+        (self.dir / "page").touch()
+        self.assertIn("learned s SKILL", self.route("run", "t1", "test -f page")[1])
+        self.assertEqual(self.route("learned", "essentials:bug-free", "Look at the log before the code", "the log named the file, password: swordfish")[0], 0)
+        told = self.after(name="Skill", skill="essentials:bug-free")
+        self.assertIn("Look at the log before the code", told)
+        self.assertEqual(self.stop(), {})                                            # its own judgement: nothing to answer
+        self.cli("workers.py", "add", "bug-free", "claude", "Name the cause first", "--said", "cause first")
+        self.after(name="Skill", skill="bug-free")
+        self.assertIn("r1 on the checklist", self.stop()["reason"])
+        for i in range(12):
+            self.route("learned", "bug-free", f"lesson {i}", "x")
+        page = (self.dir / "projects/_workers/bug-free.md").read_text()
+        self.assertNotIn("swordfish", page)
+        self.assertEqual((page.count("| saw: "), "lesson 11" in page, "Look at the log" in page, "Name the cause first" in page), (8, True, False, True))
+        self.assertNotEqual(self.route("learned", "everyone", "be nice", "x")[0], 0)     # never into every chat
+        self.assertEqual(self.route("learned", "cobra", "They like slow endings", "they kept the one I sent back")[0], 0)
+        self.take("make", "film", "--work", "film")
+        self.assertIn("slow endings", self.route("brief", "t2")[1])
+
+    def test_a_new_message_does_not_lock_a_failed_check(self):
+        self.say("Make a page for the café")
+        self.take("make", "page")
+        self.route("run", "t1", "false")
+        self.say("And please also make a second page with the opening hours")
+        self.assertIn("nothing new starts", self.take("make", "second page")[1])
+        self.assertEqual(self.edit(), "")                                            # the repair goes on
+
     def test_cobra_gets_its_list_with_the_brief(self):
         self.cli("workers.py", "add", "cobra", "any", "Look at it on a phone too", "--said", "always check the phone")
         self.say("Make a short film about the sea")
@@ -558,10 +590,33 @@ class Routing(unittest.TestCase):
         self.say("From now on bug-free names the cause first")
         self.take("rule", "cause first", "--reach", "everywhere", "--for", "claude", "--worker", "none", "--home", "SKILL.md")
         page = str(self.dir / "skills/bug-free/SKILL.md")
-        self.assertIn("two guides", self.edit(page))
+        self.assertIn("read by Claude", self.edit(page))
         text = subprocess.run([sys.executable, "-I", str(HOOKS.parent / "skills/coordinator2/scripts/guide.py"), "both"], capture_output=True, text=True, encoding="utf-8").stdout
         self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Bash", tool_input={}, tool_response={"stdout": text})
         self.assertEqual(self.edit(page), "")
+
+    def test_a_page_needs_the_guide_of_the_model_that_reads_it(self):
+        self.say("Make our skills for Claude and for Codex")
+        self.take("make", "skills for both apps", "--work", "none")
+        gpt, claude = str(self.dir / "repo/.agents/skills/tidy/SKILL.md"), str(self.dir / "repo/.claude/skills/tidy/SKILL.md")
+        rules, both = str(self.dir / "repo/AGENTS.md"), self.dir / "both/AGENTS.md"
+        both.parent.mkdir(parents=True)
+        (both.parent / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
+        def read(which):
+            text = subprocess.run([sys.executable, "-I", str(HOOKS.parent / "skills/coordinator2/scripts/guide.py"), which], capture_output=True, text=True, encoding="utf-8").stdout
+            self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Bash", tool_input={}, tool_response={"stdout": text})
+        write = lambda path, text: self.tool("Edit", file_path=path, new_string=text).get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+        read("both")
+        self.assertEqual(self.edit(claude), "")
+        for page in (gpt, rules, str(both)):
+            self.assertIn("read by GPT,", self.edit(page))
+        read("gpt")
+        for page in (gpt, rules, str(both), claude):
+            self.assertEqual(write(page, "Ask the person first."), "")
+        self.assertIn("AskUserQuestion", write(gpt, "Ask with AskUserQuestion."))
+        self.assertIn("AskUserQuestion", write(str(both), "Ask with AskUserQuestion."))
+        self.assertIn("allow_implicit_invocation", write(claude, "allow_implicit_invocation: false"))
+        self.assertEqual(write(claude, "Ask with AskUserQuestion."), "")
 
     def test_cobra_certifies_only_what_will_be_remembered_in_the_right_place(self):
         look = lambda file, words, *a: self.cli("certify.py", str(file), words, *a)[1]
@@ -582,6 +637,9 @@ class Routing(unittest.TestCase):
         self.assertIn("COBRA CERTIFIED", look(skill / "references/sound.md", "Fade the music", "--for", "any"))
         self.assertIn("Put it on the page for GPT", look(skill / "SKILL.md", "use headings", "--for", "gpt"))
         self.assertIn("doesn't hold", look(skill / "SKILL.md", "never written", "--for", "any"))
+        (skill / "SKILL.md").write_text("Offer the choice with `AskUserQuestion` buttons.")
+        self.assertIn("only Claude Code has", look(skill / "SKILL.md", "Offer the choice", "--for", "any"))
+        self.assertIn("COBRA CERTIFIED", look(skill / "SKILL.md", "Offer the choice", "--for", "claude"))
 
     def test_a_rule_in_a_script_is_certified_only_with_its_test(self):
         look = lambda words, *a: self.cli("certify.py", str(HOOKS / "undo.py"), words, "--for", "claude", *a)[1]

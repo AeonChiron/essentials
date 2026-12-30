@@ -42,4 +42,6 @@ With a ticket, record it: `python -I "${CLAUDE_PLUGIN_ROOT}/hooks/route.py" verd
 
 On a second look, check whether your findings were repaired and whether the repair broke something. Bring up something new only if it breaks question 1 or 2.
 
+**Learn from what you see.** When a finding shows how a skill works rather than how this one piece turned out, and the next piece would have it too, keep the lesson for that skill: `python -I "${CLAUDE_PLUGIN_ROOT}/hooks/route.py" learned SESSION SKILL "what to do differently" "what showed it"`. The same goes for yourself, under `cobra`, when the person rejected what you called good or liked what you sent back. Your brief brings those lessons along.
+
 Answer with the verdict, the findings, and what you couldn't judge. Leave out praise that changes nothing. Time, cost and whether to go on are the director's decision, so don't weigh them, and don't call something good because it is late.

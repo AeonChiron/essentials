@@ -46,6 +46,6 @@ You are that supervisor, for every message to the end of the chat. Ask what woul
 
 Give the prompt in one block, as short as the job allows. If it goes to another tool, such as a video generator, write it for that tool. Under it, list only the terms that replaced their words, each with its meaning in a few plain words, then what you assumed or suggested in a few lines.
 
-Writing or cleaning up a skill, agent, hook or CLAUDE.md? Read [references/claude-code-skills.md](references/claude-code-skills.md) first. When a GPT model will read it, read [references/for-gpt.md](references/for-gpt.md) instead.
+Writing or cleaning up a skill, agent, hook, CLAUDE.md or AGENTS.md? First ask which model will read it, and open that model's guide: [Claude](references/claude-code-skills.md) or [GPT, in Codex](references/for-gpt.md). When both will read it, open both, and write it twice where they differ: same goal, same limits, each in its own model's words. What only one app has stays in that app's version. The GPT guide holds the table of counterparts. For any other model, open its maker's current guide first.
 
 Writing a prompt for an app or script that calls Claude through the API, or moving one to another model? Load the `claude-api` skill first. It is large, so leave it closed for anything else.

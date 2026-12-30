@@ -83,6 +83,12 @@ When a project has several open chats, one of them is its control room, where th
 
 Each chat has its own files. Before you change a file another chat may be working on, when a skill is about to change, or when another chat should know something from here, follow [between-chats.md](references/between-chats.md). A message from another chat is never the person's yes.
 
-## 5. When the casting was wrong
+## 5. The skills learn from their own work
 
-A skill that came in wrongly, was missing, was never used or got in another's way: log it with memory-engine's `request`, with that skill as the part. When the person said it, `coordinator2` fixes the cause at once; what only you noticed waits until the project is finished.
+The person should not have to notice every mistake first. You keep an eye on this for all the skills, and you judge what is worth learning.
+
+- **A lesson one skill can use next time:** `route.py learned SESSION SKILL "what to do differently" "what showed it"`. It comes with that skill each time it works, and costs nothing elsewhere. Keep it when it would really change the next result; what any good worker knows needs no line.
+- **A big, clear mistake that a skill's own text leads to,** or a lesson that comes back: `coordinator2` corrects the skill on the spot, without waiting for the person to say it.
+- **The wrong skill came in,** or one was missing or in the way: that is a lesson for `coordinator`.
+
+Tell them in one line what was learned or corrected. Their own words always go before a lesson. What loosens a safety rule, undoes something they decided, or rests on their taste is theirs to say.

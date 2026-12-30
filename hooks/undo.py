@@ -103,7 +103,7 @@ ORDER = {"send": r"send|e?mail|reply|respond|forward|invite|call|message|envoie\
          DIRECTOR: r"(?:(?:use|start|run|load|take|do|with|let) )?director|keep going|keep working|(?:run|go on|continue|finish|do|work|build)\b.{0,40}\b(?:without me|by yourself|on your own|non ?stop|while i|overnight|until (?:it is|its|it s) (?:done|finished))"}
 ORDER["delete files"] = ORDER["delete data"] = ORDER["delete"]
 # An order stands where a request begins. "The post is ugly" names a post and orders nothing.
-LEADS = {"", ",", "please", "and", "then", "now", "you", "to", "just", "also", "ok", "okay", "yes", "yeah", "yep", "sure", "can", "great", "good", "perfect", "ahead", "let", "lets", "s", "or", "directly", "immediately"}
+LEADS = {"", ",", "please", "and", "then", "now", "you", "to", "just", "also", "ok", "okay", "yes", "yeah", "yep", "sure", "can", "great", "good", "perfect", "ahead", "lets", "or", "directly", "immediately"}
 ASSENT = re.compile(r"(?:yes|yeah|yep|yup|sure|ok(?:ay)?|go ahead|do it|go for it|please do|you do it|sounds good|approved?|confirm(?:ed)?|oui|ja|si|s\u00ed)\b", re.I)
 FILLS = set("yes yeah yep yup sure ok okay go ahead for it do please you sounds good approve approved confirm confirmed oui ja si s\u00ed that this is s fine great perfect thanks thank now both all of course exactly right".split())
 AGAINST = re.compile(r"\b(?:don t|dont|do not|doesn t|can t|cannot|never|not|no|without|stop|wait|before|after|when|once|if|unless|should (?:i|we)|shall (?:i|we)|how|what|why|did you|have you)\b")
@@ -173,4 +173,4 @@ def agrees(kind, sentence):
 
 
 def flat(text):
-    return " ".join(re.sub(r"[^\w, ]", " ", text.lower()).replace(",", " , ").split())
+    return " ".join(re.sub(r"[^\w, ]", " ", re.sub(r"\blet['\u2019]?s\b", "lets", text.lower())).replace(",", " , ").split())

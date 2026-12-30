@@ -5,6 +5,9 @@
     python -I workers.py add WORKER claude|gpt|any "the rule" --said "their words" [--only PROJECT]
     python -I workers.py drop WORKER RULE
 
+Next to those rules stands what a worker learned from its own work: `route.py learned SESSION WORKER "the lesson" "what showed it"`.
+Those lines come with it too, but they are for its judgement: nobody has to answer them, and the oldest goes when there are too many.
+
 A worker is a skill, or `everyone` for what holds in every chat (five rules at most, because it is read every time).
 The lists are plain pages the person can open: _workers/ in their Projects folder, or essentials/workers/ in the files of a
 claude.ai project. A rule that ships with the pack stands in the skill's own references/checklist.md, in the same form.
@@ -26,8 +29,9 @@ from config import alone, note_file
 
 MODELS = {"any": "For any model", "claude": "Only for Claude", "gpt": "Only for GPT"}
 MOST, MOST_EVERYONE, LONG = 12, 5, 200
+LESSONS = 8                 # that a worker keeps
 APART = ("cobra",)          # works in a chat of its own, so it gets its list with route.py's brief
-LINE = re.compile(r"^- \[([ x])\] ([rp]\d+) (.+?)(?: \| only: (.+?))? \| said: \"(.*?)\", (\S+)(?: \| cobra: (\S+))?(?: \| last: (.+))?$")
+LINE = re.compile(r"^- \[([ x])\] ([rpl]\d+) (.+?)(?: \| only: (.+?))? \| (?:said|saw): \"(.*?)\", (\S+)(?: \| cobra: (\S+))?(?: \| last: (.+))?$")
 
 
 def folder():
@@ -58,9 +62,13 @@ def rules(worker):
     return [*read(config.SKILLS_DIR / worker / "references" / "checklist.md"), *read(file(worker))]
 
 
+def learnt(r):
+    return r["id"].startswith("l")
+
+
 def line(r):
     return (f"- [{'x' if r['done'] else ' '}] {r['id']} {r['rule']}" + (f" | only: {r['only']}" if r["only"] else "") +
-            f" | said: \"{r['said']}\", {r['day']}" + (f" | cobra: {r['cobra']}" if r.get("cobra") else "") + (f" | last: {r['last']}" if r["last"] else ""))
+            f" | {'saw' if learnt(r) else 'said'}: \"{r['said']}\", {r['day']}" + (f" | cobra: {r['cobra']}" if r.get("cobra") else "") + (f" | last: {r['last']}" if r["last"] else ""))
 
 
 def save(worker, found):
@@ -94,25 +102,49 @@ def add(worker, model, rule, said, only=""):
         return f"too long: say it in {LONG} characters"
     if any(r["rule"] == tidy(rule, LONG) and r["model"] == model for r in found):
         return ""
-    if len(found) >= most:
+    if sum(not learnt(r) for r in found) >= most:
         return f"{worker} is full ({most} rules). Join two or drop the weakest first:\n" + "\n".join(map(line, found))
-    number = max([int(r["id"][1:]) for r in found], default=0) + 1
+    number = max([int(r["id"][1:]) for r in found if not learnt(r)], default=0) + 1
     save(worker, [*found, {"id": f"r{number}", "model": model, "done": False, "rule": tidy(rule, LONG), "only": tidy(only, 60),
                            "said": tidy(said, 200), "day": time.strftime("%Y-%m-%d"), "last": ""}])
     return ""
 
 
-def opened(sid, worker):
-    """This worker starts now: its rules are open again. Returns them for Claude, or nothing when it has none."""
-    found = [r for r in rules(worker) if r["model"] != "gpt"]
-    if not found:
+@on_its_page
+def learn(worker, lesson, saw):
+    """A worker, or whoever watched it, keeps what its own work showed. It needs no word from the person, so it never outranks one."""
+    lesson, saw = tidy(config.hide(lesson), 10_000), tidy(config.hide(saw), 200)
+    if not lesson or not saw:
+        return "a lesson needs what showed it"
+    if len(lesson) > LONG:
+        return f"too long: say it in {LONG} characters"
+    if worker not in config.SKILLS:
+        return f"no such worker: {worker}. A lesson belongs to one skill, never to every chat: {', '.join(config.SKILLS)}"
+    found = read(file(worker))
+    if any(r["rule"] == lesson for r in found):
         return ""
-    with alone(sid):
-        note_file(sid, due={**(note_file(sid).get("due") or {}), worker: {r["id"]: r["rule"] for r in found}})
-    import route
-    return (f"Checklist of {worker}. The person made these rules; do each one:\n"
-            + "\n".join(f"- {r['id']}: {r['rule']}" + (f" (only in {r['only']})" if r["only"] else "") for r in found)
-            + f"\nAnswer each before you finish: {route.command(sid, 'did')} {worker} RULE \"what shows it\", or `not` in place of `did`, with the reason it has no place here.")
+    mine = [r for r in found if learnt(r)]
+    gone = mine[0] if len(mine) >= LESSONS else None
+    number = max([int(r["id"][1:]) for r in mine], default=0) + 1
+    save(worker, [*(r for r in found if r is not gone), {"id": f"l{number}", "model": "claude", "done": False, "rule": lesson, "only": "", "said": saw, "day": time.strftime("%Y-%m-%d"), "last": ""}])
+    return ""
+
+
+def opened(sid, worker):
+    """This worker starts now: its rules are open again. Returns them for Claude with what it learned, or nothing when it has none."""
+    found = [r for r in rules(worker) if r["model"] != "gpt"]
+    lessons, found = [r for r in found if learnt(r)], [r for r in found if not learnt(r)]
+    out = []
+    if found:
+        with alone(sid):
+            note_file(sid, due={**(note_file(sid).get("due") or {}), worker: {r["id"]: r["rule"] for r in found}})
+        import route
+        out.append(f"Checklist of {worker}. The person made these rules; do each one:\n"
+                   + "\n".join(f"- {r['id']}: {r['rule']}" + (f" (only in {r['only']})" if r["only"] else "") for r in found)
+                   + f"\nAnswer each before you finish: {route.command(sid, 'did')} {worker} RULE \"what shows it\", or `not` in place of `did`, with the reason it has no place here.")
+    if lessons:
+        out.append(f"What {worker} learned from earlier work, to use where it fits. The person's own words go before it:\n" + "\n".join(f"- {r['rule']}" for r in lessons))
+    return "\n\n".join(out)
 
 
 @on_its_page

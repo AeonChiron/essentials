@@ -100,6 +100,8 @@ def look(file, words, reader="any", always="", test=""):
     elif where[1] == "chat" and not always.strip():
         problems.append("every chat would read this. Move it to the worker or the step that needs it, or give --always \"why every chat needs it\"")
     if where and where[1] != "script":
+        if reader != "claude" and config.CLAUDE_ONLY.search(rule) or reader != "gpt" and config.CODEX_ONLY.search(rule):
+            problems.append(f"it uses something that only {'Claude Code' if config.CLAUDE_ONLY.search(rule) else 'Codex'} has. Mark it for that model, and give the other one its counterpart")
         rule = re.sub(r"`[^`]*`", "", rule)         # a command or a file name in it isn't the wording
         if reader == "any" and (CLAUDE.search(rule) or GPT.search(rule)):
             problems.append("it is meant for any model, but its words name one. Say it without, or mark it for that model")

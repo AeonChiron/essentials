@@ -1,6 +1,6 @@
 ---
 name: coordinator2
-description: Improves the person's skills from what they correct. Use the moment they correct, criticize or ask again for something a skill led to, on /coordinator2, when a project is finished, or when they ask if a skill is optimized for 5.6. Not for choosing skills for a task (coordinator). Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits Opus 5.6. A correction is the yes for the small edit that prevents it; any other change waits for one.
+description: Improves the person's skills from what they correct. Use the moment they correct, criticize or ask again for something a skill led to, on /coordinator2, when a project is finished, or when they ask if a skill is optimized for 5.6. Not for choosing skills for a task (coordinator). Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits Opus 5.6. A correction is the yes for the small edit that prevents it, and a big, clear mistake that a skill's own text led to is repaired without one; any other change waits for their yes.
 argument-hint: "[a skill, a project or chat, or nothing for this conversation]"
 allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py")
 ---
@@ -32,7 +32,13 @@ Ask first, with your recommendation, when the edit would undo something they dec
 
 When they order a change to the skill itself, make it, whatever the line says. When they want another choice, change the line.
 
-What you noticed yourself, without a word from them, is a suggestion: it waits for the review and their yes. The steps below are that review.
+**What you or another skill noticed, without a word from them:**
+
+- A big, clear mistake that the skill's text led to, with an obvious repair, gets the same steps on the spot. Say in one line what was wrong and what changed.
+- A smaller one is a lesson for that skill: `route.py learned`, by section 5 of coordinator. It works from the next time on and needs no edit. When it comes back, or the page contradicts it, the page itself is wrong, so repair that.
+- Taste, a decision of theirs or a safety rule waits for their word.
+
+The steps below are the review, for everything else.
 
 ## Always with prompt-engineer
 
@@ -102,7 +108,8 @@ Open [three-layers.md](references/three-layers.md). Give every lesson its layer 
 - Make small edits, never a rewrite.
 - Hold every skill you want to change against [fit-for-opus-5.6.md](references/fit-for-opus-5.6.md), and look first for something to remove. It should come out about the same length.
 - Put each lesson in one place: the skill whose job it is, at its layer. If it holds whichever skill is running, it is one line in `~/.claude/CLAUDE.md`.
-- What only you noticed is `held` in the ledger until it happens again or they say yes.
+- What only you noticed, and is neither big nor clear, is `held` in the ledger until it happens again or they say yes.
+- Read what the skills learned by themselves, with `hooks/workers.py show`. Move a lesson that proved itself into the skill's page, and drop it from the list with `workers.py drop`.
 - "No change" is a good result. Don't invent findings.
 
 ## 4. Show it, then stop

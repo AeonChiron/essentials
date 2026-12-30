@@ -4,7 +4,7 @@
 A page or a reminder can be skipped; these moments can't:
 - when a chat starts (SessionStart): says when essentials should open.
 - before a tool runs (PreToolUse): keeps skills closed that the person left out, stops a skill page being changed by someone
-  who hasn't opened the two guides, and work that starts in a big chat or on a handed-over repo without the choice being made.
+  who hasn't opened the guide of the model that reads it, and work that starts in a big chat or on a handed-over repo without the choice being made.
 - just before the closing message (the app's wrap_up tool): says what that message still has to hold, for no extra step.
 - before a step that can't be undone: the person's own words for it are there (undo.py).
 - before a file changes: the message is sorted and has its ticket (route.py), and no failed check is left behind.
@@ -31,7 +31,7 @@ import route
 import size
 import user_prompt as up
 import workers
-from config import GUIDES, note_file, skill_enabled
+from config import CLAUDE_ONLY, CODEX_ONLY, GPT_GUIDES, GUIDES, note_file, skill_enabled
 
 SKILLS = config.SKILLS_DIR
 ALWAYS = ("essentials", "memory-engine", "prompt-engineer", "coordinator", "handoff", "internalize", "token-optimization")
@@ -68,7 +68,7 @@ def scan(path):
     c = {"project": "", "filed": False, "me": "self", "guides": set(), "labels": set()}
     fresh = lambda key="start": {"key": key, "sent": 0, "now": 0, "length": 0, "shell": [], "inputs": "", "said": ""}
     turn, waiting = fresh(), {}
-    wanted = {g: headings(g) for g in GUIDES}
+    wanted = {g: headings(g) for g in (*GUIDES, *GPT_GUIDES)}
     for r in up.read_early(path, waiting):
         if up.usable(r) and not r.get("isMeta"):
             up.switch(r, c, waiting)
@@ -135,7 +135,7 @@ def owed(c, turn, sid, last=""):
         done = finished(c["project"], turn)
         if done and "coordinator2" not in turn["said"] + turn["inputs"] and not (up.SEEN / f"{sid}-review-{c['project']}-{done}").exists():
             out.append(("review at the end", f"{c['project']} is finished. Offer coordinator2 now, which puts what the person had to correct into the skills."))
-    if skill_enabled(sid, "prompt-engineer") and len(c["guides"]) < len(GUIDES) and shell_changed(turn):
+    if skill_enabled(sid, "prompt-engineer") and not c["guides"] >= set(GUIDES) and shell_changed(turn):
         out.append(("skill text", f"{', '.join(shell_changed(turn))} was changed without its guides. {how_to_open()} Hold the new text against both and repair it."))
     return out
 
@@ -186,8 +186,31 @@ def shell_changed(turn):
             if SKILL_PAGE.search(str(p)) and any(p.relative_to(up.HOME / "skills").parts[0] in s["text"] and p.name in s["text"] and during(s, p) for s in commands)]
 
 
-def how_to_open():
-    return f'Open both in one step: python -I "{(SKILLS / "coordinator2/scripts/guide.py").as_posix()}" both'
+def how_to_open(which="both"):
+    return f'Open {"it" if which == "gpt" else "them"} in one step: python -I "{(SKILLS / "coordinator2/scripts/guide.py").as_posix()}" {which}'
+
+
+def readers(path, text=""):
+    """Whose model reads this page as its instructions: "claude", "gpt", both or neither. Where the file lies says it."""
+    spot = Path(path)
+    where, name = path.replace("\\", "/"), spot.name
+    if "backup" in where:
+        return set()
+    if name == "AGENTS.md":                                     # Codex reads it; Claude too, where a CLAUDE.md beside it points to it
+        beside = spot.with_name("CLAUDE.md")
+        return {"gpt", "claude"} if beside.is_file() and "@AGENTS.md" in beside.read_text(encoding="utf-8", errors="ignore") else {"gpt"}
+    if name == "CLAUDE.md":
+        return set() if text.strip() == "@AGENTS.md" else {"claude"}
+    if re.search(r"/\.agents/skills/.+\.md$|/\.codex/(?:skills/.+\.md|agents/.+\.toml)$", where) or name.startswith("for-gpt"):
+        return {"gpt"}
+    return {"claude"} if SKILL_PAGE.search(path) or re.search(r"/\.claude/agents/.+\.md$", where) else set()
+
+
+def misplaced(path, text, who):
+    """What this text uses that a model reading this page doesn't have. The guides themselves name both sides."""
+    if re.search(r"[\\/](?:prompt-engineer|coordinator2)[\\/]+references[\\/]", path):
+        return []
+    return [m.group() for reader, only in (("gpt", CLAUDE_ONLY), ("claude", CODEX_ONLY)) if reader in who for m in only.finditer(text)]
 
 
 def say(event, **more):
@@ -266,7 +289,7 @@ def closed(skill, sid):
 
 
 def guides_in(text):
-    return {g for g in GUIDES for first, last in [headings(g)] if first in text and last in text}
+    return {g for g in (*GUIDES, *GPT_GUIDES) for first, last in [headings(g)] if first in text and last in text}
 
 
 def open_guides(e, sid):
@@ -329,12 +352,22 @@ def before_tool(e, sid):
     path = str(given.get("file_path") or given.get("notebook_path") or "")
     now = note_file(sid)
     repos = now.get("repos") if skill_enabled(sid, "internalize") else ""
-    if SKILL_PAGE.search(path) and "backup" not in path and (repos or skill_enabled(sid, "prompt-engineer")):
-        if repos:
+    text = str(given.get("content") or given.get("new_string") or "")
+    who = readers(path, text)
+    if who and (repos or skill_enabled(sid, "prompt-engineer")):
+        if repos and SKILL_PAGE.search(path):
             return deny(f"A repo was handed over ({repos}) and internalize isn't open. Whatever goes from a repo into a skill goes through internalize: load it, then go on.")
-        if len(open_guides(e, sid)) < len(GUIDES):
-            return deny(f"This changes a skill, and its two guides aren't open in this chat, or a summary removed them. {how_to_open()} "
+        missing = {"claude": GUIDES, "gpt": GPT_GUIDES}
+        missing = [r for r in sorted(who) if not set(missing[r]) <= open_guides(e, sid)]
+        if missing:
+            whose = " and ".join({"claude": "Claude", "gpt": "GPT"}[r] for r in missing)
+            return deny(f"This page is read by {whose}, and the guide for writing to {whose} isn't open in this chat, or a summary removed it. "
+                        f"{how_to_open('all' if len(missing) > 1 else 'gpt' if missing == ['gpt'] else 'both')} "
                         "Then write it by them. Only change a skill when the person ordered this change, said yes to it, or corrected something this skill led to; otherwise fix the work and log a `request`.")
+        wrong = misplaced(path, text, who)
+        if wrong:
+            return deny(f"{', '.join(dict.fromkeys(wrong))}: {'one of the models that read' if len(who) > 1 else 'the model that reads'} this page doesn't have that. "
+                        "Use its counterpart from the table in prompt-engineer/references/for-gpt.md. If there is none, leave it out here and keep it in the other app's own version.")
     new = SKILL_PAGE.search(path)
     if (new and name == "Write" and path.lower().endswith("skill.md") and "backup" not in path and skill_enabled(sid, "coordinator2") and not Path(path).exists()
             and not UPDATES.search(str(given.get("content") or "")) and up.first_time(f"{sid}-updates-{new.group(1)}")):

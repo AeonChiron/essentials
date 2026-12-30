@@ -52,6 +52,10 @@ BREAK_MINUTES = number("ESSENTIALS_BREAK_MINUTES", 60)          # how long a sub
 NEW_TAB_TOKENS = number("ESSENTIALS_NEW_TAB_TOKENS", 64_000)    # what starting a new tab costs, counted as newly processed tokens
 GUIDES = tuple(g.strip() for g in os.environ.get("ESSENTIALS_GUIDES", "").split(",") if g.strip()) or (
     "prompt-engineer/references/claude-code-skills.md", "coordinator2/references/fit-for-opus-5.6.md")     # how skills are written; how that fits the model
+GPT_GUIDES = ("prompt-engineer/references/for-gpt.md",)         # the same for a page that GPT reads, in Codex
+# What only one of the two apps understands. It goes in that app's version, and nowhere else.
+CLAUDE_ONLY = re.compile(r"disable-model-invocation|user-invocable|disallowed-tools|argument-hint|\bcontext: fork\b|AskUserQuestion|\$ARGUMENTS\b|\$\{CLAUDE_(?:SKILL_DIR|SESSION_ID|PROJECT_DIR|EFFORT)\}|^!`", re.M)
+CODEX_ONLY = re.compile(r"allow_implicit_invocation|agents/openai\.yaml|developer_instructions|\.codex/agents/")
 
 GROUPS = {
     "Core": ("prompt-engineer", "memory-engine", "coordinator", "token-optimization", "handoff", "internalize"),
