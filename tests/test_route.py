@@ -17,8 +17,19 @@ class Routing(unittest.TestCase):
         self.box = tempfile.TemporaryDirectory()
         self.addCleanup(self.box.cleanup)
         self.dir = Path(self.box.name)
-        self.env = {**os.environ, "CLAUDE_CONFIG_DIR": str(self.dir / "claude"), "ESSENTIALS_PROJECTS_DIR": str(self.dir / "projects"), "ESSENTIALS_DEBUG": "1"}
+        self.env = {**os.environ, "CLAUDE_CONFIG_DIR": str(self.dir / "claude"), "ESSENTIALS_PROJECTS_DIR": str(self.dir / "projects"), "ESSENTIALS_DEBUG": "1",
+                    "ESSENTIALS_SHARED_DIR": str(self.dir / "shared"), "CLAUDE_CODE_ENTRYPOINT": "cli"}
+        (self.dir / "shared").mkdir()
+        self.note(greeted=True)             # the first answer of a chat has its own tests
         self.mode("auto")
+
+    def note(self, sid="s", **new):
+        """What the scripts remember about a chat; new values join the old ones."""
+        path = self.dir / f"claude/handoffs/seen/{sid}-now.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        now = {**(json.loads(path.read_text()) if path.exists() else {}), **new}
+        path.write_text(json.dumps(now))
+        return now
 
     def script(self, name, *args, event=None):
         return subprocess.run([sys.executable, "-I", str(HOOKS / name), *args], input=json.dumps(event) if event else "", text=True,
@@ -55,6 +66,8 @@ class Routing(unittest.TestCase):
     def take(self, kind, what, *more, skill="none"):
         if kind == "make" and "--work" not in more:
             more = (*more, "--work", "none")
+        if "--prompt" not in more:
+            more = (*more, "--prompt", "clear")
         return self.route("take", kind, what, "--check", "it works", "--skill", skill, *more)
 
     def test_bug_goes_from_message_to_proved(self):
@@ -91,10 +104,13 @@ class Routing(unittest.TestCase):
 
     def test_lasting_rule_must_be_in_its_file(self):
         self.say("From now on every button in every app is round")
-        page = self.dir / "page.md"
+        page = self.dir / "projects/shop/CONTEXT.md"
+        page.parent.mkdir(parents=True)
         page.write_text("nothing yet")
-        code, out = self.take("rule", "round buttons", "--reach", "everywhere", "--home", str(page), "--for", "gpt")
+        code, out = self.take("rule", "round buttons", "--reach", "everywhere", "--home", str(page), "--for", "gpt", "--worker", "none")
         self.assertIn("for-gpt.md", out)
+        self.assertIn("worded by prompt-engineer", self.route("seen", "t1", str(page), "Buttons are round")[1])
+        self.tool("Skill", skill="prompt-engineer")
         self.assertIn("checked in its file", self.route("seen", "t1", "I wrote it")[1])
         self.assertIn("FAILED", self.route("seen", "t1", str(page), "Buttons are round")[1])
         self.assertIn("nothing new starts", self.take("make", "something else")[1])
@@ -156,29 +172,31 @@ class Routing(unittest.TestCase):
     def answer(self, text, kind="result"):
         return self.tool("mcp__hearthbot__post_message", text=text, update_type=kind)
 
-    def test_auto_shows_the_rebuilt_prompt_in_a_project(self):
-        for n in (1, 25):                                    # a short message, and a voice note of over 2,500 characters
-            self.assertIn("rebuilt prompt", self.project("So my prompt engineer refuses to show up in auto. I want a check that catches it, okay? " * n))
-            self.assertEqual(self.answer("I'm on it.", "progress"), {})
-            self.assertIn("no rebuilt prompt", self.answer("It is fixed.")["hookSpecificOutput"]["permissionDecisionReason"])
-            self.assertIn("rebuilt prompt", self.stop()["reason"])
-            self.assertEqual(self.answer("Working from this:\n```\nFind why the rebuilt prompt is missing in auto mode, and add a check.\n```\nIt is fixed."), {})
-            self.assertEqual(self.stop(), {})
+    def test_claude_judges_whether_words_need_an_expert(self):
+        """No script counts words. A ticket asks for the judgement, and holds Claude to it."""
+        long = "Please rename the file a.txt to b.txt. Then rename c.txt to d.txt. Leave every other file in that folder exactly as it is."
+        self.assertNotIn("rebuilt", self.project(long))
+        self.assertIn("expert's wording", self.route("take", "make", "rename", "--check", "c", "--skill", "none", "--work", "none")[1])
+        self.assertEqual(self.take("make", "rename")[0], 0)
+        self.assertEqual(self.answer("Done."), {})
+        self.assertNotIn("rebuilt", self.stop()["reason"])
+        self.project("make this video way better")                                    # short, and it does need one
+        self.assertEqual(self.take("make", "better video", "--prompt", "rebuilt")[0], 0)
+        self.assertEqual(self.answer("I'm on it.", "progress"), {})
+        self.assertIn("no rebuilt prompt", self.answer("It is better.")["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("rebuilt", self.stop()["reason"])
+        self.assertEqual(self.answer("Working from this:\n```\nTighten the pacing, grade the colour and clean the sound of this video.\n```\nIt is better."), {})
+        self.assertNotIn("rebuilt", self.stop()["reason"])
 
-    def test_prompt_stays_away_when_it_should(self):
-        self.project("yes")
-        self.assertEqual(self.answer("Done."), {})
+    def test_no_rebuilding_after_they_said_stop(self):
         self.project("Please stop rewriting my messages. I don't need that any more.")
-        self.assertEqual(self.answer("Fine."), {})
-        self.project("Now make the second page. It should look like the first one.")
-        self.assertEqual(self.answer("Done."), {})
-        self.mode("custom", "proof", "coordinator")
-        self.project("/prompt-engineer make a third page. It should look like the first one.")
-        self.assertEqual(self.answer("Done."), {})
+        self.project("Now make the second page better.")
+        self.assertEqual(self.route("take", "make", "page", "--check", "c", "--skill", "none", "--work", "none")[0], 0)
+        self.project("/prompt-engineer make a third page")
+        self.assertIn("expert's wording", self.route("take", "make", "page", "--check", "c", "--skill", "none", "--work", "none")[1])
 
     def test_message_sent_while_claude_works(self):
-        self.say("A message arrived in the bound thread while you were working:\n" + WAKE.format(who="human", trust="principal", text="Oh, and add a clock. It should be big."))
-        self.assertIn("no rebuilt prompt", self.answer("Done.")["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("Sort this", self.say("A message arrived in the bound thread while you were working:\n" + WAKE.format(who="human", trust="principal", text="Oh, and add a clock.")))
 
     def test_taste_opens_only_for_its_kind(self):
         taste = HOOKS.parent / "skills/memory-engine/scripts/taste.py"
@@ -187,7 +205,7 @@ class Routing(unittest.TestCase):
         self.assertEqual(run("add", "film", "likes", "slow light", "--said", "I love that slow light").returncode, 0)
         self.assertEqual([run("add", "always", "avoid", f"x{i}", "--said", "no").returncode for i in range(4)], [0, 0, 0, 1])
         self.say("Make a short film about the sea")
-        self.assertIn("what kind of work", self.route("take", "make", "film", "--check", "c", "--skill", "none")[1])
+        self.assertIn("what kind of work", self.route("take", "make", "film", "--check", "c", "--skill", "none", "--prompt", "clear")[1])
         self.assertIn("slow light", self.take("make", "film", "--work", "film")[1])
         self.assertNotIn("slow light", self.take("make", "page", "--work", "website")[1])
 
@@ -305,6 +323,220 @@ class Routing(unittest.TestCase):
         self.say("Make a page for the café")
         self.assertIn("- problem:", self.mode("auto"))
         self.assertIn("wasn't sorted", self.edit())
+
+    # --- the settings at the start of every chat ---------------------------------------------------------------
+
+    def chat(self, sid, text, project=False, **event):
+        """A message in a chat where nothing was ever set."""
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "remote_projects" if project else "cli"
+        text = WAKE.format(who="human", trust="principal", text=text) if project else text
+        return self.hook("user_prompt.py", session_id=sid, hook_event_name="UserPromptSubmit", prompt=text, cwd="/work/shop", **event).get("hookSpecificOutput", {}).get("additionalContext", "")
+
+    def ends(self, sid, said=""):
+        return self.hook("rules.py", session_id=sid, hook_event_name="Stop", last_assistant_message=said)
+
+    def cli(self, *args):
+        out = self.script(*args)
+        return out.returncode, out.stdout + out.stderr
+
+    def line(self, told):
+        return told.split('above anything else: "')[1].split('"\n')[0].split('" Do the work')[0]
+
+    def test_a_chat_where_nothing_was_set_works_and_asks_once(self):
+        told = self.chat("new1", "What does this function do? I don't get it at all.")
+        line = self.line(told)
+        for part in ("skills auto", "only Rosa", "only Jarvis", "sometimes one", "every chat", "this project"):
+            self.assertIn(part, line)
+        self.assertIn("Sort this message", told)                                     # on without anyone choosing
+        self.assertIn("open with this line", self.ends("new1", "It adds two numbers.")["reason"])
+        self.assertEqual(self.ends("new1", f"**{line}**\n\nIt adds two numbers."), {})
+        self.assertNotIn("above anything else", self.chat("new1", "And the other function?"))
+        other = self.line(self.chat("new2", "Hello there"))
+        self.assertIn("skills auto", other)                                           # said again, not asked again
+        self.assertNotIn("only Rosa", other)
+
+    def test_saved_settings_hold_in_later_chats(self):
+        self.chat("a", "Hello")
+        keep = lambda *a: self.assertEqual(self.cli("config.py", "set-mode", "a", *a)[0], 0)
+        keep("auto", "--host", "jarvis", "--keep", "every")
+        keep("custom", "proof", "cobra", "--host", "rosa", "--keep", "project")
+        self.assertIn('skills custom (proof, cobra), host Rosa, kept for this project', self.chat("b", "Hello"))
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+        far = self.hook("user_prompt.py", session_id="c", hook_event_name="UserPromptSubmit", prompt="Hello", cwd="/work/other")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("skills auto, host Jarvis, kept for every chat", far)
+        keep("auto", "--host", "both", "--keep", "every")
+        said = {("Rosa this time" in t) for t in (self.chat(f"turn{i}", "Hello") for i in range(12))}
+        self.assertEqual(said, {True, False})
+        keep("skip", "--keep", "every")
+        self.assertIn("skills off", self.chat("d", "Hello"))
+        self.assertEqual(self.chat("d", "Make a page for the café"), "")
+        self.assertNotEqual(self.cli("config.py", "set-mode", "a", "auto", "--host", "bob")[0], 0)
+
+    def test_settings_of_a_project_outlive_its_machine(self):
+        self.chat("p1", "Hello", project=True)
+        self.assertEqual(self.cli("config.py", "set-mode", "p1", "auto", "--host", "rosa", "--keep", "project")[0], 0)
+        self.env["CLAUDE_CONFIG_DIR"] = str(self.dir / "fresh machine")
+        self.assertIn("host Rosa, kept for this project", self.chat("p2", "Hello", project=True))
+        (self.dir / "shared").rename(self.dir / "later")                             # the shared files can arrive after the chat began
+        self.assertIn("nothing saved", self.chat("p4", "Hello", project=True))
+        (self.dir / "later").rename(self.dir / "shared")
+        self.assertIn("host Rosa, kept for this project", self.chat("p4", "Hello", project=True))
+        start = self.hook("rules.py", session_id="p3", hook_event_name="SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("You are Rosa", start)
+
+    def test_opening_of_an_answer_nobody_sees(self):
+        """In a project no hook runs for the posted answer, so Claude confirms how it began instead of posting it twice."""
+        told = self.chat("p", "Make the shop page. It should have a big clock on it, please.", project=True)
+        line = self.line(told)
+        self.assertIn("shown", told)
+        self.assertIn("don't post it again", self.ends("p")["reason"])
+        self.assertNotEqual(self.cli("route.py", "shown", "p", "Here is your page with the clock")[0], 0)
+        self.assertIn("shown", self.cli("route.py", "take", "p", "make", "page", "--check", "c", "--skill", "none", "--work", "none", "--prompt", "rebuilt")[1])
+        self.assertNotEqual(self.cli("route.py", "shown", "p", line)[0], 0)                                    # the prompt is missing
+        self.assertEqual(self.cli("route.py", "shown", "p", line[:60], "Build the shop page with a clock")[0], 0)
+        self.cli("route.py", "run", "p", "t1", "true")
+        self.assertEqual(self.ends("p"), {})
+
+    # --- the size of a chat ------------------------------------------------------------------------------------
+
+    def after(self, sid="s", chars=0, name="Bash", record="none.jsonl", **given):
+        out = self.hook("rules.py", session_id=sid, hook_event_name="PostToolUse", tool_name=name, tool_input=given, tool_response={"stdout": "x" * chars},
+                        transcript_path=str(self.dir / record))
+        return out.get("hookSpecificOutput", {}).get("additionalContext", "")
+
+    def test_big_chat_is_told_once_without_a_record(self):
+        self.chat("big", "Hello", project=True)
+        notes = [self.after("big", 60_000) for _ in range(12)]                       # 20k tokens each, from 87k on
+        told = [i for i, n in enumerate(notes) if n]
+        self.assertEqual(len(told), 1)
+        self.assertIn(told[0], range(6, 9))                                          # between about 220k and 260k
+        self.assertIn("In a claude.ai project", notes[told[0]])
+        self.assertIn("handed", self.ends("big")["reason"])
+        self.assertIn("goes to a new chat", self.chat("big", "Now something new", project=True))
+        self.cli("route.py", "handed", "big", "thread Shop")
+        self.assertNotIn("This chat is at", str(self.ends("big")))
+        self.hook("rules.py", session_id="big", hook_event_name="SessionStart", source="compact")
+        self.assertEqual(self.after("big", 100), "")
+        self.assertEqual(sum(bool(self.after("big", 60_000)) for _ in range(8)), 1)   # after a summary it can grow too big again
+
+    def test_big_chat_with_a_record_is_measured(self):
+        usage = lambda n: json.dumps({"type": "assistant", "message": {"id": "m", "usage": {"input_tokens": 2, "cache_read_input_tokens": n, "cache_creation_input_tokens": 0}}})
+        record = self.dir / "r.jsonl"
+        first = usage(87_000) + "\n"
+        record.write_text(first + usage(200_000) + "\n")
+        self.assertEqual(self.after(record="r.jsonl"), "")
+        record.write_text(first + usage(300_000) + "\n" + json.dumps({"type": "user", "message": {"content": "x"}}) + "\n")
+        self.assertIn("this chat is at 300k tokens", self.after(record="r.jsonl"))
+        self.note(open="")
+        self.assertEqual(self.after(record="r.jsonl"), "")
+
+    def test_each_chat_gets_its_own_moment(self):
+        """What a chat began with moves the best size, so it is worked out for each one."""
+        usage = lambda n: json.dumps({"type": "assistant", "message": {"id": "m", "usage": {"input_tokens": n}}})
+        def told_at(sid, start):
+            for size in range(start, 360_000, 10_000):
+                (self.dir / "r.jsonl").write_text(usage(start) + "\n" + usage(size) + "\n")
+                if self.after(sid, record="r.jsonl"):
+                    return size
+        light, heavy = told_at("light", 50_000), told_at("heavy", 100_000)
+        self.assertLess(light, 200_000)
+        self.assertGreater(heavy, light + 50_000)
+
+    def test_who_chose_to_stay_hears_nothing(self):
+        self.script("config.py", "new-work", "s", "stay")
+        self.assertFalse(any(self.after("s", 60_000) for _ in range(12)))
+
+    def test_calls_side_by_side_are_all_counted(self):
+        event = json.dumps({"session_id": "s", "hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {}, "tool_response": "x"})
+        runs = [subprocess.Popen([sys.executable, "-I", str(HOOKS / "rules.py")], stdin=subprocess.PIPE, env=self.env, text=True) for _ in range(8)]
+        for r in runs:
+            r.stdin.write(event)
+            r.stdin.close()
+        self.assertEqual([r.wait() for r in runs], [0] * 8)
+        self.assertEqual(len((self.dir / "claude/handoffs/seen/s-size.log").read_text().splitlines()), 8)
+
+    # --- the checklist of each worker --------------------------------------------------------------------------
+
+    def test_rule_lands_on_the_checklist_of_its_worker(self):
+        self.say("From now on bug-free has to say in one line what caused the bug")
+        take = lambda *more: self.take("rule", "cause in one line", "--reach", "everywhere", *more)
+        self.assertIn("which model", take()[1])
+        self.assertIn("who has to do it", take("--for", "claude")[1])
+        code, out = take("--for", "claude", "--worker", "bug-free")
+        self.assertEqual(code, 0, out)
+        self.assertIn("workers.py", out)
+        add = lambda model, rule: self.cli("workers.py", "add", "bug-free", model, rule, "--said", "has to say in one line")
+        self.assertEqual(add("claude", "Say the cause in one line")[0], 0)
+        self.assertEqual(add("gpt", "Write the cause as a heading")[0], 0)
+        self.assertNotEqual(add("everything", "x")[0], 0)
+        page = self.dir / "projects/_workers/bug-free.md"
+        self.tool("Skill", skill="prompt-engineer")
+        done = self.route("seen", "t1", str(page), "Say the cause in one line")[1]
+        self.assertIn("COBRA CERTIFIED", done)
+        self.assertIn("each time bug-free opens", done)
+        self.assertIn("| cobra: ", page.read_text())
+        told = self.after(name="Skill", skill="essentials:bug-free")
+        self.assertIn("Say the cause in one line", told)
+        self.assertNotIn("as a heading", told)                                       # GPT's rule is not Claude's
+        self.assertIn("r1 on the checklist of bug-free", self.stop()["reason"])
+        self.assertEqual(self.route("did", "bug-free", "r1", "said it was a missing comma")[0], 0)
+        self.assertEqual(self.stop(), {})
+        self.assertRegex(page.read_text(), r"\[x\] r1 .*missing comma")
+        gpt = self.cli("workers.py", "show", "bug-free", "--for", "gpt")[1]
+        self.assertIn("as a heading", gpt)
+        self.assertNotIn("in one line", gpt)
+        self.assertIn("r1", self.after(name="Skill", skill="bug-free"))              # the next job starts the list again
+        self.assertEqual(self.route("not", "bug-free", "r1", "there was no bug")[0], 0)
+        self.assertRegex(page.read_text(), r"\[ \] r1 .*left out")
+
+    def test_cobra_gets_its_list_with_the_brief(self):
+        self.cli("workers.py", "add", "cobra", "any", "Look at it on a phone too", "--said", "always check the phone")
+        self.say("Make a short film about the sea")
+        self.take("make", "film", "--work", "film")
+        self.assertIn("on a phone too", self.route("brief", "t1")[1])
+        self.assertIn("checklist of cobra", self.stop()["reason"])
+
+    def test_rule_for_every_chat_comes_with_the_first_message(self):
+        self.cli("workers.py", "add", "everyone", "any", "Give prices in euros", "--said", "always euros")
+        self.assertIn("Give prices in euros", self.chat("n", "Hello"))
+        self.assertNotIn("Give prices", self.chat("n", "Hello again"))
+        self.assertEqual([self.cli("workers.py", "add", "everyone", "any", f"rule {i}", "--said", "x")[0] for i in range(5)], [0] * 4 + [1])
+
+
+    def test_a_broken_script_says_so(self):
+        run = lambda text: subprocess.run([sys.executable, "-I", str(HOOKS / "rules.py")], input=text, text=True, capture_output=True, env=self.env).stdout
+        self.assertEqual(run(""), "")                        # the second of the two starts in hooks.json has nothing to read
+        self.assertIn("one of its checks", run("not json"))
+        self.assertEqual(run("not json"), "")                # once is enough
+
+    def test_guides_are_required_without_a_record_too(self):
+        self.say("From now on bug-free names the cause first")
+        self.take("rule", "cause first", "--reach", "everywhere", "--for", "claude", "--worker", "none", "--home", "SKILL.md")
+        page = str(self.dir / "skills/bug-free/SKILL.md")
+        self.assertIn("two guides", self.edit(page))
+        text = subprocess.run([sys.executable, "-I", str(HOOKS.parent / "skills/coordinator2/scripts/guide.py"), "both"], capture_output=True, text=True, encoding="utf-8").stdout
+        self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Bash", tool_input={}, tool_response={"stdout": text})
+        self.assertEqual(self.edit(page), "")
+
+    def test_cobra_certifies_only_what_will_be_remembered_in_the_right_place(self):
+        look = lambda file, words, *a: self.cli("certify.py", str(file), words, *a)[1]
+        lost = self.dir / "notes.md"
+        lost.write_text("Buttons are round")
+        self.assertIn("nothing opens", look(lost, "Buttons are round", "--for", "any"))
+        every = self.dir / "CLAUDE.md"
+        every.write_text("Buttons are round\nGPT needs headings")
+        self.assertIn("every chat would read", look(every, "Buttons are round", "--for", "any"))
+        self.assertIn("COBRA CERTIFIED", look(every, "Buttons are round", "--for", "any", "--always", "all their work has buttons"))
+        self.assertIn("words name one", look(every, "GPT needs headings", "--for", "any", "--always", "x"))
+        skill = self.dir / "skills/films"
+        (skill / "references").mkdir(parents=True)
+        (skill / "SKILL.md").write_text("Keep the pace. For GPT, use headings.")
+        (skill / "references/sound.md").write_text("Fade the music out")
+        self.assertIn("nothing opens sound.md", look(skill / "references/sound.md", "Fade the music", "--for", "any"))
+        (skill / "SKILL.md").write_text("Keep the pace. For GPT, use headings. Sound: references/sound.md")
+        self.assertIn("COBRA CERTIFIED", look(skill / "references/sound.md", "Fade the music", "--for", "any"))
+        self.assertIn("Put it on the page for GPT", look(skill / "SKILL.md", "use headings", "--for", "gpt"))
+        self.assertIn("doesn't hold", look(skill / "SKILL.md", "never written", "--for", "any"))
 
 
 if __name__ == "__main__":

@@ -8,11 +8,13 @@ A page or a reminder can be skipped; these moments can't:
 - just before the closing message (the app's wrap_up tool): says what that message still has to hold, for no extra step.
 - before a step that can't be undone: the person's own words for it are there (undo.py).
 - before a file changes: the message is sorted and has its ticket (route.py), and no failed check is left behind.
+- after a tool ran (PostToolUse): counts how big the chat is, and says once when a new one costs less (size.py). When a skill
+  opened, gives the checklist of rules the person made for it (workers.py).
 - before Claude may finish (Stop): looks whether it is there, sends Claude back at most twice, then tells the person.
 - after a summary (SessionStart, compact): puts the host, coordinator and token-optimization back.
 
-A rule is kept only while its skill is on in this chat (config.py). Until the person has chosen how skills run, nothing is kept.
-What only judgement can decide is asked at the moment it matters, never guessed here. Any problem ends in silence.
+A rule is kept only while its skill is on in this chat (config.py). Without a choice of the person, every skill is on.
+What only judgement can decide is asked at the moment it matters, never guessed here. A fault never stops the work, and the person hears once that a check didn't run.
 """
 import json
 import re
@@ -26,7 +28,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import config
 import route
+import size
 import user_prompt as up
+import workers
 from config import GUIDES, note_file, skill_enabled
 
 SKILLS = config.SKILLS_DIR
@@ -61,8 +65,8 @@ def flat(content):
 def scan(path):
     """What holds for this chat, and what happened since the person's last message."""
     names = [p.name for p in up.PROJECTS.iterdir() if p.is_dir() and p.name[0] not in "._"] if up.PROJECTS.is_dir() else []
-    c = {"rebuild": False, "stopped": False, "project": "", "filed": False, "me": "self", "guides": set(), "labels": set()}
-    fresh = lambda key="start": {"key": key, "asked": [], "sent": 0, "now": 0, "length": 0, "shell": [], "inputs": "", "said": ""}
+    c = {"project": "", "filed": False, "me": "self", "guides": set(), "labels": set()}
+    fresh = lambda key="start": {"key": key, "sent": 0, "now": 0, "length": 0, "shell": [], "inputs": "", "said": ""}
     turn, waiting = fresh(), {}
     wanted = {g: headings(g) for g in GUIDES}
     for r in up.read_early(path, waiting):
@@ -80,11 +84,8 @@ def scan(path):
             c["guides"] |= {g for g, (first, last) in wanted.items() if first in text and last in text}
         said = up.their_message(r)
         if said:
-            own = said.split("\n", 1)[0].strip() not in c["labels"]     # a button's words are Claude's
             if r.get("type") != "attachment":
                 turn = fresh(r.get("timestamp") or "start")
-            if own and up.needs_prompt(said):
-                turn["asked"].append(said)
         if r.get("type") == "user":
             for b in up.blocks(m):
                 for s in turn["shell"]:
@@ -118,11 +119,12 @@ def scan(path):
 def owed(c, turn, sid, last=""):
     """Every rule that should have been kept by now and wasn't: (short name, what to do)."""
     out = []
-    shown = turn["sent"] + max(turn["now"], up.prompts_in(last))
-    if skill_enabled(sid, "prompt-engineer") and c["rebuild"] and len(turn["asked"]) > shown:
-        starts = "; ".join('"' + " ".join(up.own_words(t).split()[:7]) + '..."' for t in turn["asked"])
-        out.append(("rebuilt prompt", f"{len(turn['asked']) - shown} of {len(turn['asked'])} messages have no rebuilt prompt where it arrives whole: {starts}. "
-                    "Open the closing message with them, one code block for each, by the prompt-engineer skill, then the answer."))
+    promised = note_file(sid).get("rebuild") or []
+    if promised and (turn["sent"] or max(turn["now"], up.prompts_in(last)) or not skill_enabled(sid, "prompt-engineer")):
+        note_file(sid, rebuild=[])
+    elif promised:
+        out.append(("rebuilt prompt", "a ticket promised a rebuilt prompt and none arrived whole: " + "; ".join(f'"{m}..."' for m in promised) +
+                    ". Open the closing message with it in a code block, by the prompt-engineer skill, then the answer."))
     if c["project"] and skill_enabled(sid, "memory-engine"):
         up.flush(sid, c["project"])
         ids = up.unsorted(c["project"], sid)
@@ -199,22 +201,27 @@ def deny(reason):
 def pages(sid, again=False):
     """The pages of coordinator and token-optimization, each once, and only while its skill is on. again: a summary removed them."""
     names = [s for s in config.OPENED_BY_SCRIPT if skill_enabled(sid, s) and (up.first_time(f"{sid}-{s}") or again)]
+    lists = [t for s in names if (t := workers.opened(sid, s))]
     texts = [page(f"{s}/SKILL.md").replace("](references/", f"]({(SKILLS / s / 'references').as_posix()}/").replace("The request: $ARGUMENTS\n\n", "")
              .replace("${CLAUDE_SKILL_DIR}", (SKILLS / s).as_posix()) for s in names]
-    return "\n\n".join([f"Already open, so don't load again: {' and '.join(names)}.", *texts]) if names else ""
+    return "\n\n".join([f"Already open, so don't load again: {' and '.join(names)}.", *texts, *lists]) if names else ""
 
 
 def chat_starts(e, sid):
-    """Before anything was chosen: when to open essentials. After a summary: what the person chose, and the pages that go with it."""
+    """When to open essentials, and the host's voice. After a summary: what the person chose, and the pages that go with it."""
     state = config.session_state(sid)
+    if e.get("source") == "compact":
+        size.summarized(sid)
     if state["skipped"]:
         return
-    if state["skill_mode"] in config.ACTIVE:
-        if e.get("source") == "compact":
-            say("SessionStart", additionalContext="\n\n".join(start_pack(sid, again=True)))
-        return
-    wake = json.loads((HERE / "wake.json").read_text(encoding="utf-8"))["hookSpecificOutput"]["additionalContext"]
-    say("SessionStart", additionalContext=wake + ("\n\n" + config.choice_note(sid) if state["skill_mode"] == "pending" else ""))
+    if state["skill_mode"] in config.ACTIVE and e.get("source") == "compact":
+        return say("SessionStart", additionalContext="\n\n".join(start_pack(sid, again=True)))
+    out = [json.loads((HERE / "wake.json").read_text(encoding="utf-8"))["hookSpecificOutput"]["additionalContext"]]
+    if state["skill_mode"] == "pending":
+        out.append(config.choice_note(sid))
+    elif state["host"] and up.first_time(f"{sid}-host-{state['host']}"):
+        out.append(config.host_page(state["host"])[0])
+    say("SessionStart", additionalContext="\n\n".join(out))
 
 
 def start_pack(sid, again=False):
@@ -240,7 +247,7 @@ def open_essentials(sid):
     """Essentials opens: the question comes first, unless it was answered in this chat before."""
     state = config.session_state(sid)
     if state["skill_mode"] in config.ACTIVE:
-        return "\n\n".join(["The person already chose, so don't ask again. " + config.mode_note(sid), *filter(None, [pages(sid)])])
+        return "\n\n".join(["The settings are known, so don't ask about them now. " + config.mode_note(sid), *filter(None, [pages(sid)])])
     note_file(sid, skill_mode="pending", skipped=False)
     return config.choice_note(sid)
 
@@ -256,6 +263,17 @@ def closed(skill, sid):
         return config.choice_note(sid)
     return (f"{skill} is off in this chat: the person chose which skills are on. If they just asked for it or said yes to it, add it with this and load it then: "
             f"{config.command(sid, 'custom ' + ' '.join([*state['enabled_skills'], skill]))}. Otherwise go on without it.")
+
+
+def guides_in(text):
+    return {g for g in GUIDES for first, last in [headings(g)] if first in text and last in text}
+
+
+def open_guides(e, sid):
+    """Which guides Claude has read here: from the chat's record, or without one from what after_tool saw go by."""
+    if Path(str(e.get("transcript_path"))).is_file():
+        return scan(e["transcript_path"])[0]["guides"]
+    return set(note_file(sid).get("guides") or [])
 
 
 ASK_UPDATES = ("Unless the person already said it, ask them now, with AskUserQuestion: when they correct something this skill did, should the skill be updated right away (recommended), "
@@ -286,7 +304,7 @@ def before_tool(e, sid):
         return
     if name in ("Bash", "PowerShell") or name.startswith("mcp__") and not re.search(r"__(?:wrap_up|update_plan)$", name):      # only here for the checks above
         return
-    if name.endswith("wrap_up"):
+    if name.endswith("wrap_up") and Path(str(e.get("transcript_path"))).is_file():
         c, turn = scan(e.get("transcript_path"))
         todo = [*route.owed(sid), *owed(c, turn, sid)]
         out = ["Before you finish, a check will look for this:\n- " + "\n- ".join(t for _, t in todo)] if todo else []
@@ -314,8 +332,7 @@ def before_tool(e, sid):
     if SKILL_PAGE.search(path) and "backup" not in path and (repos or skill_enabled(sid, "prompt-engineer")):
         if repos:
             return deny(f"A repo was handed over ({repos}) and internalize isn't open. Whatever goes from a repo into a skill goes through internalize: load it, then go on.")
-        c, _ = scan(e.get("transcript_path"))
-        if len(c["guides"]) < len(GUIDES):
+        if len(open_guides(e, sid)) < len(GUIDES):
             return deny(f"This changes a skill, and its two guides aren't open in this chat, or a summary removed them. {how_to_open()} "
                         "Then write it by them. Only change a skill when the person ordered this change, said yes to it, or corrected something this skill led to; otherwise fix the work and log a `request`.")
     new = SKILL_PAGE.search(path)
@@ -341,7 +358,7 @@ def before_tool(e, sid):
 
 def new_part(e, sid, plan=None, opens=False):
     """In a big chat: stops once where a new part begins, unless the person chose to stay. A part begins with a plan of some length, a skill or a helper,
-    or an edit after a message longer than a sentence. Short plans, and edits after an "ok", go on with the part that is running."""
+    or an edit after a message of some length. Short plans, and edits after an "ok", go on with the part that is running."""
     now = note_file(sid)
     if not now.get("open") or now.get("asked") or not skill_enabled(sid, "handoff") or config.new_work(sid) == "stay":
         return False
@@ -357,6 +374,8 @@ def new_part(e, sid, plan=None, opens=False):
 
 
 def was_asked(e):
+    if not Path(str(e.get("transcript_path"))).is_file():
+        return False
     return any(b.get("type") == "tool_use" and up.asks_new_work(b.get("name"), b.get("input"))
                for r in up.read_tail(e.get("transcript_path")) if up.usable(r) and r.get("type") == "assistant" for b in up.blocks(r.get("message") or {}))
 
@@ -377,21 +396,48 @@ def who_has(path, sid):
     return None
 
 
+def after_tool(e, sid):
+    """Counts the chat, and speaks at two moments: the size where a new chat costs less, and a skill that just opened."""
+    size.add(sid, e.get("tool_input"), e.get("tool_response"))
+    if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
+        return
+    out = []
+    if not Path(str(e.get("transcript_path"))).is_file():
+        read = guides_in(json.dumps(e.get("tool_response"), ensure_ascii=False))
+        if read:
+            note_file(sid, guides=sorted({*(note_file(sid).get("guides") or []), *read}))
+    if e.get("tool_name") == "Skill" and isinstance(e.get("tool_input"), dict):
+        name = str(e["tool_input"].get("skill", "")).split(":")[-1]
+        if name not in workers.APART:
+            out.append(workers.opened(sid, name))
+    out.append(size.alert(sid, e.get("transcript_path")))
+    if any(out):
+        say("PostToolUse", additionalContext="\n\n".join(filter(None, out)))
+
+
 def stop(e, sid):
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
+    said = str(e.get("last_assistant_message") or "")
+    size.add(sid, said)
     todo, key = route.owed(sid), f"m{note_file(sid).get('message') or 0}"
     try:
         c, turn = scan(e.get("transcript_path"))
     except (OSError, TypeError):            # a cloud project keeps no record on disk; the tickets are still there
         config.log_error("rules.py: no record")
-        if note_file(sid).get("rebuild") and skill_enabled(sid, "prompt-engineer"):
-            todo.append(("rebuilt prompt", "the person's message has no answer with its rebuilt prompt yet. Send one, with the prompt in a code block at the top."))
+        if note_file(sid).get("project"):
+            todo += route.unseen(sid)
     else:
         key = turn["key"]
         if c["project"] and skill_enabled(sid, "memory-engine"):
             up.news(sid, c["project"], turn["inputs"], quiet=True)
-        todo += owed(c, turn, sid, str(e.get("last_assistant_message") or ""))
+        todo += owed(c, turn, sid, said)
+        said = turn["said"] + said
+    if note_file(sid).get("message") and not note_file(sid).get("greeted") and not note_file(sid).get("project"):
+        if config.plain(config.settings_line(sid)) in config.plain(said):
+            config.greeted(sid)
+        else:
+            todo.append(("settings line", f'your first answer has to open with this line, word for word: "{config.settings_line(sid)}"'))
     if not todo:
         lost = route.given_up(sid) if route.on(sid) else ""
         if lost:
@@ -404,7 +450,10 @@ def stop(e, sid):
 
 
 def main():
-    e = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    given = sys.stdin.buffer.read().decode("utf-8")
+    if not given.strip():           # hooks.json starts it with python and python3; the second one finds nothing left to read
+        return
+    e = json.loads(given)
     sid = e.get("session_id", "")
     if not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
@@ -413,8 +462,11 @@ def main():
         given = e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
         reason = kind == "PreToolUse" and config.session_state(sid)["skill_mode"] in config.ACTIVE and (route.before_no_return(sid, str(e.get("tool_name")), given) or route.before_verdict(sid, str(e.get("tool_name")), given, True))
         return deny(reason) if reason else None
+    config.begin(sid, e.get("cwd"))
     if kind == "PreToolUse":
         before_tool(e, sid)
+    elif kind == "PostToolUse":
+        after_tool(e, sid)
     elif kind == "Stop":
         stop(e, sid)
     elif kind == "SessionStart":
@@ -425,4 +477,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        config.log_error("rules.py")
+        config.broke("rules.py")

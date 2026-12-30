@@ -37,6 +37,8 @@ Tokens decide first. When they come out about equal, order decides: one part in 
 
 ## Open it
 
+**Nobody has to watch the size.** A script works out this chat's own best moment from its first step on, and again as it grows: the smallest size at which a new chat costs less. That moment depends mostly on what a chat starts with, so it differs between chats. When the chat gets there you hear it once, as a "Handoff moment" note. Finish the step you are on, save, and hand off if more than about 25 tool steps are left. Then record it with the command in the note, or you can't finish.
+
 Cost decides whether a new chat opens, not a guess, and [their choice](#their-choice) decides what happens then. In a big chat a script stops you once where a new part seems to begin: a plan of three steps or more, a skill, a helper, or an edit after a longer message. Work that starts with commands or reading and no plan isn't stopped, so decide it yourself there. A "Handoff moment" note already holds the answer: act on it, and say it in one line, so the person always knows whether the chat moves or stays. At other moments, run the check yourself before a task list or any reading:
 
 - the person asks for a thread, or for several things side by side
@@ -95,6 +97,14 @@ python -I "${CLAUDE_SKILL_DIR}/../../hooks/config.py" new-work ${CLAUDE_SESSION_
    Point to files instead of copying them. Mark what you didn't check as "not checked". Leave out passwords, keys and ID numbers. With a project, it usually fits in 15 lines.
 3. **Open the tab.** Use the app's `start_session` with that message: `initiation: "user_asked"`, `context: "fresh"`, same folder, no worktree. Then use `detach_session` on it, so its reports don't wake this big chat, and [file it](#file-it). Without those tools, give the message in one block to paste into a new tab.
 4. **Close this side.** Link the new tab, and say that the work continues there and this chat can be left alone.
+
+### In a claude.ai project
+
+A thread can't open another one there, and its machine is gone afterwards. So:
+
+1. Commit and push the code, and put anything else the next thread needs in the project's shared folder or its memory.
+2. Send the message from step 2 above with `message_coordinator`, and ask for a new thread with it. Attach the person's messages that aren't answered yet by their ids, so their words arrive as theirs. When you are the main chat, start the thread yourself.
+3. Tell the person in one line where the work goes on, and don't take up that part here again.
 
 ## File it
 

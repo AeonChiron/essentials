@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.9.0] - 2026-12-30
+- The skills are on from the first message, in auto, without anyone switching them on. Before, a chat where nobody had chosen stayed silent.
+- The first answer in every chat opens with the settings. With nothing saved it asks once: auto or your own choice, and only Rosa, only Jarvis, taking turns, or no host.
+- Settings are kept for every chat or for one project. In a claude.ai project they live in its shared files, so they reach each new thread.
+- Claude hears once, by itself, when a chat reaches the size where a new one costs less, and hands off. Each chat's moment is worked out from its own start and growth. Works in claude.ai projects too.
+- A prompt is rebuilt when an expert's wording would get a better result. Claude judges and says so on the ticket; no script counts words any more.
+- In a claude.ai project, where no hook sees a posted answer, Claude confirms how the answer began. Before, it was sent back for a prompt that was there.
+- New `hooks/workers.py`: a checklist for each worker. Each rule is marked for Claude, for GPT or for any model, and has to be answered each time that worker runs.
+- New `hooks/certify.py`: "Cobra certified" for rules. A short look at whether a rule will be remembered, sits in the right place and is worded for its model.
+- A script that breaks says so to the person, once a day for each fault. Before, it failed in silence and its check was simply skipped.
+- All tests run on GitHub with every change, on Windows, macOS and Linux, and a repaired fault leaves its check behind.
+- The two guides are now also required before a skill is changed in a claude.ai project, where that check used to crash unseen.
+- `coordinator`: working together is the normal case in a project.
+
 ## [1.8.0] - 2026-12-30
 - Every message is sorted before work starts: what kind it is, which skill leads, and what will show it worked. The routes are plain text in `skills/coordinator/references/routes.md`.
 - New rules and corrections say how far they reach. One for a single thing or project can't be written into a skill.

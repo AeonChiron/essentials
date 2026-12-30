@@ -4,18 +4,22 @@
     python -I config.py set-mode SESSION auto [--host NAME]               every skill Claude may start is on
     python -I config.py set-mode SESSION custom SKILL ... [--host NAME]   only these are on
     python -I config.py set-mode SESSION skip                             the pack stays silent for the rest of this chat
+        [--keep project|every]                                            also in later chats: of this project, or everywhere
     python -I config.py new-work SESSION open|ask|stay [--keep]           what happens when new work starts in a big chat; --keep: also in later chats
     python -I config.py host NAME                                         print a host's whole page, to use with any other model
 
-NAME is jarvis or rosa, the voice Claude speaks with. set-mode can be run again at any moment of a chat, and changes nothing
-but the choice; without --host the voice stays as it was.
+NAME is jarvis or rosa, the voice Claude speaks with; for set-mode also both (one or the other, by chat) or none. set-mode can
+be run again at any moment of a chat, and changes nothing but the choice; without --host the voice stays as it was.
 
-A chat's `skill_mode` is None until essentials opens, "pending" until the person answers, then "auto" or "custom".
+Every chat starts with the saved settings: the project's own go before those for every chat. With nothing saved the skills run in
+auto. The first answer in a chat opens with one line that says so (`settings_line`), and rules.py and route.py look for it.
+A chat's `skill_mode` is "auto", "custom", None after skip, or "pending" while someone who had skipped is asked again.
 
-Settings from outside: ESSENTIALS_PROJECTS_DIR (or the older PROJECTS_HOME), ESSENTIALS_NEW_TAB_TOKENS,
+Settings from outside: ESSENTIALS_PROJECTS_DIR (or the older PROJECTS_HOME), ESSENTIALS_SHARED_DIR, ESSENTIALS_NEW_TAB_TOKENS,
 ESSENTIALS_BREAK_MINUTES, ESSENTIALS_GUIDES (two paths under skills/, with a comma between them), and
 ESSENTIALS_DEBUG=1, which writes swallowed errors to handoffs/seen/debug.log.
 """
+import hashlib
 import json
 import os
 import re
@@ -57,6 +61,7 @@ OPENED_BY_SCRIPT = ("coordinator", "token-optimization")        # rules.py opens
 OPENED_BY_CLAUDE = ("prompt-engineer", "memory-engine")         # these run something as they open, so they need the Skill tool
 ACTIVE = ("auto", "custom")
 HOSTS = ("jarvis", "rosa")
+HOST_CHOICES = (*HOSTS, "both", "none")
 NEW_WORK = {            # when new work starts in a big chat: what Claude does before it begins that work
     "open": "load the handoff skill, open the new chat for it, and say so in one line",
     "ask": "ask the person one short question, a new chat or here, and follow it",
@@ -76,9 +81,121 @@ def log_error(context):
         pass
 
 
+def broke(script):
+    """A script of the pack crashed. It never stops the work, but the person hears it, once a day for each fault, so that a broken
+    rule can't pass for a kept one. Call it inside an `except`."""
+    log_error(script)
+    try:
+        kind, fault, trace = sys.exc_info()
+        spot = traceback.extract_tb(trace)[-1]
+        where = f"{Path(spot.filename).name}, line {spot.lineno}: {kind.__name__}: {str(fault)[:120]}"
+        SEEN.mkdir(parents=True, exist_ok=True)
+        os.close(os.open(SEEN / f"broke-{time.strftime('%Y-%m-%d')}-{hashlib.sha256(where.encode()).hexdigest()[:10]}", os.O_CREAT | os.O_EXCL))
+        print(json.dumps({"systemMessage": f"Essentials has a fault, so one of its checks didn't run ({where}). Your work goes on. Ask Claude to fix it with bug-free."}))
+    except Exception:
+        pass
+
+
 def desktop():
     """Is this the desktop app? It cuts long text between steps, and has a sidebar and a wrap_up tool. A terminal has none of these."""
     return os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("claude-desktop")
+
+
+def in_project():
+    """Is this a claude.ai project? Every chat there starts on a fresh machine, and no hook sees the answers Claude posts."""
+    return os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "remote_projects"
+
+
+def shared():
+    """The folder all chats of a claude.ai project share, for what has to outlive one chat. None anywhere else."""
+    folder = Path(os.environ.get("ESSENTIALS_SHARED_DIR") or "/mnt/project-files")
+    return folder / "essentials" if in_project() and folder.is_dir() else None
+
+
+def settings_file():
+    return (shared() or HOME / "handoffs") / "settings.json"
+
+
+def saved_settings():
+    try:
+        found = json.loads(settings_file().read_text(encoding="utf-8"))
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_settings(found):
+    path = settings_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(found, indent=1), encoding="utf-8")
+
+
+def place(sid):
+    """What "this project" means: the claude.ai project, or the folder the chat started in."""
+    return "this" if in_project() else str(note_file(sid).get("cwd") or "").replace("\\", "/").rstrip("/").casefold()
+
+
+def pick_host(sid, choice):
+    """both: one of the two, the same one for the whole chat."""
+    if choice == "both":
+        return HOSTS[int(hashlib.sha256(sid.encode()).hexdigest(), 16) % len(HOSTS)]
+    return choice if choice in HOSTS else None
+
+
+def begin(sid, cwd=""):
+    """The first script that runs in a chat gives it the saved settings, or auto. Later calls change nothing."""
+    now = note_file(sid)
+    if (now.get("skill_mode") or now.get("skipped")) and not (now.get("early") and shared()):
+        return
+    if "cwd" not in now:
+        note_file(sid, cwd=str(cwd or ""))
+    found = saved_settings()
+    every, mine = found.get("every") or {}, (found.get("projects") or {}).get(place(sid)) or {}
+    chosen = {**every, **mine}
+    mode = chosen.get("mode") if chosen.get("mode") in (*ACTIVE, "skip") else "auto"
+    host = chosen.get("host") if chosen.get("host") in HOST_CHOICES else "none"
+    note_file(sid, skill_mode=None if mode == "skip" else mode, skipped=mode == "skip", enabled_skills=chosen.get("skills") or [],
+              host=pick_host(sid, host), host_choice=host, kept="project" if mine else "every" if every else "", asked_settings=bool(found.get("asked")),
+              early=in_project() and not shared())          # the shared files weren't there yet: look once more when they are
+
+
+def settings_line(sid):
+    """The line that opens the first answer of a chat. With nothing saved, and nobody asked yet, it is the question itself."""
+    state, now = session_state(sid), note_file(sid)
+    skills = {"auto": "skills auto", "custom": f"skills custom ({', '.join(state['enabled_skills'])})"}.get(state["skill_mode"], "skills off")
+    host = f"host {state['host'].title()}" if state["host"] else "no host"
+    if now.get("host_choice") == "both" and state["host"]:
+        host += " this time (Rosa and Jarvis take turns)"
+    kept = {"project": ", kept for this project", "every": ", kept for every chat", "chat": ", for this chat"}.get(now.get("kept"), "")
+    if kept:
+        return f'Essentials: {skills}, {host}{kept}. To change it, say "change settings".'
+    if now.get("asked_settings"):
+        return f'Essentials: {skills}, {host}, nothing saved yet. To choose, say "change settings".'
+    return (f"Essentials: {skills}, {host}, nothing saved yet. Keep auto, or pick the skills yourself? Would you like only Rosa, only Jarvis, "
+            "sometimes one and sometimes the other, or no host? And should I keep that for every chat, or only for this project?")
+
+
+def greeting(sid):
+    """What Claude is told until its first answer has shown the settings."""
+    if note_file(sid).get("greeted"):
+        return ""
+    asks = "" if note_file(sid).get("kept") or note_file(sid).get("asked_settings") else (
+        " Do the work in auto meanwhile. Where the app has question buttons, ask it with those as well. When they answer, record it: "
+        + command(sid, "auto|custom SKILL ...|skip --host rosa|jarvis|both|none --keep every|project") + ".")
+    return f'The first line of your first answer in this chat is this, word for word, above anything else: "{settings_line(sid)}"{asks}'
+
+
+def greeted(sid):
+    """The first answer showed the line. When it was the question, no other chat asks it again."""
+    now = note_file(sid)
+    if not now.get("greeted") and not now.get("kept") and not now.get("asked_settings"):
+        write_settings({**saved_settings(), "asked": time.strftime("%Y-%m-%d")})
+    note_file(sid, greeted=True)
+
+
+def plain(text):
+    """Text without marks and line breaks, to find a sentence in an answer."""
+    return " ".join(re.sub(r"[*_`>#\"\u201c\u201d]", " ", str(text)).split()).casefold()
 
 
 def note_file(sid, **new):
@@ -123,16 +240,17 @@ def skill_enabled(sid, name):
 
 
 def kept_file():
-    return HOME / "handoffs" / "new-work.json"
+    return (shared() or HOME / "handoffs") / "new-work.json"
 
 
 def new_work(sid):
-    """What the person chose for new work in a big chat: open, ask or stay. This chat's answer goes before the one kept for every chat; "" when there is none."""
+    """What the person chose for new work in a big chat: open, ask or stay. This chat's answer goes before the one kept for every chat; "" when there is none.
+    In a claude.ai project it is open unless they said otherwise: a thread there can't stop to ask without standing still."""
     try:
         kept = json.loads(kept_file().read_text(encoding="utf-8")).get("choice")
     except (OSError, ValueError, AttributeError):
         kept = ""
-    return next((c for c in (note_file(sid).get("new_work"), kept) if isinstance(c, str) and c in NEW_WORK), "")
+    return next((c for c in (note_file(sid).get("new_work"), kept) if isinstance(c, str) and c in NEW_WORK), "open" if in_project() else "")
 
 
 def new_work_command(sid, choice="open|ask|stay"):
@@ -174,6 +292,7 @@ def choice_note(sid):
 def mode_note(sid):
     state = session_state(sid)
     voice = f"Host: {state['host'].title()}. " if state["host"] else ""
+    voice += "To keep settings for later chats, add --keep project or --keep every; hosts are rosa, jarvis, both or none. "
     if new_work(sid):
         voice += f"New work in a big chat: {new_work(sid)}. To change it: {new_work_command(sid)} (--keep for every chat). "
     if state["skill_mode"] == "auto":
@@ -183,20 +302,32 @@ def mode_note(sid):
             f"To add one: {command(sid, 'custom ' + ' '.join(on))} SKILL. For all of them: {command(sid, 'auto')}")
 
 
-def set_mode(sid, mode, chosen=(), host=None):
+def set_mode(sid, mode, chosen=(), host=None, keep=""):
     chosen = list(dict.fromkeys(c.split(":")[-1] for name in chosen for c in name.split(",") if c))
     unknown = [c for c in chosen if c not in (*SKILLS, "essentials")]
     chosen = [s for s in SKILLS if s in chosen]
     if not re.fullmatch(r"[\w-]+", sid) or mode not in (*ACTIVE, "skip") or (mode != "custom" and (chosen or unknown)):
         return "usage: config.py set-mode SESSION auto | custom SKILL ... | skip, and --host NAME after the first two"
-    if host and host not in HOSTS:
-        return f"unknown host: {host}. Choose from: {', '.join(HOSTS)}"
+    if host and host not in HOST_CHOICES:
+        return f"unknown host: {host}. Choose from: {', '.join(HOST_CHOICES)}"
+    if keep and keep not in ("project", "every"):
+        return "--keep takes project or every"
     if unknown:
         return f"unknown: {', '.join(unknown)}. Choose from: {', '.join(SKILLS)}"
     if mode == "custom" and not chosen:
         return "custom needs at least one skill; use skip to go without the pack"
-    note_file(sid, skill_mode=None if mode == "skip" else mode, enabled_skills=chosen, skipped=mode == "skip",
-              **({"host": host} if host or mode == "skip" else {}))
+    note_file(sid, skill_mode=None if mode == "skip" else mode, enabled_skills=chosen, skipped=mode == "skip", kept=keep or "chat", early=False,
+              **({"host": pick_host(sid, host), "host_choice": host or "none"} if host or mode == "skip" else {}),
+              **({"greeted": True} if mode == "skip" else {}))
+    if keep:
+        found = saved_settings()
+        new = {"mode": mode, "skills": chosen, "host": note_file(sid).get("host_choice") or "none"}
+        if keep == "every":
+            found["every"] = new
+            (found.get("projects") or {}).pop(place(sid), None)     # their newest word holds here too
+        else:
+            found.setdefault("projects", {})[place(sid)] = new
+        write_settings(found)
     return ""
 
 
@@ -219,16 +350,20 @@ def main(argv):
         if problem:
             sys.exit(problem)
         return print(f"Saved for {'every' if '--keep' in argv else 'this'} chat. When new work starts, also what they asked for just now: {NEW_WORK[words[1]]}.")
-    host = None
-    if "--host" in argv:
-        i = argv.index("--host")
-        host, argv = " ".join(argv[i + 1:i + 2]).lower() or "none given", argv[:i] + argv[i + 2:]
+    given = {}
+    for name in ("--host", "--keep"):
+        if name in argv:
+            i = argv.index(name)
+            given[name], argv = " ".join(argv[i + 1:i + 2]).lower() or "nothing", argv[:i] + argv[i + 2:]
+    host = given.get("--host")
     if len(argv) < 3 or argv[0] != "set-mode":
         sys.exit(__doc__)
     sid = argv[1]
-    problem = set_mode(sid, argv[2], argv[3:], host)
+    problem = set_mode(sid, argv[2], argv[3:], host, given.get("--keep", ""))
     if problem:
         sys.exit(problem)
+    if given.get("--keep") == "every" and in_project():
+        print("Saved for every chat of this claude.ai project. Other projects can't read it from here, so they ask once themselves; tell the person.")
     if argv[2] == "skip":
         return print("Saved: the pack is off in this chat. Do what the person asked, as if essentials had never opened.")
     sys.path.insert(0, str(HOOKS))

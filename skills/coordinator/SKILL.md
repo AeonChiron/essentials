@@ -15,6 +15,7 @@ The person wants the right skill for the job, but often doesn't know it exists. 
 - **A failed check stops the line.** Fix it before anything else starts. Don't soften the check, and don't drop it without telling them.
 - **They make only the decisions that are theirs:** taste, money, risk, something public, or what only they know. For anything else take the choice you would recommend, say so in a line, and go on. `wait` holds a ticket for them; their next message opens it again.
 - What someone will look at or read isn't closed until `cobra` called it good. For a small correction it is enough to name the weakest point and repair it.
+- **Each worker has a checklist** of the rules the person made for it. It arrives when that skill opens, and a script asks for each rule before you finish: `route.py did`, or `not` with the reason. `hooks/workers.py show` prints them all, and the person can open the same pages.
 - A script stops sending, publishing, deleting for good and spending until the person's own words for it are there.
 - To change what happens for a kind of message, edit [routes.md](references/routes.md); the script reads it from there.
 
@@ -26,7 +27,7 @@ With each request, ask what they are really after, and whether a skill does exac
 
 | Skill | Its moment |
 |---|---|
-| prompt-engineer | from the start: every message of theirs longer than a sentence is rebuilt |
+| prompt-engineer | from the start: a message is rebuilt when an expert's wording would get a better result |
 | memory-engine | from the start: a project, a decision, a wish or a correction |
 | token-optimization | from the start: every step |
 | handoff | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
@@ -58,6 +59,8 @@ Say what they are looking for and what the skill would do for them, one skill at
 - Asking for the very thing a skill does is already a yes: "find me the best way" adds `x1`.
 
 ## 3. When a job needs several skills
+
+Working together is the normal case in a project, not the exception. Before a part starts, ask of each neighbour whether it knows something that would change the result: who words it (`prompt-engineer`), what it costs and where it should live so it costs least (`token-optimization`, `handoff`), whether it really works (`proof`), whether it is good and in its place (`cobra`). Bring in the ones with a yes for that one question, not for a round of their own.
 
 - Split the job into phases and give each one skill, five at most for the whole job. When two cover the same work, pick one. Two voices on one job give conflicting output.
 - Write the cast in the project's plan: skill, role, the moment it comes in, and the part of its page it needs. Later chats follow the same cast.

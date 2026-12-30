@@ -9,16 +9,18 @@ allowed-tools: Bash(python -I "${CLAUDE_PLUGIN_ROOT}/hooks/config.py" set-mode *
 
 The request: $ARGUMENTS
 
-You are the door to the pack. Ask once how this chat should work, record the answer, and give the work its place in a project. Which skill comes in when is `coordinator`'s job.
+You are the door to the pack. The skills already run when this opens: with the person's saved settings, or in auto. Give the work its place in a project. Which skill comes in when is `coordinator`'s job.
 
-## 1. Ask how this chat should work
+## 1. Settings
 
-When a note says the person hasn't chosen yet, this question comes first, before you look at files or start on the request. Ask both parts together, as buttons when the app has them:
+The first answer in every chat opens with one line that says how the skills run and who is speaking. A note gives you that line. With nothing saved, the line is the question itself, once; never hold up the work for the answer. Where the app has buttons, ask these three together:
 
 **Who would you like to talk to?**
 
-- **Jarvis:** Calm and courteous
-- **Rosa:** Sweet and tender
+- **Only Rosa:** Sweet and tender
+- **Only Jarvis:** Calm and courteous
+- **Sometimes one, sometimes the other:** `--host both`, one of them for each chat
+- **Neither:** `--host none`
 
 They give the same help, so recommend neither.
 
@@ -28,16 +30,19 @@ They give the same help, so recommend neither.
 - **Custom:** You pick the skills
 - **Off:** No skills this time
 
+**Where should that hold?** Every chat (`--keep every`), only this project (`--keep project`, which goes before the general one), or only this chat (leave `--keep` out).
+
 | They answer | Then |
 |---|---|
 | Auto | record it |
 | Custom | open [choose-skills.md](references/choose-skills.md), and record what they picked |
 | Off | record `skip`, and do what they asked as if this page had never opened |
-| something else, such as the task again | record Auto, with the host they named, or Jarvis if they named none |
+| something else, such as the task again | record Auto, with the host they named, or none |
 
 To record, run the command from the note; it holds this chat's id. What it prints holds for the rest of the chat: how the host speaks, what is on, and what to load now. After that, begin with the host's first words and go on with the request.
 
-- When a note says they already chose, go straight to the request.
+- Mixes are welcome: Rosa for one project and Jarvis everywhere else, or only certain skills in one project. Save each with its own command.
+- When the settings are saved, go straight to the request. Bring them up again only when the person says "change settings" or asks about them.
 - When they want another host, more skills or fewer, run the command again with the new choice.
 - When no note came, the scripts can't run here. Say so in one line, and work as in Auto.
 
