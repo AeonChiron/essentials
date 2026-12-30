@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.7.3** — A Claude Code plugin of 15 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.8.0** — A Claude Code plugin of 15 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -10,7 +10,7 @@ Pairs with **Essentials Design** (companion visual design plugin).
 
 Essentials separates **events**, **triggers**, **judgment**, **computation**, and **storage**:
 
-- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart` via `wake.json`, `UserPromptSubmit` via `user_prompt.py`) that run outside the model.
+- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart` via `wake.json`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
 - **Skills** (`skills/`): 15 focused skills loaded only when needed.
 - **Scripts**: Python standard-library-only scripts (`memory.py`, `proof.py`, `cost.py`, `measure.py`, etc.) for deterministic checks, retrieval, and cost calculations.
 - **Files**: Plain-text project folders for persistent state, checks, handoffs, and sources.
@@ -24,7 +24,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 | `essentials` | Entry relay: routes work to the right skill and maintains the project folder | At the start of real work |
 | `prompt-engineer` | Rebuilds rough messages into precise prompts; writes rules and skills | Always on |
 | `memory-engine` | Stores facts, decisions, steps, and requests in plain files with provenance | Always on |
-| `coordinator` | Notices when another skill would help and offers it once | Always on |
+| `coordinator` | Sorts each message, brings in the right skill, and stops when a check fails | Always on |
 | `handoff` | Calculates whether a new chat costs less; you choose once whether it opens them, asks first, or stays | By moment |
 | `internalize` | Saves handed-over material first and organizes each part | By moment |
 | `token-optimization` | Achieves the same result in fewer steps and filters noisy output | By moment |
@@ -65,10 +65,11 @@ Then install or point Claude Code to the plugin directory according to your Clau
 ```text
 .
 ├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest (v1.7.3)
+│   └── plugin.json          # Plugin manifest (v1.8.0)
 ├── hooks/
 │   ├── hooks.json           # SessionStart and UserPromptSubmit hook definitions
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders
+│   ├── route.py             # Sorts each message and holds its ticket until the check passes
 │   └── wake.json            # SessionStart context injection
 ├── skills/                  # 15 core skills (SKILL.md, references/, scripts/, templates/)
 ├── CHANGELOG.md

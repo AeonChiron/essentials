@@ -8,7 +8,7 @@ Pick the two to four skills that would help most with what they asked, and start
 |---|---|
 | prompt-engineer | turns rough messages into clear requests, and shows how it read them |
 | memory-engine | remembers their projects, decisions and wishes between chats |
-| coordinator | notices when a skill that is off would help, and offers it once |
+| coordinator | sorts each message, brings in the right skill, and stops when a check fails |
 | token-optimization | gets the same work done for less of their limit |
 | handoff | keeps chats small, and says ahead what a plan will cost |
 | internalize | takes in repos, files and plans they hand over |

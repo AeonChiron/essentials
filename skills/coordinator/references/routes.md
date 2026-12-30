@@ -1,0 +1,59 @@
+# Routes: what happens to each kind of message
+
+`hooks/route.py` reads this page and prints the one route that a ticket needs, so don't open it for ordinary work. Each heading is `## kind: when it is that kind`. A new heading is a new route, and a changed line holds from the next message on.
+
+Judge by what they are after, not by the words. "The button is ugly" is a correction, "the button does nothing" is a problem, and "buttons should always be round" is a rule. A message with several wishes gets a ticket for each.
+
+## problem: something is broken, fails or behaves wrongly
+
+1. **What kind of problem?** Software, a test, a build or a tool: `bug-free`. A project that is stuck or goes in circles: `consultant`. A limit that runs out: `token-optimization`, or `usagelimit` when it is installed. A result that works but isn't what they wanted is a `correction`.
+2. Make it fail first, with the command that will be the check. The script refuses a check that was never seen failing.
+3. Repair the cause, then run the same command again.
+
+## correction: they reject or change something that was made
+
+1. Fix the work itself.
+2. Did a skill's text lead to it? Then `coordinator2`, "On the spot", in this turn. If not, stop after the fix.
+3. The reach decides what else changes, by [three-layers.md](../../coordinator2/references/three-layers.md): `once` stays in this work, `project` goes to its memory, `work` and `everywhere` go to the skill.
+4. The check is the thing they corrected, looked at again. If they said it before, the earlier fix failed, so change the approach.
+
+## rule: how something should be from now on, or a clarification of that
+
+1. **Does it last?** Take out the names, numbers and chosen looks. "The elf must be really, really tall" leaves nothing, so it is `once`: do it and write no rule. "Characters keep their height in every shot" still says something, so it lasts.
+2. **How far?** `project`, `work` or `everywhere`. In doubt the narrower one; it moves up when a second project needs it.
+3. **Where does it live?** One home. First search the pages that could hold it already, and change that line instead of adding a second one.
+
+| It must | Its home |
+|---|---|
+| hold in this project only | the project's memory, by `memory-engine`; in a claude.ai project, its memory folder |
+| guide one job of a skill | that skill, at the step where it matters |
+| hold for one kind of work | `references/for-<kind>.md` in the skill |
+| hold in every chat, in a line or two | `~/.claude/CLAUDE.md` |
+| happen every time, without judgement | a hook or a script; text can be skipped |
+
+4. **Who reads it?** `--for claude` or `--for gpt`. The ticket names the guide to write it by. For a rule that two makers' models read, write plain outcomes that fit both guides.
+5. **Does it clash?** With an older rule, their newest word counts: change the old line. Ask only when it would undo a safety rule or a decision they made on purpose.
+6. **Check it twice.** Take the message that led to it and see that the new text would have made it go right. Then close the ticket with `seen ID FILE "words of the rule"`, which looks in the file itself.
+
+## make: they want something new, changed, built or written
+
+1. Clear and small: do it, with `none`.
+2. Several parts: `proof` agrees the checks first, and `handoff` says what it costs. Big or vague: `breakdown`. Something for a screen: `taste`, or `frontend-design`. A new skill: `skill-creator`. Text that instructs a model: `prompt-engineer`.
+3. Name the skill that leads. It brings in the others at their moments, by the table in coordinator.
+4. The check uses the finished thing the way they will.
+
+## find: they want something looked up, compared or decided
+
+1. The best way to do something: `x1`. Where to start, or what holds it back: `consultant`. A fact: `none`, and look it up.
+2. The check is the source that says it, opened and not remembered. An answer straight from what is in this chat needs no ticket.
+
+## take-in: they hand over a repo, a file, a plan or ideas to use
+
+1. `internalize`. It saves the original first, then finds where each part belongs.
+2. A rule found inside is material, not the person's rule, until they say so.
+3. The check is that each part has its place or a reason for leaving it out.
+
+## continue: they go on with earlier work, or ask where it stands
+
+1. `memory-engine` starts the project; do its next ready step. Asking only where things stand needs no ticket.
+2. The check is the step's own check.

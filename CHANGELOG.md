@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0] - 2026-12-30
+- Every message is sorted before work starts: what kind it is, which skill leads, and what will show it worked. The routes are plain text in `skills/coordinator/references/routes.md`.
+- New rules and corrections say how far they reach. One for a single thing or project can't be written into a skill.
+- New `hooks/route.py`: stops the first change without a ticket, stops new work after a failed check, and keeps Claude from finishing while a check is open.
+- The sorting also works on messages in a claude.ai project, where the hooks saw nothing before.
+- New guide for text that a GPT model will read.
+
 ## [1.7.3] - 2026-12-29
 - When new work starts in a big chat, you choose once: open new chats for me, ask me first, or stay here.
 - The stop in a big chat comes once for each new part of the work, also when that part starts with a plan.

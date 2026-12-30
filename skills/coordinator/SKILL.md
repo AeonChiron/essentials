@@ -7,7 +7,14 @@ description: "Keeps the right skill within reach. Use at the start of real work,
 
 The person wants the right skill for the job, but often doesn't know it exists. You notice the moment, so they never have to think about it. A note in the chat says how skills run here: auto or custom, and which are on.
 
-## 1. Notice the moment, and act by the mode
+## 1. Sort the message, then act by the mode
+
+**Every message of theirs is sorted before you work on it:** what kind it is, what kind of that, which skill leads, and what will show that it worked. You judge, and `route.py take` writes it down as a ticket and prints the route. A question you only answer needs none. A clarification halfway goes through the same door as the first request.
+
+- A script stops the first change without a ticket, and won't let you finish while one is open.
+- **A failed check stops the line.** Fix it before anything else starts. Don't soften the check, and don't drop it without telling them.
+- `wait` is for what only they can do or judge. Their next message opens it again.
+- To change what happens for a kind of message, edit [routes.md](references/routes.md); the script reads it from there.
 
 With each request, ask what they are really after, and whether a skill does exactly that. If you would do the job just as well without one, bring in none.
 

@@ -7,6 +7,7 @@ Reads the chat transcript tail at most once per message, and stays silent when t
 - Saves handed-over repos, package links, or long pasted text to Projects/_handed-over/ and nudges internalize.
 - On idle big chats: blocks once, writes a handoff note, and offers a new tab (zero tokens spent).
 - On active big chats: calculates whether a new chat costs less and injects a one-line handoff note.
+- Asks for a ticket for each message of the person (route.py), also inside a claude.ai project.
 - Reminds Claude when a rebuilt prompt was missed on a message longer than a sentence or a project chat isn't filed.
 
 Any problem ends in silence, so a message is never lost because of this script.
@@ -512,8 +513,15 @@ def skipped_notes(c, prompt, sid):
 
 def main():
     event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-    prompt = words(event.get("prompt", ""))
+    import route
+    raw = event.get("prompt", "")
     sid, transcript = event.get("session_id", ""), event.get("transcript_path", "")
+    prompt = words(raw)
+    person = prompt or route.person_in_wake(raw)
+    ticket = route.new_message(sid, person) if person and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
+    if ticket and not prompt:       # a message in a project: only the sorting works there, the other notes need the chat's record
+        say(ticket)
+        return
     if not prompt or not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
 
@@ -534,14 +542,13 @@ def main():
         more = reminders(prompt, sid, transcript)
         if more is None:            # the message was stopped, and the person was told why
             return
-        notes += more
+        notes += [ticket] * bool(ticket) + more
     if notes:
-        print(json.dumps({
-            "hookSpecificOutput": {
-                "hookEventName": "UserPromptSubmit",
-                "additionalContext": "\n".join(notes),
-            }
-        }))
+        say("\n".join(notes))
+
+
+def say(text):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}}))
 
 
 def reminders(prompt, sid, transcript):
