@@ -46,7 +46,7 @@ Show the verdicts and the conflicts, and wait for their yes.
 
 ## 5. Lock the design, then build
 
-After the yes, write the design in the project's plan before any code: the parts, what goes into and comes out of each, what must always stay true, and the test that proves each part. Turn it into steps, one part a step, whose `reads` name the card and the exact files.
+When parts of the repos have to run together as one program, `injector` leads from here, with these cards. For anything else, after the yes, write the design in the project's plan before any code: the parts, what goes into and comes out of each, what must always stay true, and the test that proves each part. Turn it into steps, one part a step, whose `reads` name the card and the exact files.
 
 Build one part at a time and run its test before the next. Write it fresh in the person's own setup; copy only when the licence allows it and copying is simpler.
 

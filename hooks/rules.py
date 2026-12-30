@@ -35,7 +35,7 @@ import workers
 from config import CLAUDE_ONLY, CODEX_ONLY, GPT_GUIDES, GUIDES, note_file, skill_enabled
 
 SKILLS = config.SKILLS_DIR
-ALWAYS = ("essentials", "memory-engine", "prompt-engineer", "coordinator", "handoff", "internalize", "token-optimization")
+ALWAYS = ("essentials", "memory-engine", "prompt-engineer", "coordinator", "handoff", "internalize", "injector", "token-optimization")
 UPDATES = re.compile(r"^\s+updates:\s*(?:each-correction|project-end|never)\s*$", re.M)      # in a skill's header: when coordinator2 may change it
 SKILL_PAGE = re.compile(r"[\\/]skills[\\/]+(?!synced)([\w.-]+)[\\/]+(?:SKILL|references[\\/]+[\w./\\-]+)\.md$", re.I)
 WRITES = re.compile(r"(?<![0-9&])>>?\s*[\"'~$\w/]|\bsed\s+-i|\btee\b|write_text|Set-Content|Out-File|Add-Content|open\([^)]*[\"'][wa]|\bcp\b|\bmv\b", re.I)
@@ -359,7 +359,7 @@ def before_tool(e, sid):
             say("PreToolUse", additionalContext="Keep a simple job simple. Tell the person in your next words, a line each: what was already done, and what in this plan "
                                                 "is more than they asked for, with the reason. Without a good reason, drop it.")
         return
-    if skill == "internalize":
+    if skill in ("internalize", "injector"):       # injector studies the repos by internalize's own page
         note_file(sid, repos="")
     elif skill in config.OPENED_BY_SCRIPT:
         up.first_time(f"{sid}-{skill}")

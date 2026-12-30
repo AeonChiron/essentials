@@ -32,13 +32,14 @@ With each request, ask what they are really after, and whether a skill does exac
 | token-optimization | from the start: every step |
 | handoff | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
 | internalize | they give repos, files, another model's plan or ideas to build in |
+| injector | parts of several repos have to become one working program, theirs or a new one |
 | proof | work with several parts is about to start, or is about to be called finished |
 | cobra | something that people will look at or read is finished, before they see it |
 | bug-free | a test, build, command or `proof` check fails, or something behaves wrongly |
 | coordinator2 | they correct or criticize something a skill led to: at once; also when a project, or something big in it, is finished |
 | breakdown | something big or vague needs planning |
 | consultant | a project starts or a big plan comes in: at once, unasked, for the road from here to finished; or they are stuck, going in circles, or unsure where to start |
-| x1 | they wonder how best to do it, or are about to settle on a method |
+| x1 | a method, a tool or a way to build something is about to be chosen, by them or by you, also when nobody asked for the best one |
 | agentbudget | work that splits into large independent parts, or they name a time or a share of their limit |
 | director | a job with many steps that can go on without their eyes: offer it in one line, unasked, with what it would finish and what it would still ask. A yes starts it |
 

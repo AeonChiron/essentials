@@ -12,6 +12,7 @@ Pick the two to four skills that would help most with what they asked, and start
 | token-optimization | gets the same work done for less of their limit |
 | handoff | keeps chats small, and says ahead what a plan will cost |
 | internalize | takes in repos, files and plans they hand over |
+| injector | joins the best parts of several GitHub repos into one working program |
 
 **Quality & Debug**
 

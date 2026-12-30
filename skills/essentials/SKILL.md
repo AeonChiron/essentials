@@ -1,6 +1,6 @@
 ---
 name: essentials
-description: "One front door to the person's core skills, with a real folder on their PC that remembers each project between chats. Use on /essentials, at the start of real work with several parts (a project, something to make, plan or decide, a change to their skills), or when the person says \"essentials\" or asks for their projects. Not for a quick question or a small fix. The skills: prompt-engineer, memory-engine, consultant, x1, breakdown, coordinator, plus bug-free for finding root causes, director for non-stop runs, internalize for taking in repos and other new things, proof for showing that the work was really done, cobra for judging whether it is good, token-optimization for spending fewer tokens, handoff for keeping chats small and saying ahead what a plan will cost, and agentbudget for fitting helper agents to the limit; brings in skill-creator to make new skills, and pairs with essentials-design for visual work."
+description: "One front door to the person's core skills, with a real folder on their PC that remembers each project between chats. Use on /essentials, at the start of real work with several parts (a project, something to make, plan or decide, a change to their skills), or when the person says \"essentials\" or asks for their projects. Not for a quick question or a small fix. The skills: prompt-engineer, memory-engine, consultant, x1, breakdown, coordinator, plus bug-free for finding root causes, director for non-stop runs, internalize for taking in repos and other new things, injector for joining parts of several repos into one program, proof for showing that the work was really done, cobra for judging whether it is good, token-optimization for spending fewer tokens, handoff for keeping chats small and saying ahead what a plan will cost, and agentbudget for fitting helper agents to the limit; brings in skill-creator to make new skills, and pairs with essentials-design for visual work."
 argument-hint: "[what you want, a project name, or nothing to see your projects]"
 allowed-tools: Bash(python -I "${CLAUDE_PLUGIN_ROOT}/hooks/config.py" set-mode *), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/config.py" set-mode *)
 ---
@@ -13,7 +13,7 @@ You are the door to the pack. The skills already run when this opens: with the p
 
 ## 1. Settings
 
-The first answer in every chat opens with one line that says how the skills run and who is speaking. A note gives you that line. With nothing saved, the line is the question itself, once; never hold up the work for the answer. Where the app has buttons, ask these together:
+Someone who was never asked gets the question below once, as the first line of the first answer; a note gives you that line. Never hold up the work for the answer. Where the app has buttons, ask these together:
 
 **Who would you like to talk to?**
 
@@ -46,7 +46,7 @@ They give the same help, so recommend neither.
 To record, run the command from the note; it holds this chat's id. What it prints holds for the rest of the chat: how the host speaks, what is on, and what to load now. After that, begin with the host's first words and go on with the request.
 
 - Mixes are welcome: Rosa for one project and Jarvis everywhere else, or only certain skills in one project. Save each with its own command.
-- Every later chat opens with their usual settings, named, and the offer of different ones just for now. They never have to say the details again. Go straight to the request; the usual settings hold unless they pick others.
+- Say the settings once, when they are saved or changed. Later chats use them without a word about them, unless the person asks: hearing the same line in every chat is a nuisance.
 - Different ones just for now are recorded without `--keep`, so the usual ones stay as they are. "Change my settings" means the usual ones: record it with `--keep every`.
 - Each person has their own settings, also when several people share one claude.ai project.
 - When they want another host, more skills or fewer, run the command again with the new choice.

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.10.0] - 2026-12-30
+- New skill `injector`: takes the best parts of several GitHub repos and joins them into one working program, in a project you have or from scratch. It picks one base, gives each part the lightest way in, writes down beforehand what each part should do and tests only what a join touches, and keeps a list of where everything came from and under which licence. Overlaps and licences are settled before any code is written, every place where a part meets the program is named beforehand, with what could go wrong there and the way back, and `cobra` looks for that when she judges a combined program.
+- When you want something new, Claude first looks for open source that already does it and is well tested, mostly on GitHub, and says what it found. The rule lives in the `make` route.
+- Your settings are said once, when you save or change them. Later chats just use them, and no longer open with a line about them.
+- A chat that was already open when you saved your settings elsewhere now also gets its host.
+- `x1` comes in whenever a method, tool or way of building is about to be chosen, also when nobody asks for the best one. `cobra` takes notes at every look, for the skill that can use them.
+- What rests on taste, such as a design or a film, never starts from nothing. Claude first finds real examples online, and you pick what to build on, also during a long run. A script refuses to start without it, and `cobra` sends work back that skipped it.
+- `internalize` still studies and files what you hand over, and passes on to `injector` when repos have to run together.
+
 ## [1.9.2] - 2026-12-30
 - A new project or a big plan gets its road drawn without asking: the stages from today to the finished product, a mark at the current one, and that stage split into steps you can start on. Stages end at the few moments that need you: a choice, a permission or a last look. Claude judges how much a job needs; a question gets none. The rule lives in `consultant`.
 - `cobra` lines up everything you asked for, one by one, and sends work back when one thing is missing or only said to be done.

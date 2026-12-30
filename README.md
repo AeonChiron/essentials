@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.9.2** — A Claude Code plugin of 16 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.10.0** — A Claude Code plugin of 17 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -32,13 +32,13 @@ The skills work everywhere. The automatic parts, such as the settings line and t
 Essentials separates **events**, **triggers**, **judgment**, **computation**, and **storage**:
 
 - **Hooks** (`hooks/`): Deterministic triggers (`SessionStart`, tool calls and `Stop` via `rules.py`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
-- **Skills** (`skills/`): 16 focused skills loaded only when needed.
+- **Skills** (`skills/`): 17 focused skills loaded only when needed.
 - **Scripts**: Python standard-library-only scripts (`memory.py`, `proof.py`, `cost.py`, `measure.py`, etc.) for deterministic checks, retrieval, and cost calculations.
 - **Files**: Plain-text project folders for persistent state, checks, handoffs, and sources.
 
 ---
 
-## Included Skills (16)
+## Included Skills (17)
 
 | Skill | Responsibility | Activation |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 | `coordinator` | Sorts each message, brings in the right skill, and stops when a check fails | Always on |
 | `handoff` | Calculates whether a new chat costs less; tells Claude by itself at the right size; you choose once whether it opens them, asks first, or stays | By moment |
 | `internalize` | Saves handed-over material first and organizes each part | By moment |
+| `injector` | Joins the best parts of several GitHub repos into one working program, and checks each part in its new place | By moment |
 | `token-optimization` | Achieves the same result in fewer steps and filters noisy output | By moment |
 | `bug-free` | Traces root causes before anything is edited | By moment |
 | `agentbudget` | Fits helper agents to the time and usage limit available | By moment |
@@ -99,7 +100,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 │   ├── rules.py             # Runs at the start of a chat, around tool calls and before Claude stops
 │   └── wake.json            # The text rules.py gives at the start of a chat
 ├── tests/                   # Runs the hooks the way Claude Code does, on every change
-├── skills/                  # 16 core skills (SKILL.md, references/, scripts/, templates/)
+├── skills/                  # 17 core skills (SKILL.md, references/, scripts/, templates/)
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── LICENSE
