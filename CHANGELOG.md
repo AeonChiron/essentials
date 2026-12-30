@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.9.2] - 2026-12-30
+- A new project or a big plan gets its road drawn without asking: the stages from today to the finished product, a mark at the current one, and that stage split into steps you can start on. Stages end at the few moments that need you: a choice, a permission or a last look. Claude judges how much a job needs; a question gets none. The rule lives in `consultant`.
+- `cobra` lines up everything you asked for, one by one, and sends work back when one thing is missing or only said to be done.
+
 ## [1.9.1] - 2026-12-30
 - Works for someone who installs it on a computer where Python is only called `python3`, as on a Mac. There, `memory-engine` and `coordinator2` could not load at all.
 - What you correct in a skill of the pack goes on that skill's own checklist, where an update leaves it alone. Before, Claude would have made you a second copy of the whole plugin.

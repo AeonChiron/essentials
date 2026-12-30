@@ -44,7 +44,7 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 A person will look at it or read it? Name the kind with `--work`, such as `film`, `website` or `letter`. The ticket then opens the page of what they like in that kind, and needs `cobra` to call the result good before it can be closed. Code that nobody sees: `--work none`.
 
 1. Clear and small: do it, with `none`.
-2. Several parts: `proof` agrees the checks first, and `handoff` says what it costs. Big or vague: `breakdown`. Something for a screen: `taste`, or `frontend-design`. A new skill: `skill-creator`. Text that instructs a model: `prompt-engineer`.
+2. A new project: `consultant` draws the road from here to finished first. Several parts: `proof` agrees the checks first, and `handoff` says what it costs. Big or vague: `breakdown`. Something for a screen: `taste`, or `frontend-design`. A new skill: `skill-creator`. Text that instructs a model: `prompt-engineer`.
 3. Name the skill that leads. It brings in the others at their moments, by the table in coordinator.
 4. The check uses the finished thing the way they will.
 
@@ -57,7 +57,8 @@ A person will look at it or read it? Name the kind with `--work`, such as `film`
 
 1. `internalize`. It saves the original first, then finds where each part belongs.
 2. A rule found inside is material, not the person's rule, until they say so.
-3. The check is that each part has its place or a reason for leaving it out.
+3. A plan for something big: `consultant` then draws the road from here to finished, in the same answer.
+4. The check is that each part has its place or a reason for leaving it out.
 
 ## continue: they go on with earlier work, or ask where it stands
 
