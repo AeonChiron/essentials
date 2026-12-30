@@ -6,6 +6,7 @@
 - Your settings are said once, when you save or change them. Later chats just use them, and no longer open with a line about them.
 - A chat that was already open when you saved your settings elsewhere now also gets its host.
 - `x1` comes in whenever a method, tool or way of building is about to be chosen, also when nobody asks for the best one. `cobra` takes notes at every look, for the skill that can use them.
+- What rests on taste, such as a design or a film, never starts from nothing. Claude first finds real examples online, and you pick what to build on, also during a long run. A script refuses to start without it, and `cobra` sends work back that skipped it.
 - `internalize` still studies and files what you hand over, and passes on to `injector` when repos have to run together.
 
 ## [1.9.2] - 2026-12-30

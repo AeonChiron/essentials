@@ -38,7 +38,7 @@ The operator comes back for two things: the result, or a real question.
 |---|---|
 | A check of the finish line hasn't passed yet | Every check passed. Extras are ideas for the end, not work |
 | A check failed, and you have a new explanation for it | The same check failed twice for the same reason, and `bug-free` found no new one |
-| The choice can be undone, and you would recommend one | The choice is taste, money, risk, something public, or a fact only they have |
+| The choice can be undone, and you would recommend one | The choice is taste, such as which examples a design builds on, or money, risk, something public, or a fact only they have |
 | One part waits for the operator, and another part doesn't | Everything left waits for them. Ask all of it in one message, each with your recommendation |
 | You would only report progress, or ask whether to go on | The next round would cost more than it can still improve |
 

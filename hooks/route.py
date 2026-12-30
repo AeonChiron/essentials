@@ -6,7 +6,7 @@ skills/coordinator/references/routes.md: each `## kind: when` there is one route
 
     python -I route.py take SESSION KIND "what they want" --check "what will show it worked" --skill NAME|none --prompt rebuilt|clear
                             [--reach once|project|work|everywhere --for claude|gpt|any --worker SKILL|everyone|none --home FILE]
-                            [--work film|website|...|none]
+                            [--work film|website|...|none --examples "what they picked to build on"]
     python -I route.py run SESSION ID "command" [--expect TEXT]     run the check; only its exit code and output decide
     python -I route.py seen SESSION ID FILE "words in it"           the check is that this file holds these words
                             [--always "why"] [--test NAME]          for a lasting rule certify.py looks too: remembered, right place, right model;
@@ -259,7 +259,7 @@ def needs_cobra(sid, t):
 
 def brief(sid, t):
     before = f"\n\nYour last findings, look {t['looks']}:\n{t['verdict']['why']}" if t.get("verdict") else ""
-    return f"The person wrote:\n{t.get('asked', '')}\n\nWhat this ticket is for: {t['what']}\n\n{taste().for_work(t.get('work') or 'other')}{before}\n\n{workers.opened(sid, 'cobra')}".rstrip()
+    return f"The person wrote:\n{t.get('asked', '')}\n\nWhat this ticket is for: {t['what']}\n\nWhat the maker says it builds on: {t.get('examples') or 'nothing named'}\n\n{taste().for_work(t.get('work') or 'other')}{before}\n\n{workers.opened(sid, 'cobra')}".rstrip()
 
 
 @one_at_a_time
@@ -405,7 +405,7 @@ def taste():
 
 
 @one_at_a_time
-def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work="", worker="", prompt=""):
+def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work="", worker="", prompt="", examples=""):
     known = routes()
     if kind not in known:
         return f"unknown kind: {kind}. Choose from: {', '.join(known)}"
@@ -432,13 +432,16 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
         return "say where the rule will live: --home FILE. " + known["rule"][1]
     if kind == "make" and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", work):
         return f"say what kind of work a person will look at or read: --work film, website, letter... or none. Pages about their taste: {', '.join(taste().kinds()) or 'none yet'}"
+    if kind == "make" and work != "none" and not examples.strip():
+        return ("say what it builds on: --examples \"the ones they picked\", or what is already theirs, such as their look, their voice or the piece you change. "
+                "Nothing yet? Then don't make it. Take a `find` ticket, show them real examples from online, not drafts of your own, and let them pick; the `make` route says how.")
     broken = [t for t in tickets(sid) if t["state"] == "failed"]
     if broken:
         note_file(sid, sorted=True)         # the repair is the work now, so the message doesn't hold it up
         return f"a check failed, so nothing new starts: {line(broken[0])}. Fix it and run it again first. Only the person's word lets you drop it."
     number = (note_file(sid).get("last_ticket") or 0) + 1
     t = {"id": f"t{number}", "kind": kind, "what": what, "check": check, "skill": skill, "state": "open", "fails": 0, "for": reader or "claude", "asked": ((note_file(sid).get("said") or [""])[-1])}
-    t.update({k: v for k, v in (("reach", reach), ("home", home), ("work", "" if work == "none" else work)) if v})
+    t.update({k: v for k, v in (("reach", reach), ("home", home), ("work", "" if work == "none" else work), ("examples", config.hide(examples.strip()))) if v})
     note_file(sid, tickets=[*tickets(sid), t], last_ticket=number, sorted=True)
     out = [f"Ticket {t['id']}: {kind}.", known[kind][1]]
     if judges(sid) and prompt == "rebuilt":
@@ -564,9 +567,9 @@ def main(argv):
     if len(argv) < 2 or not re.fullmatch(r"[\w-]+", argv[1]):
         sys.exit(__doc__)
     verb, sid = argv[:2]
-    plain, opt = options(argv[2:], "check", "skill", "reach", "home", "for", "expect", "work", "worker", "prompt", "always", "test")
+    plain, opt = options(argv[2:], "check", "skill", "reach", "home", "for", "expect", "work", "worker", "prompt", "always", "test", "examples")
     if verb == "take" and len(plain) in (1, 2):
-        said = take(sid, plain[0], "".join(plain[1:]), opt.get("check", ""), opt.get("skill", ""), opt.get("reach", ""), opt.get("home", ""), opt.get("for", ""), opt.get("work", ""), opt.get("worker", ""), opt.get("prompt", ""))
+        said = take(sid, plain[0], "".join(plain[1:]), opt.get("check", ""), opt.get("skill", ""), opt.get("reach", ""), opt.get("home", ""), opt.get("for", ""), opt.get("work", ""), opt.get("worker", ""), opt.get("prompt", ""), opt.get("examples", ""))
         print(said)
         return 0 if said.startswith("Ticket ") else 1
     if verb == "yes" and len(plain) == 1:

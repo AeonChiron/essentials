@@ -66,6 +66,8 @@ class Routing(unittest.TestCase):
     def take(self, kind, what, *more, skill="none"):
         if kind == "make" and "--work" not in more:
             more = (*more, "--work", "none")
+        elif kind == "make" and "--examples" not in more:
+            more = (*more, "--examples", "the ones they picked")
         if "--prompt" not in more:
             more = (*more, "--prompt", "clear")
         return self.route("take", kind, what, "--check", "it works", "--skill", skill, *more)
@@ -570,6 +572,20 @@ class Routing(unittest.TestCase):
         self.say("And please also make a second page with the opening hours")
         self.assertIn("nothing new starts", self.take("make", "second page")[1])
         self.assertEqual(self.edit(), "")                                            # the repair goes on
+
+    def test_what_rests_on_taste_never_starts_from_nothing(self):
+        self.say("Design the main screen of my app")
+        design = ("take", "make", "main screen", "--check", "c", "--skill", "none", "--prompt", "clear", "--work", "website")
+        code, out = self.route(*design)
+        self.assertEqual(code, 1)
+        self.assertIn("show them real examples", out)
+        self.assertIn("wasn't sorted", self.edit())                                 # so nothing can be made yet
+        self.assertEqual(self.take("find", "real examples of main screens")[0], 0)
+        self.route("wait", "t1", "which ones they like")
+        self.say("I like the second one, the map")
+        self.assertEqual(self.route(*design, "--examples", "the second one, the map")[0], 0)
+        self.assertIn("builds on: the second one, the map", self.route("brief", "t2")[1])       # cobra holds it against their words
+        self.assertIn("nothing named", self.route("brief", "t1")[1])
 
     def test_cobra_gets_its_list_with_the_brief(self):
         self.cli("workers.py", "add", "cobra", "any", "Look at it on a phone too", "--said", "always check the phone")

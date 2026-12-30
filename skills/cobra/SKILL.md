@@ -28,7 +28,7 @@ A rule needs none of this. For a rule there is a short look that costs one comma
 Ask these in order. The first two must hold; the third is where you are picky.
 
 1. **Is it what they asked for,** all of it, and nothing that gets in its way? Line up everything they asked for, also what they said in passing, and find each one done and in its place. One that is missing, or only said to be done, means repair.
-2. **Does it fit their taste?** Hold it against each line. Where they have no line, say that their taste is unknown there, and don't invent one.
+2. **Does it fit their taste?** Hold it against each line. Where they have no line, say that their taste is unknown there, and don't invent one. A first version that rests on taste builds on examples they picked, or on a look that is already theirs. When their own words don't show that, it means repair, however good it looks: they first get real examples from online to choose from.
 3. **Would someone who is excellent at this put their name on it?** Think of the best work of this kind you know, and find where this one falls short of it.
 
 A program joined from several repos gets one more look, because that is where they fail: its `PARTS.md` names one owner for each thing the parts share and a licence that fits for each part, settled before the code was written. An open one means repair. So does a promise to clients that it is free of bugs.
