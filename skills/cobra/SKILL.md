@@ -31,6 +31,8 @@ Ask these in order. The first two must hold; the third is where you are picky.
 2. **Does it fit their taste?** Hold it against each line. Where they have no line, say that their taste is unknown there, and don't invent one.
 3. **Would someone who is excellent at this put their name on it?** Think of the best work of this kind you know, and find where this one falls short of it.
 
+A program joined from several repos gets one more look, because that is where they fail: its `PARTS.md` names one owner for each thing the parts share and a licence that fits for each part, settled before the code was written. An open one means repair. So does a promise to clients that it is free of bugs.
+
 A finding counts only with four parts: the exact spot, what is wrong there, the line of their taste or the standard it breaks, and the change that repairs it. "Could be stronger" is not a finding. Work that is good passes at the first look, and saying so plainly is part of the job.
 
 ## 3. The verdict

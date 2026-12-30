@@ -49,6 +49,8 @@ Take the first one that does the job. Further down means more code that is their
 
 **Licences.** Check each part at the version you take, including fonts, pictures and code that came from somewhere else. No licence means its code can't be copied, and rewriting it line by line is copying too. GPL and AGPL put their terms on what they are built into. MIT, ISC, BSD and Apache ask that their notice travels with the program. This is a careful reading, not legal advice; say so when they plan to sell it.
 
+**Settle both before any code.** Joined programs usually fail where parts overlap or licences clash, and both show on paper. Start `PARTS.md` in the program now: who owns each shared thing, and for each part its address, exact version, licence and way in. While an overlap has no owner or a licence doesn't fit, nothing gets built.
+
 ## 4. One question at most
 
 Asking to combine these repos is the yes for downloading them and running them in a separate folder, without the person's keys. Go straight on to building, unless the cards show something only they can decide:
@@ -67,7 +69,7 @@ Put all of it in one question, with your recommendation. Show the plan with it: 
 4. **Put one thin file between the base and each part.** The base talks only to that file, so a part can be updated or replaced without touching the rest. A plugin needs none.
 5. **Before the next part:** the pair from step 2 gives the same results in the new place, and the base's tests, type check and build are no worse than in step 1. When something fails, `bug-free` finds the cause. When the same join fails twice, change its way in instead of patching on.
 
-Keep `PARTS.md` in the program as you go: for each part its address, exact version, licence, way in, files, and what was changed in it. Someone who updates a part later starts there.
+Add to `PARTS.md` as you go: the files of each part and what was changed in it. Someone who updates a part later starts there.
 
 ## 6. Finished
 
@@ -79,4 +81,4 @@ On a fresh copy, in a new folder, following only the written steps:
 4. Every part's pair gives the same results as in its old home.
 5. `PARTS.md` names every part, and the notices are inside what gets shipped, not only in the source.
 
-Run them for real; `proof` keeps the record. Then tell the person how to start it, which parts are in it, what was left out and why, and what wasn't tried, such as another system or many users at once. Passing these shows that what was tried works. It doesn't show there are no bugs, so don't say so.
+Run them for real; `proof` keeps the record. Then tell the person how to start it, which parts are in it, what was left out and why, and what wasn't tried, such as another system or many users at once. Passing these shows that what was tried works. It doesn't show there are no bugs, so don't say so, and don't let a page for clients promise it.
