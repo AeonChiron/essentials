@@ -31,6 +31,8 @@ Follow [repos.md](../internalize/references/repos.md), steps 1 to 4: the facts, 
 
 For each part, trace what it really needs: the files, packages, data, settings and background programs it quietly leans on. When that chain doesn't end, the part can't be lifted out, and only the second or last way below will do.
 
+A finished program whose source you don't have, or can't read in a sensible time, can be opened with [REA](https://github.com/morluto/rea) when they want that. Let it read only, never start the program, in a separate folder without internet or keys. It shows where the program opens and what crosses its borders, so that a part fits like a block. It is for looking: code comes from the source, under its licence, never from what REA recovered, and only software they may examine gets opened.
+
 ## 3. The way in, for each part
 
 Take the first one that does the job. Further down means more code that is theirs to keep up to date for good.
@@ -43,7 +45,7 @@ Take the first one that does the job. Further down means more code that is their
 | Copy the files, with their tests | same language and framework, few files, a licence that allows it |
 | Build it again from what it does, with its tests as the description | the idea is right, but the code is tied to another setup |
 
-- **Changing the base's own code** is for when it has no opening. Each change makes its next update harder, so keep the changes in as few places as you can and list them.
+- **Changing the base's own code** is for when it has no opening. Each change makes its next update harder, so keep the changes in as few places as you can and list them. Put each on a branch of its own, on top of the release you use, so that an update lays them on the new release one by one. Run the checks on the old release first; then you know what the update broke.
 - **Size decides the odds.** Agents that rebuilt whole repos passed about 91% of the tests below 10,000 lines and 15% above 50,000. When a part to copy or rebuild is that large, choose a way higher in the table or take a smaller piece.
 - **Every shared thing gets one owner:** the data, sign-in, settings, the start-up, the look, each port and each background job. Write down who owns it. The base does, unless there is a reason. Two owners for one thing is the usual cause of faults that only show later.
 

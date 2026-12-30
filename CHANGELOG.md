@@ -5,6 +5,7 @@
 - When you want something new, Claude first looks for open source that already does it and is well tested, mostly on GitHub, and says what it found. The rule lives in the `make` route.
 - Your settings are said once, when you save or change them. Later chats just use them, and no longer open with a line about them.
 - A chat that was already open when you saved your settings elsewhere now also gets its host.
+- `x1` comes in whenever a method, tool or way of building is about to be chosen, also when nobody asks for the best one. `cobra` takes notes at every look, for the skill that can use them.
 - `internalize` still studies and files what you hand over, and passes on to `injector` when repos have to run together.
 
 ## [1.9.2] - 2026-12-30
