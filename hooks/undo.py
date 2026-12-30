@@ -113,7 +113,9 @@ LATER = re.compile(r"\b(?:not yet|yet|until|unless|only (?:if|after|when)|but (?
 BACK = re.compile(r"\b(?:don t(?! stop)|dont(?! stop)|do not(?! stop)|(?<!non )(?<!don t )(?<!dont )(?<!do not )stop|wait|hold (?:on|off)|never ?mind|cancel|not (?:yet|now)|(?:forget|leave|scrap|undo) (?:it|that|this)|changed my mind|on second thoughts?|not anymore|rather not|nah|nope|skip (?:it|that)"
                   r"|(?:take|took) (?:it|that) back)\b|^(?:\w+ ){0,2}no(?:$| ,| (?:stop|wait|don t|dont|not)\b)|\bno$")
 # What a merge on GitHub is called. "Merge the two columns" is another job.
-MERGED = re.compile(r"\bmerge(?: (?:it|this|that|them|now|please|already))*(?=$| ,| and\b| then\b)|\b(?:pr|prs|pull requests?|branch|release|version|main|master|github)\b")
+MERGED = re.compile(r"\bmerge(?: (?:it|this|that|them|now|please|already))*(?=$| ,| and\b| then\b)|\b(?:pr|prs|pull requests?|branch|release|version|main|master|github|\d+ \d+(?: \d+)?)\b")
+# How the app writes down a press on a button: the words on it, and what was asked.
+TAP = re.compile(r'\s*Chose "(.+?)" on the decision card asking "(.+)"\s*', re.S)
 
 
 PEOPLE = re.compile(r"^(?:to|cc|bcc|recipients?|channel|user|email|emails|attendees|guests|invitees|phone|number|contact|thread)(?:_?\w*)$", re.I)
@@ -182,8 +184,11 @@ def orders(kind, words, sentence, groups):
     return False
 
 
-def agrees(kind, sentence):
-    """Is this a plain yes to what was just asked, and nothing else? "Yes, blue is good" answers another question."""
+def agrees(kind, sentence, asked=""):
+    """Is this a plain yes to what was just asked, and nothing else? "Yes, blue is good" answers another question.
+    asked: the question beside a button, which has to be about this kind of step."""
+    if asked and not re.search(rf"\b(?:{ORDER[kind]})\b", flat(asked)):
+        return False
     whole = flat(sentence)
     rest = set(re.sub(rf"\b(?:{ORDER[kind]})\b", " ", whole).replace(",", " ").split()) - FILLS
     return bool(ASSENT.match(whole)) and not rest and not AGAINST.search(whole)

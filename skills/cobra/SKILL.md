@@ -4,7 +4,7 @@ description: The critic. Looks at a finished film, page, text, plan or other res
 argument-hint: "[SESSION TICKET and the path of the finished thing]"
 context: fork
 background: false
-allowed-tools: Bash(python -I "${CLAUDE_PLUGIN_ROOT}/hooks/route.py" *), Bash(python -I "${CLAUDE_PLUGIN_ROOT}/hooks/workers.py" show *), Bash(python -I "${CLAUDE_PLUGIN_ROOT}/skills/memory-engine/scripts/taste.py" *)
+allowed-tools: Bash(python -I "${CLAUDE_PLUGIN_ROOT}/hooks/route.py" *), Bash(python -I "${CLAUDE_PLUGIN_ROOT}/hooks/workers.py" show *), Bash(python -I "${CLAUDE_PLUGIN_ROOT}/skills/memory-engine/scripts/taste.py" *), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/route.py" *), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/workers.py" show *), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/memory-engine/scripts/taste.py" *)
 metadata:
   updates: each-correction
 ---

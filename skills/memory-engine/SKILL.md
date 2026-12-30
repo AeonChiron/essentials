@@ -2,7 +2,7 @@
 name: memory-engine
 description: Remembers a project between chats in plain files on the person's PC - what is true now, what to do next, settled answers with their saved sources, and lessons they approved. Use on /memory-engine, when starting, resuming or saving ongoing work, when they ask "where were we" or say something was already decided, or when research needs organizing into folders so it can be found again. Not for one-off questions.
 argument-hint: "[project, or what to remember]"
-allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py" *), Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/taste.py" *)
+allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py" *), Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/taste.py" *), Bash(python3 -I "${CLAUDE_SKILL_DIR}/scripts/memory.py" *), Bash(python3 -I "${CLAUDE_SKILL_DIR}/scripts/taste.py" *)
 hooks:
   Stop:
   - hooks:
@@ -17,9 +17,7 @@ The request: $ARGUMENTS
 
 Each project is one folder. Every skill that works on it gets what it needs there and leaves what it learned there, so the person never says the same thing twice.
 
-This opened by itself:
-
-!`python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py" open`
+What the folder holds now comes with this page, as a note from a script. If no such note is here, run `open` first.
 
 Every command is `python -I "${CLAUDE_SKILL_DIR}/scripts/memory.py"` and then:
 

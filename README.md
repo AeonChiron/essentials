@@ -1,8 +1,29 @@
 # Essentials
 
-**Version 1.9.0** — A Claude Code plugin of 16 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.9.1** — A Claude Code plugin of 16 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
+
+## Install
+
+**In your Claude account**, for claude.ai, the desktop app, Cowork and Claude Code. It takes one minute, and you do it once:
+
+1. Open [Customize > Plugins](https://claude.ai/customize/plugins) and choose **Add > Add marketplace**.
+2. Enter `AeonChiron/essentials` and add **essentials**.
+3. Turn on **Sync automatically**, so each new version reaches your new chats by itself.
+4. Start a new chat in Claude Code, Cowork or a claude.ai project. The first answer asks how you want it: a host or none, and auto or custom.
+
+The repository is public, so you need no GitHub account. If you uploaded Essentials as a zip before, remove that copy, so it doesn't run twice. On a Team or Enterprise plan, an owner decides whether you can add a marketplace.
+
+**Only in Claude Code**, on one computer:
+
+```bash
+claude plugin install essentials --marketplace AeonChiron/essentials
+```
+
+For updates there, open `/plugin`, go to **Marketplaces**, choose **aeonchiron** and turn on auto-update.
+
+The skills work everywhere. The automatic parts, such as the settings line and the stop before something that can't be undone, are hooks: they run in Claude Code, in Cowork and in claude.ai projects, and need Python 3. Like every plugin's hooks, they run commands on your computer, so read [`hooks/`](hooks/) if you want to know what they do.
 
 ---
 
@@ -47,23 +68,7 @@ Essentials separates **events**, **triggers**, **judgment**, **computation**, an
 
 ---
 
-## Installation
-
-### In your Claude account (updates by itself)
-
-1. Open [Customize > Plugins](https://claude.ai/customize/plugins) and choose **Add > Add marketplace**.
-2. Enter `AeonChiron/essentials`, add **essentials**, and turn on **Sync automatically**.
-3. If you uploaded Essentials as a zip before, remove that copy, so it doesn't run twice.
-
-Each new version on `main` then reaches your new chats without an upload.
-
-### In Claude Code
-
-```bash
-claude plugin install essentials --marketplace AeonChiron/essentials
-```
-
-### From a local clone
+## From a local clone
 
 ```bash
 git clone https://github.com/AeonChiron/essentials.git
@@ -81,7 +86,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 .
 ├── .claude-plugin/
 │   ├── marketplace.json     # Lets an account install and update from this repo
-│   └── plugin.json          # Plugin manifest (v1.9.0)
+│   └── plugin.json          # Plugin manifest
 ├── hooks/
 │   ├── hooks.json           # Which events run the hooks
 │   ├── config.py            # Each person's settings: usual, for one project, or just for one chat

@@ -2,7 +2,7 @@
 name: coordinator2
 description: Improves the person's skills from what they correct. Use the moment they correct, criticize or ask again for something a skill led to, on /coordinator2, when a project is finished, or when they ask if a skill is optimized for 5.6. Not for choosing skills for a task (coordinator). Reads the project's chats back, finds which skills were used and everything the person had to correct, change or ask for again, then suggests exact edits to each skill with the moment that led to each one and how far each lesson reaches. Also checks whether a skill fits Opus 5.6. A correction is the yes for the small edit that prevents it, and a big, clear mistake that a skill's own text led to is repaired without one; any other change waits for their yes.
 argument-hint: "[a skill, a project or chat, or nothing for this conversation]"
-allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py")
+allowed-tools: Bash(python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py" *), Bash(python3 -I "${CLAUDE_SKILL_DIR}/scripts/guide.py" *)
 ---
 
 # Coordinator 2
@@ -53,11 +53,7 @@ The order is always the same: find what should change, write it by the guide bel
 
 A brand-new skill is `skill-creator`'s job. This skill comes in only to hold the text against the page before it is saved.
 
-A script refuses a change to a skill page until both pages are open in this chat; `guide.py both` prints them together.
-
-prompt-engineer's guide opened by itself. If it isn't here, stop and say so:
-
-!`python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py"`
+A script refuses a change to a skill page until both pages are open in this chat. This prints them together: `python -I "${CLAUDE_SKILL_DIR}/scripts/guide.py" both`. For a page that GPT reads, take `gpt` in place of `both`.
 
 ## 1. Read what really happened
 
@@ -135,7 +131,8 @@ Make only the changes they accepted, using the exact text in the saved review.
 1. Copy the current file to `~/.claude/skill-backups/<skill>/<date>-SKILL.md`.
 2. Edit the copy that counts:
    - A folder directly in `~/.claude/skills/` is theirs. Edit it there.
-   - Anything under `skills/synced/` or a `plugin_...` folder is a download from their claude.ai account, and edits there are lost. Copy the whole plugin folder somewhere of its own, edit that, and save it with the SavePlugin tool, which asks them itself. Without that tool, give them the edited folder to upload.
+   - Anything under `skills/synced/` or a `plugin_...` folder is a download from their claude.ai account, and edits there are lost. If they uploaded it themselves, copy the whole plugin folder somewhere of its own, edit that, and save it with the SavePlugin tool, which asks them itself. Without that tool, give them the edited folder to upload.
+   - A plugin from a marketplace, such as this pack, comes from a repository, and its next version replaces any edit. When the repository is theirs, change it there, by its CONTRIBUTING.md. When it isn't, don't make a copy of the plugin. Put what they said on that skill's own checklist: `python -I "${CLAUDE_PLUGIN_ROOT}/hooks/workers.py" add SKILL claude "the rule" --said "their words"`. It comes with that skill every time, and an update leaves it alone.
    - If the skill came from someone else's project, tell them an update could undo the edit.
 3. Read the whole file again: valid header, no contradictions, no line that repeats another. Hold it once more against the 5.6 page and test its links. Then take the message that led to each change and check that the new text would have made it go right. Rereading doesn't show that. For a change that matters, run the same real request with the old and the new page, as `proof`'s `references/kinds.md` says under "Skill, prompt or rule".
 4. Set the ledger lines to `saved` or `dismissed`, and never suggest a dismissed one again.

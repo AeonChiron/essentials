@@ -18,6 +18,7 @@ What only judgement can decide is asked at the moment it matters, never guessed 
 """
 import json
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -119,9 +120,9 @@ def scan(path):
 def owed(c, turn, sid, last=""):
     """Every rule that should have been kept by now and wasn't: (short name, what to do)."""
     out = []
-    promised = note_file(sid).get("rebuild") or []
+    promised = note_file(sid).get("promised") or []
     if promised and (turn["sent"] or max(turn["now"], up.prompts_in(last)) or not skill_enabled(sid, "prompt-engineer")):
-        note_file(sid, rebuild=[])
+        note_file(sid, promised=[])
     elif promised:
         out.append(("rebuilt prompt", "a ticket promised a rebuilt prompt and none arrived whole: " + "; ".join(f'"{m}..."' for m in promised) +
                     ". Open the closing message with it in a code block, by the prompt-engineer skill, then the answer."))
@@ -187,7 +188,7 @@ def shell_changed(turn):
 
 
 def how_to_open(which="both"):
-    return f'Open {"it" if which == "gpt" else "them"} in one step: python -I "{(SKILLS / "coordinator2/scripts/guide.py").as_posix()}" {which}'
+    return f'Open {"it" if which == "gpt" else "them"} in one step: {config.python()} -I "{(SKILLS / "coordinator2/scripts/guide.py").as_posix()}" {which}'
 
 
 def readers(path, text=""):
@@ -238,13 +239,28 @@ def chat_starts(e, sid):
     if state["skipped"]:
         return
     if state["skill_mode"] in config.ACTIVE and e.get("source") == "compact":
-        return say("SessionStart", additionalContext="\n\n".join(start_pack(sid, again=True)))
+        return say("SessionStart", additionalContext="\n\n".join([*start_pack(sid, again=True), *other_name()]))
     out = [json.loads((HERE / "wake.json").read_text(encoding="utf-8"))["hookSpecificOutput"]["additionalContext"]]
     if state["skill_mode"] == "pending":
         out.append(config.choice_note(sid))
     elif state["host"] and up.first_time(f"{sid}-host-{state['host']}"):
         out.append(config.host_page(state["host"])[0])
+    out += other_name()
     say("SessionStart", additionalContext="\n\n".join(out))
+
+
+def other_name():
+    return [] if config.python() == "python" else ["On this computer Python is called python3. Where a page of the pack says `python -I`, run `python3 -I`."]
+
+
+def memory_opens(e):
+    """What the projects folder holds, given when memory-engine opens. The page can't run it itself: where Python has another name, the whole skill would fail to load."""
+    try:
+        return subprocess.run([sys.executable, "-X", "utf8", "-I", "-B", str(SKILLS / "memory-engine/scripts/memory.py"), "open"], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=15, cwd=e.get("cwd") if Path(str(e.get("cwd"))).is_dir() else None).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        config.log_error("rules.py: memory open")
+        return ""
 
 
 def start_pack(sid, again=False):
@@ -443,6 +459,8 @@ def after_tool(e, sid):
         name = str(e["tool_input"].get("skill", "")).split(":")[-1]
         if name not in workers.APART:
             out.append(workers.opened(sid, name))
+        if name == "memory-engine":
+            out.append(memory_opens(e))
     out.append(size.alert(sid, e.get("transcript_path")))
     if any(out):
         say("PostToolUse", additionalContext="\n\n".join(filter(None, out)))

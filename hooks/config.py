@@ -246,13 +246,17 @@ def pick_host(sid, choice):
 def begin(sid, cwd=""):
     """The first script that runs in a chat gives it the saved settings, or auto. Later calls change nothing."""
     now = note_file(sid)
-    if (now.get("skill_mode") or now.get("skipped")) and not (now.get("early") and shared()):
+    known = now.get("skill_mode") or now.get("skipped")
+    late = known and not now.get("kept") and not now.get("greeted")       # nothing was saved when this chat began, or an older version began it
+    if known and not late and not (now.get("early") and shared()):
         return
     if "cwd" not in now:
         note_file(sid, cwd=str(cwd or ""))
     found = saved_settings()
     every, mine = found.get("every") or {}, (found.get("projects") or {}).get(place(sid)) or {}
     chosen = {**every, **mine}
+    if late and not chosen:
+        return
     mode = chosen.get("mode") if chosen.get("mode") in (*ACTIVE, "skip") else "auto"
     host = chosen.get("host") if chosen.get("host") in HOST_CHOICES else "none"
     note_file(sid, skill_mode=None if mode == "skip" else mode, skipped=mode == "skip", enabled_skills=chosen.get("skills") or [],
@@ -393,9 +397,13 @@ def host_page(name):
     return voice.strip() + "\n\n" + (folder / "host-shared.md").read_text(encoding="utf-8").replace("\r\n", "\n").strip(), reminder.strip()
 
 
+def python():
+    """What Python is called here. A Mac has only python3."""
+    return "python" if shutil.which("python") else "python3"
+
+
 def command(sid, choice):
-    python = "python" if shutil.which("python") else "python3"
-    return f'{python} -I "{(HOOKS / "config.py").as_posix()}" set-mode {sid} {choice}'
+    return f'{python()} -I "{(HOOKS / "config.py").as_posix()}" set-mode {sid} {choice}'
 
 
 def choice_note(sid):

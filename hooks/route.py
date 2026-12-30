@@ -133,11 +133,11 @@ def new_message(sid, prompt, project=False):
     prompt = config.hide(prompt)
     said = [*(before.get("said") or []), prompt[:6000]][-SAID:]
     off = bool(up.STOP.search(up.own_words(prompt)) or before.get("no_rebuild") and not up.TYPED.match(prompt))
-    rebuild = [] if off else before.get("rebuild") or []
+    rebuild = [] if off else before.get("promised") or []           # only what a ticket promised; 1.8 counted every long message, under another name
     if project:
         note_file(sid, project=True)
     asked = (before.get("no_return") or {}).get("call") or ""        # the step that was stopped last: a plain yes now answers that one
-    note_file(sid, said=said, yes="", no_return={}, asked_call=asked, no_rebuild=off, rebuild=rebuild, unshown=0)
+    note_file(sid, said=said, yes="", no_return={}, asked_call=asked, no_rebuild=off, promised=rebuild, unshown=0)
     typed = re.match(r"/(?:[\w-]+:)?([\w-]+)", prompt)
     rules_of = ""
     if typed:
@@ -161,8 +161,8 @@ def unseen(sid):
     now, need = note_file(sid), []
     if not now.get("greeted"):
         need.append(f'the line "{config.settings_line(sid)}"')
-    if now.get("rebuild") and skill_enabled(sid, "prompt-engineer"):
-        need.append("the rebuilt prompt in a code block (" + "; ".join(f'"{m}..."' for m in now["rebuild"]) + ")")
+    if now.get("promised") and skill_enabled(sid, "prompt-engineer"):
+        need.append("the rebuilt prompt in a code block (" + "; ".join(f'"{m}..."' for m in now["promised"]) + ")")
     if not need:
         return []
     return [("opening of the answer", f"the answer has to open with {', then '.join(need)}. If it did, don't post it again, only run: "
@@ -177,10 +177,10 @@ def shown(sid, *opening):
         if not any(len(s.split()) >= 5 and (line.startswith(s) or s.startswith(line)) for s in said):
             return f'the first answer has to open with: "{config.settings_line(sid)}"'
         said = said[1:]
-    if now.get("rebuild") and skill_enabled(sid, "prompt-engineer") and not any(len(s.split()) >= 4 for s in said):
+    if now.get("promised") and skill_enabled(sid, "prompt-engineer") and not any(len(s.split()) >= 4 for s in said):
         return "give the first words of the rebuilt prompt too"
     config.greeted(sid)
-    note_file(sid, rebuild=[], unshown=0)
+    note_file(sid, promised=[], unshown=0)
     return ""
 
 
@@ -188,7 +188,7 @@ def shown(sid, *opening):
 def before_answer(sid, name, given):
     """In a project, where the app runs hooks for posts: the answer holds the rebuilt prompt that a ticket promised. Returns (reason, message) like before_change."""
     import user_prompt as up
-    missing, text = note_file(sid).get("rebuild") or [], str(given.get("text", ""))
+    missing, text = note_file(sid).get("promised") or [], str(given.get("text", ""))
     if name.endswith("hearthbot__post_message") and not note_file(sid).get("greeted"):
         if config.plain(config.settings_line(sid)) not in config.plain(text):
             return f'The first answer in a chat opens with this line, word for word: "{config.settings_line(sid)}"', ""
@@ -198,14 +198,14 @@ def before_answer(sid, name, given):
     if given.get("update_type") == "progress" and len(text) <= 250:     # a word in passing
         return "", ""
     if up.prompts_in(text):
-        note_file(sid, rebuild=[], unshown=0)
+        note_file(sid, promised=[], unshown=0)
         return "", ""
     times = note_file(sid).get("unshown") or 0
     if times < 2:
         note_file(sid, unshown=times + 1)
         return ("no rebuilt prompt in this answer, though a ticket promised one: " + "; ".join(f'"{m}..."' for m in missing) +
                 ". Open the answer with it in a code block, by the prompt-engineer skill, and send it again."), ""
-    note_file(sid, rebuild=[], unshown=0)
+    note_file(sid, promised=[], unshown=0)
     return "", "Claude was sent back twice and still answered without the rebuilt prompt."
 
 
@@ -286,13 +286,14 @@ def yes(sid, words):
     if not step:
         return "no step is waiting for a yes"
     kind, found = step["kind"], False
-    cut = [re.split(r"(?<=[.!?])\s+|\n+", message) for message in said]
+    taps = [undo.TAP.fullmatch(message) for message in said]          # of a press on a button only its own words count
+    cut = [re.split(r"(?<=[.!?])\s+|\n+", tap[1] if tap else message) for tap, message in zip(taps, said)]
     for i, message in enumerate(said):
         for j, sentence in enumerate(cut[i]):
             if not given or f" {given} " not in f" {flat(sentence)} ":
                 continue
             found = True
-            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence)
+            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence, taps[i][2] if taps[i] else "")
             if not agreed and not undo.orders(kind, words, sentence, [set(g) for g in step.get("names") or []]):
                 continue
             if undo.taken_back([*cut[i][j + 1:], *(s for later in cut[i + 1:] for s in later)]):
@@ -441,7 +442,7 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
     note_file(sid, tickets=[*tickets(sid), t], last_ticket=number, sorted=True)
     out = [f"Ticket {t['id']}: {kind}.", known[kind][1]]
     if judges(sid) and prompt == "rebuilt":
-        note_file(sid, rebuild=[*(note_file(sid).get("rebuild") or []), " ".join(what.split()[:7])])
+        note_file(sid, promised=[*(note_file(sid).get("promised") or []), " ".join(what.split()[:7])])
         out.append("Your answer opens with the rebuilt prompt in a code block, by the prompt-engineer skill." +
                    (f" Together with that answer, run {command(sid, 'shown')} \"its first words\" \"first words of the rebuilt prompt\"." if note_file(sid).get("project") else ""))
     if kind in ("make", "problem", "continue") and skill_enabled(sid, "director") and not note_file(sid).get("offered") and not is_open(sid, "director"):
@@ -460,7 +461,7 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
                    f"{command('', '').replace('route.py', 'workers.py').strip()} add {worker} {reader} \"the rule in one line\" --said \"their exact words\"\n"
                    f"Then close it: {command(sid, 'seen')} {t['id']} \"{home}\" \"words of the rule\"")
     if reach in ("work", "everywhere"):
-        both = f"python -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both"
+        both = f"{config.python()} -I \"{(config.SKILLS_DIR / 'coordinator2/scripts/guide.py').as_posix()}\" both"
         guide = {"claude": both, "gpt": both[:-4] + "gpt", "any": both[:-4] + "all, so that it fits both"}
         out.append("Write it by the guide for the model that will read it: " + guide.get(reader.lower(), f"open the current prompting guide of the maker of {reader} first") + ".")
     out.append(f"To close it: {command(sid, 'run')} {t['id']} \"command\", or `seen`, `wait`, `drop` (route.py alone lists them).")
