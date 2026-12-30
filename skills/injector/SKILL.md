@@ -73,7 +73,7 @@ Asking to combine these repos is the yes for downloading them and running them i
 - a licence that limits what they may do with the result
 - a payment, a key or an account that it needs
 
-Put all of it in one question, with your recommendation. Show the plan with it: the base, each part with its way in, the cuts in plain words, and what stays out.
+Put all of it in one question, with your recommendation. Show the plan with it. Tell it first, as a short walk through the work in plain words: the base, how each part goes in, what stays out, and what they will be able to do after each step. The table of cuts comes below that, for whoever builds.
 
 ## 5. Build
 
