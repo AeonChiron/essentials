@@ -1,6 +1,6 @@
 ---
 name: internalize
-description: Takes in what the person hands over and fits it into what they already have - GitHub repos, tools, skills, articles, another model's plan, files or ideas. Use on /internalize, when they give one or more repos to use, paste something big to build in, or say "add this" or "let's use this too" about a project or their system. Not for finding repos (compare) or the best method (x1). Finds where each part belongs, settles overlaps and conflicts, and adds only what earns its place.
+description: Takes in what the person hands over and fits it into what they already have - GitHub repos, tools, skills, articles, another model's plan, files or ideas. Use on /internalize, when they give one or more repos to use, paste something big to build in, or say "add this" or "let's use this too" about a project or their system. Not for joining several repos into one program (injector), finding repos (compare) or the best method (x1). Finds where each part belongs, settles overlaps and conflicts, and adds only what earns its place.
 argument-hint: "[links, files, pasted text or an idea, and what it is for]"
 ---
 

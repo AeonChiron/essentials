@@ -58,7 +58,7 @@ CLAUDE_ONLY = re.compile(r"disable-model-invocation|user-invocable|disallowed-to
 CODEX_ONLY = re.compile(r"allow_implicit_invocation|agents/openai\.yaml|developer_instructions|\.codex/agents/")
 
 GROUPS = {
-    "Core": ("prompt-engineer", "memory-engine", "coordinator", "token-optimization", "handoff", "internalize"),
+    "Core": ("prompt-engineer", "memory-engine", "coordinator", "token-optimization", "handoff", "internalize", "injector"),
     "Quality & Debug": ("proof", "cobra", "bug-free", "coordinator2"),
     "Planning & Cost": ("breakdown", "consultant", "x1", "agentbudget", "director"),
 }

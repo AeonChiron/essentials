@@ -32,6 +32,7 @@ With each request, ask what they are really after, and whether a skill does exac
 | token-optimization | from the start: every step |
 | handoff | work with several steps is about to start, a "Handoff moment" note, a second aspect, or a finished part in a big chat |
 | internalize | they give repos, files, another model's plan or ideas to build in |
+| injector | parts of several repos have to become one working program, theirs or a new one |
 | proof | work with several parts is about to start, or is about to be called finished |
 | cobra | something that people will look at or read is finished, before they see it |
 | bug-free | a test, build, command or `proof` check fails, or something behaves wrongly |

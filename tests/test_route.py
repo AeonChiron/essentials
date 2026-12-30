@@ -663,6 +663,13 @@ class Routing(unittest.TestCase):
         said = json.dumps(self.hook("user_prompt.py", session_id="old", hook_event_name="UserPromptSubmit", prompt="hi there"))
         self.assertIn("your usual settings, Jarvis and auto", said)
 
+    def test_injector_may_take_in_the_repos_it_joins(self):
+        for skill, held in (("injector", False), ("breakdown", True)):
+            self.note(repos="a/one, b/two", repos_asked=False)
+            said = json.dumps(self.tool("Skill", skill=f"essentials:{skill}"))
+            self.assertEqual("internalize isn't open" in said, held, skill)
+        self.assertIn("injector", self.script("config.py", "set-mode", "s", "custom", "injector").stdout)
+
     def test_memory_opens_with_its_skill(self):
         said = self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Skill", tool_input={"skill": "essentials:memory-engine"}, tool_response={}, cwd=str(self.dir))
         self.assertTrue(said["hookSpecificOutput"]["additionalContext"].strip())
