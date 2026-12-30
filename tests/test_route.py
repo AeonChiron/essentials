@@ -595,9 +595,43 @@ class Routing(unittest.TestCase):
         self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Bash", tool_input={}, tool_response={"stdout": text})
         self.assertEqual(self.edit(page), "")
 
+    def test_an_order_that_was_taken_back_or_means_something_else_opens_nothing(self):
+        mail = ("mcp__Gmail__send_message", {"to": "anna@x.com", "body": "hi"})
+        pull = ("Bash", {"command": "gh api -X PUT repos/a/b/pulls/2/merge"})
+        docs = ("Bash", {"command": "rm -rf ~/Documents"})
+        run = ("Skill", {"skill": "director"})
+        cases = [(False, mail, "Send the mail to Anna. Wait, don't.", "Send the mail to Anna"),
+                 (False, mail, "send the mail to Anna, actually no", None),
+                 (False, mail, ["send the mail to Anna", "no stop, don't send it"], "send the mail to Anna"),
+                 (True, mail, ["send the mail to Anna", "wait, stop", "ok send the mail to Anna"], "ok send the mail to Anna"),
+                 (True, mail, ["send the mail to Anna", "and make the header blue"], "send the mail to Anna"),
+                 (False, pull, "merge the two columns", None), (True, pull, "ok merge it", None), (True, pull, "merge PR 2", None), (False, pull, "merge PR 5", None),
+                 (False, docs, "remove the red border in the documents page", None), (True, docs, "delete my Documents folder", None),
+                 (False, run, "director is a nice skill", None), (False, run, "finish the header while i think about the footer", None),
+                 (True, run, "keep going until it's done", None), (True, run, "use director", None), (True, run, "finish it while I'm asleep", None)]
+        for number, (opens, (name, given), said, words) in enumerate(cases):
+            said = [said] if isinstance(said, str) else said
+            sid = f"case{number}"
+            self.note(sid, greeted=True, skill_mode="auto")
+            for message in said:
+                self.hook("user_prompt.py", session_id=sid, hook_event_name="UserPromptSubmit", prompt=message)
+            stopped = lambda: "undone" in json.dumps(self.hook("rules.py", session_id=sid, hook_event_name="PreToolUse", tool_name=name, tool_input=given)) or name == "Skill"
+            self.assertTrue(stopped(), said)
+            code = self.script("route.py", "yes", sid, words or said[-1]).returncode
+            self.assertEqual(code == 0, opens, said)
+
+    def test_a_lesson_that_goes_or_comes_back_is_told(self):
+        for number in range(8):
+            self.assertIn("Kept for proof", self.route("learned", "proof", f"look at frame {number} first", "it was black")[1])
+        self.assertIn('the oldest went: "look at frame 0 first"', self.route("learned", "proof", "look at the end first", "it was cut off")[1])
+        code, out = self.route("learned", "proof", "look at the end first", "cut off again")
+        self.assertEqual(code, 1)
+        self.assertIn("Repair the page itself", out)
+
     def test_a_page_needs_the_guide_of_the_model_that_reads_it(self):
         self.say("Make our skills for Claude and for Codex")
         self.take("make", "skills for both apps", "--work", "none")
+        self.assertIn("read by GPT,", self.edit(".agents/skills/tidy/SKILL.md"))
         gpt, claude = str(self.dir / "repo/.agents/skills/tidy/SKILL.md"), str(self.dir / "repo/.claude/skills/tidy/SKILL.md")
         rules, both = str(self.dir / "repo/AGENTS.md"), self.dir / "both/AGENTS.md"
         both.parent.mkdir(parents=True)

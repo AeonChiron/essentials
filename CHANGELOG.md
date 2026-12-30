@@ -7,6 +7,7 @@
 - `director` is offered by itself when a job can go on for many steps without you, and a yes starts it. Before, only typing `/director` did.
 - The skills learn from their own work. What Cobra or another skill notices is kept for the skill that can use it and comes with it next time; a big, clear mistake in a skill's own text is corrected on the spot. `coordinator` watches over this for all of them.
 - A step that can't be undone needs words that order that step and name what it is done to, or a plain yes to exactly that step. They open one call, once. Before, any word you had written did, for every call of that kind.
+- An order you take back later ("wait, don't") opens nothing any more.
 - More of those steps are recognised: forced pushes with `+` or `:`, every target of `rm` and `find -delete`, renting, ads, invitations and calendar events with guests.
 - Passwords and keys are taken out before anything is kept, and only you can open the folder with a chat's notes.
 - Scripts that run side by side no longer lose each other's tickets.

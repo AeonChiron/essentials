@@ -286,20 +286,23 @@ def yes(sid, words):
     if not step:
         return "no step is waiting for a yes"
     kind, found = step["kind"], False
+    cut = [re.split(r"(?<=[.!?])\s+|\n+", message) for message in said]
     for i, message in enumerate(said):
-        for sentence in re.split(r"(?<=[.!?])\s+|\n+", message):
+        for j, sentence in enumerate(cut[i]):
             if not given or f" {given} " not in f" {flat(sentence)} ":
                 continue
             found = True
             agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence)
             if not agreed and not undo.orders(kind, words, sentence, [set(g) for g in step.get("names") or []]):
                 continue
+            if undo.taken_back([*cut[i][j + 1:], *(s for later in cut[i + 1:] for s in later)]):
+                continue
             order = hashlib.sha256(f"{kind}|{message}|{sentence}".encode()).hexdigest()[:16]
             if order in used:
                 return "that order was used already, for one call. Put what is left into one call and ask them, or show them what comes next"
             note_file(sid, yes=step["call"], used=[*used, order][-40:])
             return ""
-    return (f"those words don't order this step ({kind}), or don't name what it is done to. Show them exactly what will happen and ask; a plain yes then opens this call" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
+    return (f"those words don't order this step ({kind}), don't name what it is done to, or were taken back later. Show them exactly what will happen and ask; a plain yes then opens this call" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
 
 
 def line(t):
@@ -572,8 +575,8 @@ def main(argv):
         problem = workers.answer(sid, plain[0], plain[1], verb == "did", plain[2])
         return sys.exit(problem) if problem else print(f"{plain[0]} {plain[1]}: {'done' if verb == 'did' else 'not this time'}, {plain[2]}")
     if verb == "learned" and len(plain) == 3:
-        problem = workers.learn(plain[0].split(":")[-1], plain[1], plain[2])
-        return sys.exit(problem) if problem else print(f"Kept for {plain[0]}: it comes with every next time {plain[0]} works. Say so in one line of your answer.")
+        kept, told = workers.learn(plain[0].split(":")[-1], plain[1], plain[2])
+        return print(told) if kept else sys.exit(told)
     if verb == "shown" and len(plain) in (1, 2):
         problem = shown(sid, *plain)
         return sys.exit(problem) if problem else print("Noted. Don't post that answer again.")

@@ -196,14 +196,14 @@ def readers(path, text=""):
     where, name = path.replace("\\", "/"), spot.name
     if "backup" in where:
         return set()
-    if name == "AGENTS.md":                                     # Codex reads it; Claude too, where a CLAUDE.md beside it points to it
+    if name in ("AGENTS.md", "AGENTS.override.md"):                                     # Codex reads it; Claude too, where a CLAUDE.md beside it points to it
         beside = spot.with_name("CLAUDE.md")
         return {"gpt", "claude"} if beside.is_file() and "@AGENTS.md" in beside.read_text(encoding="utf-8", errors="ignore") else {"gpt"}
     if name == "CLAUDE.md":
         return set() if text.strip() == "@AGENTS.md" else {"claude"}
-    if re.search(r"/\.agents/skills/.+\.md$|/\.codex/(?:skills/.+\.md|agents/.+\.toml)$", where) or name.startswith("for-gpt"):
+    if re.search(r"(?:^|/)\.agents/skills/.+\.md$|(?:^|/)\.codex/(?:skills/.+\.md|agents/.+\.toml)$", where) or name.startswith("for-gpt"):
         return {"gpt"}
-    return {"claude"} if SKILL_PAGE.search(path) or re.search(r"/\.claude/agents/.+\.md$", where) else set()
+    return {"claude"} if SKILL_PAGE.search(path) or re.search(r"(?:^|/)\.claude/(?:agents|commands|rules)/.+\.md$", where) else set()
 
 
 def misplaced(path, text, who):
@@ -363,7 +363,7 @@ def before_tool(e, sid):
             whose = " and ".join({"claude": "Claude", "gpt": "GPT"}[r] for r in missing)
             return deny(f"This page is read by {whose}, and the guide for writing to {whose} isn't open in this chat, or a summary removed it. "
                         f"{how_to_open('all' if len(missing) > 1 else 'gpt' if missing == ['gpt'] else 'both')} "
-                        "Then write it by them. Only change a skill when the person ordered this change, said yes to it, or corrected something this skill led to; otherwise fix the work and log a `request`.")
+                        "Then write it by them. Only change a skill when the person ordered this change, said yes to it, corrected something this skill led to, or its own text leads to a big, clear mistake (coordinator, section 5); otherwise fix the work and log a `request`.")
         wrong = misplaced(path, text, who)
         if wrong:
             return deny(f"{', '.join(dict.fromkeys(wrong))}: {'one of the models that read' if len(who) > 1 else 'the model that reads'} this page doesn't have that. "

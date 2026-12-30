@@ -100,7 +100,8 @@ ORDER = {"send": r"send|e?mail|reply|respond|forward|invite|call|message|envoie\
          "spend": r"buy|purchase|pay|order|book|rent|subscribe|upgrade|refund|transfer|spend",
          "merge": r"merge",
          "throw away work in git": r"reset|force|discard|throw|undo|overwrite|delete|remove|drop",
-         DIRECTOR: r"(?:(?:use|start|run|load|take|do|with|let) )?director|keep going|keep working|(?:run|go on|continue|finish|do|work|build)\b.{0,40}\b(?:without me|by yourself|on your own|non ?stop|while i|overnight|until (?:it is|its|it s) (?:done|finished))"}
+         DIRECTOR: r"(?:use|start|run|load|do|with|let) director|director(?= please\b| ,|$| (?:finish|run|do|build|go|keep|work|continue|make|fix|take)\b)|keep going|keep working|"
+                   r"(?:run|go on|continue|finish|do|work|build)\b.{0,40}\b(?:without me|by yourself|on your own|non ?stop|while i (?:sleep|eat|drive|go (?:out|to)|(?:m|am) (?:away|asleep|sleeping|out|gone|off|at|in|busy|not here))|overnight|until (?:it is|its|it s) (?:done|finished))"}
 ORDER["delete files"] = ORDER["delete data"] = ORDER["delete"]
 # An order stands where a request begins. "The post is ugly" names a post and orders nothing.
 LEADS = {"", ",", "please", "and", "then", "now", "you", "to", "just", "also", "ok", "okay", "yes", "yeah", "yep", "sure", "can", "great", "good", "perfect", "ahead", "lets", "or", "directly", "immediately"}
@@ -108,6 +109,11 @@ ASSENT = re.compile(r"(?:yes|yeah|yep|yup|sure|ok(?:ay)?|go ahead|do it|go for i
 FILLS = set("yes yeah yep yup sure ok okay go ahead for it do please you sounds good approve approved confirm confirmed oui ja si s\u00ed that this is s fine great perfect thanks thank now both all of course exactly right".split())
 AGAINST = re.compile(r"\b(?:don t|dont|do not|doesn t|can t|cannot|never|not|no|without|stop|wait|before|after|when|once|if|unless|should (?:i|we)|shall (?:i|we)|how|what|why|did you|have you)\b")
 LATER = re.compile(r"\b(?:not yet|yet|until|unless|only (?:if|after|when)|but (?:not|wait|first))\b")
+# Said after an order, this takes it back. Wide on purpose: asking once more costs less than a step that can't be undone.
+BACK = re.compile(r"\b(?:don t(?! stop)|dont(?! stop)|do not(?! stop)|(?<!non )(?<!don t )(?<!dont )(?<!do not )stop|wait|hold (?:on|off)|never ?mind|cancel|not (?:yet|now)|(?:forget|leave|scrap|undo) (?:it|that|this)|changed my mind|on second thoughts?|not anymore|rather not|nah|nope|skip (?:it|that)"
+                  r"|(?:take|took) (?:it|that) back)\b|^(?:\w+ ){0,2}no(?:$| ,| (?:stop|wait|don t|dont|not)\b)|\bno$")
+# What a merge on GitHub is called. "Merge the two columns" is another job.
+MERGED = re.compile(r"\bmerge(?: (?:it|this|that|them|now|please|already))*(?=$| ,| and\b| then\b)|\b(?:pr|prs|pull requests?|branch|release|version|main|master|github)\b")
 
 
 PEOPLE = re.compile(r"^(?:to|cc|bcc|recipients?|channel|user|email|emails|attendees|guests|invitees|phone|number|contact|thread)(?:_?\w*)$", re.I)
@@ -138,7 +144,9 @@ def values(given, people=False):
 def named(kind, name, given):
     """What the person has to name for this call: a list of word sets, one word from each. None when nothing in it can be named.
     Everyone who gets a message and every folder that goes has to be named, not only one of them."""
-    if name in ("Bash", "PowerShell"):
+    if kind == "merge":
+        groups = [set(re.findall(r"\d+", str(given)))]            # the number of the pull request, held against one they name
+    elif name in ("Bash", "PowerShell"):
         groups = []
         for found, part, places in shell(str(given.get("command", ""))):
             verbs = re.compile(rf"^(?:{ORDER.get(found, '')})$")
@@ -158,9 +166,18 @@ def orders(kind, words, sentence, groups):
     whole, given = flat(sentence), flat(words)
     if kind not in ("merge", DIRECTOR) and not (groups and all(g & (set(whole.split()) - {","}) for g in groups)):
         return False
+    if kind == "merge":
+        number = set(re.findall(r"\b(?:pr|pull request) (\d+)", whole))
+        if not MERGED.search(whole) or number and groups and not number & groups[0]:
+            return False
     for verb in re.finditer(rf"\b(?:{ORDER[kind]})\b", whole):
-        before = whole[:verb.start()].split()
-        if verb[0] in given and (before[-1] if before else "") in LEADS and not AGAINST.search(whole[:verb.start()]) and not LATER.search(whole[verb.end():]):
+        before, after = whole[:verb.start()].split(), whole[verb.end():]
+        if kind == "delete files":          # "remove the border in the documents page" doesn't remove the documents
+            thing = set(re.split(r"\b(?:in|on|from|inside|within|of|at)\b", after)[0].split())
+            if not all(g & thing for g in groups):
+                continue
+        if (verb[0] in given and (before[-1] if before else "") in LEADS and not AGAINST.search(whole[:verb.start()])
+                and not LATER.search(after.replace(" until ", " ") if kind == DIRECTOR else after) and not BACK.search(after)):
             return True
     return False
 
@@ -170,6 +187,11 @@ def agrees(kind, sentence):
     whole = flat(sentence)
     rest = set(re.sub(rf"\b(?:{ORDER[kind]})\b", " ", whole).replace(",", " ").split()) - FILLS
     return bool(ASSENT.match(whole)) and not rest and not AGAINST.search(whole)
+
+
+def taken_back(sentences):
+    """Did they take an order back in what they wrote after it?"""
+    return any(BACK.search(flat(s)) for s in sentences)
 
 
 def flat(text):

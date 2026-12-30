@@ -112,22 +112,28 @@ def add(worker, model, rule, said, only=""):
 
 @on_its_page
 def learn(worker, lesson, saw):
-    """A worker, or whoever watched it, keeps what its own work showed. It needs no word from the person, so it never outranks one."""
+    """(kept, what to tell). A worker, or whoever watched it, keeps what its own work showed. It needs no word from the person, so it never outranks one."""
     lesson, saw = tidy(config.hide(lesson), 10_000), tidy(config.hide(saw), 200)
     if not lesson or not saw:
-        return "a lesson needs what showed it"
+        return False, "a lesson needs what showed it"
     if len(lesson) > LONG:
-        return f"too long: say it in {LONG} characters"
+        return False, f"too long: say it in {LONG} characters"
     if worker not in config.SKILLS:
-        return f"no such worker: {worker}. A lesson belongs to one skill, never to every chat: {', '.join(config.SKILLS)}"
+        return False, f"no such worker: {worker}. A lesson belongs to one skill, never to every chat: {', '.join(config.SKILLS)}"
+    page = config.SKILLS_DIR / worker / "SKILL.md"
+    if re.search(r"^\s+updates:\s*never\s*$", page.read_text(encoding="utf-8"), re.M):
+        return False, f"the person chose that {worker} changes only when they ask. Tell them what you saw instead"
     found = read(file(worker))
-    if any(r["rule"] == lesson for r in found):
-        return ""
+    known = next((r for r in found if r["rule"] == lesson), None)
+    if known:
+        return False, (f"{worker} knows this since {known['day']}, and it happened again, so a line beside the page isn't enough. "
+                       f"Repair the page itself with coordinator2: {page.as_posix()}. Then drop {known['id']}")
     mine = [r for r in found if learnt(r)]
     gone = mine[0] if len(mine) >= LESSONS else None
     number = max([int(r["id"][1:]) for r in mine], default=0) + 1
     save(worker, [*(r for r in found if r is not gone), {"id": f"l{number}", "model": "claude", "done": False, "rule": lesson, "only": "", "said": saw, "day": time.strftime("%Y-%m-%d"), "last": ""}])
-    return ""
+    return True, (f"Kept for {worker}: it comes with every next time {worker} works. Say so in one line of your answer."
+                  + (f"\n{worker} keeps {LESSONS} lessons, so the oldest went: \"{gone['rule']}\". If that one still matters more, put it into the page with coordinator2." if gone else ""))
 
 
 def opened(sid, worker):
