@@ -646,6 +646,23 @@ class Routing(unittest.TestCase):
         self.say("yes")
         self.assertNotIn("old message", json.dumps(self.stop()))
 
+    def test_a_press_on_a_button_is_their_yes(self):
+        merge = {"command": "gh api -X PUT repos/a/b/pulls/2/merge"}
+        press = 'Chose "{}" on the decision card asking "{}"'
+        for label, asked, opens in (("Yes, merge it", "Merge Essentials 1.9.1 once, or let me merge every later update too?", True), ("Merge 1.9.1 now", "What next?", True),
+                                    ("Yes", "Merge pull request 2?", True), ("Yes", "Make the header blue?", False), ("Not yet", "Merge pull request 2?", False)):
+            self.tool("Bash", **merge)
+            self.say(press.format(label, asked))
+            self.tool("Bash", **merge)
+            self.assertEqual(self.route("yes", label)[0] == 0, opens, label + asked)
+            self.assertEqual(self.tool("Bash", **merge) == {}, opens, label + asked)
+
+    def test_settings_saved_elsewhere_reach_a_chat_that_was_already_open(self):
+        self.script("config.py", "set-mode", "other", "auto", "--host", "jarvis", "--keep", "every")
+        self.note("old", skill_mode="auto")
+        said = json.dumps(self.hook("user_prompt.py", session_id="old", hook_event_name="UserPromptSubmit", prompt="hi there"))
+        self.assertIn("your usual settings, Jarvis and auto", said)
+
     def test_memory_opens_with_its_skill(self):
         said = self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Skill", tool_input={"skill": "essentials:memory-engine"}, tool_response={}, cwd=str(self.dir))
         self.assertTrue(said["hookSpecificOutput"]["additionalContext"].strip())

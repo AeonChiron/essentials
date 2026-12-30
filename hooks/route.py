@@ -286,13 +286,14 @@ def yes(sid, words):
     if not step:
         return "no step is waiting for a yes"
     kind, found = step["kind"], False
-    cut = [re.split(r"(?<=[.!?])\s+|\n+", message) for message in said]
+    taps = [undo.TAP.fullmatch(message) for message in said]          # of a press on a button only its own words count
+    cut = [re.split(r"(?<=[.!?])\s+|\n+", tap[1] if tap else message) for tap, message in zip(taps, said)]
     for i, message in enumerate(said):
         for j, sentence in enumerate(cut[i]):
             if not given or f" {given} " not in f" {flat(sentence)} ":
                 continue
             found = True
-            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence)
+            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence, taps[i][2] if taps[i] else "")
             if not agreed and not undo.orders(kind, words, sentence, [set(g) for g in step.get("names") or []]):
                 continue
             if undo.taken_back([*cut[i][j + 1:], *(s for later in cut[i + 1:] for s in later)]):
