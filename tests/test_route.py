@@ -678,6 +678,42 @@ class Routing(unittest.TestCase):
             self.assertEqual(self.route("yes", label)[0] == 0, opens, label + asked)
             self.assertEqual(self.tool("Bash", **merge) == {}, opens, label + asked)
 
+    def test_one_yes_covers_each_merge_it_names_once(self):
+        press = 'Chose "{}" on the decision card asking "{}"'
+        beside = press + ' Beside it, the card said: "{}"'
+        both = "Merge Essentials 1.9.1 and 1.9.2 once the tests pass?"
+        numbers = "Merge 1.9.1 (PR 3) and 1.9.2 (PR 4)?"
+        for said, words, tried in (
+                (press.format("Yes, merge them", both), "Yes, merge them", {3: True, 4: True, 5: False}),
+                (press.format("Yes", both), "Yes", {3: True, 4: True, 5: False}),
+                (beside.format("Yes, merge and update", "Update your Essentials now?", "I merge 1.9.1 and 1.9.2 once GitHub's tests pass, then check in a fresh chat."), "Yes, merge and update", {3: True, 4: True, 5: False}),
+                (press.format("Yes", numbers), "Yes", {5: False, 4: True, 3: True}),
+                ("Please merge PR 3 and 4", "Please merge PR 3 and 4", {5: False, 4: True, 3: True}),
+                (beside.format("Yes", both, "I merge 1.9.1 now. 1.9.2 waits for you."), "Yes", {3: True, 4: False}),      # what stands beside it can only narrow it
+                (press.format("Merge 1.9.1 only", both), "Merge 1.9.1 only", {3: True, 4: False}),
+                (press.format("Yes, merge it", "Merge pull request 3?"), "Yes, merge it", {5: False, 3: True, 4: False}),
+                (press.format("Yes, merge it", "Merge 1.9.1, which repairs 1.9.0?"), "Yes, merge it", {3: True, 4: False}),
+                (press.format("Yes, merge it", "Merge 1.9.1, but not 1.9.2?"), "Yes, merge it", {3: True, 4: False})):
+            self.note(said=[], used=[], yes="", no_return={})
+            self.say(said)
+            for number, opens in tried.items():
+                with self.subTest(said=said, number=number):
+                    merge = {"command": f"gh api -X PUT repos/a/b/pulls/{number}/merge -f sha=a4b3c5"}
+                    self.assertNotEqual(self.tool("Bash", **merge), {})                 # each one is stopped first
+                    self.assertEqual(self.route("yes", words)[0] == 0, opens)
+                    self.assertEqual(self.tool("Bash", **merge) == {}, opens)
+                    self.assertNotEqual(self.tool("Bash", **merge), {})                 # and opens once
+                    self.assertNotEqual(self.route("yes", words)[0], 0)
+        self.note(said=[], used=[])
+        self.say(press.format("Yes", numbers))                                          # one call can't carry a merge along that nobody named
+        self.tool("Bash", command="gh pr merge 3 && gh pr merge 5")
+        self.assertNotEqual(self.route("yes", "Yes")[0], 0)
+        self.note(said=[], used=[])
+        self.say(press.format("Yes", both))
+        self.say("Wait, not yet")
+        self.tool("Bash", command="gh pr merge 3")
+        self.assertNotEqual(self.route("yes", "Yes")[0], 0)
+
     def test_settings_saved_elsewhere_reach_a_chat_that_was_already_open(self):
         self.script("config.py", "set-mode", "other", "auto", "--host", "jarvis", "--keep", "every")
         self.note("old", skill_mode="auto")

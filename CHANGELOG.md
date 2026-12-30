@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.10.1] - 2026-12-30
+- One yes to several merges covers each one that you or the question named, once each. A yes that names pull requests no longer opens another one, on a button or in one long command.
+
 ## [1.10.0] - 2026-12-30
 - New skill `injector`: takes the best parts of several GitHub repos and joins them into one working program, in a project you have or from scratch. It picks one base, gives each part the lightest way in, writes down beforehand what each part should do and tests only what a join touches, and keeps a list of where everything came from and under which licence. Overlaps and licences are settled before any code is written, every place where a part meets the program is named beforehand, with what could go wrong there and the way back, and `cobra` looks for that when she judges a combined program.
 - When you want something new, Claude first looks for open source that already does it and is well tested, mostly on GitHub, and says what it found. The rule lives in the `make` route.
