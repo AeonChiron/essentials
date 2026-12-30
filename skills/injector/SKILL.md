@@ -60,7 +60,7 @@ Take the first one that does the job. Further down means more code that is their
 | Where | the file and function, opening or command |
 | What goes in | and what comes out or is replaced |
 | What already hangs on it | who calls it, and what else fires at the same moment, such as two hooks or two sidebars |
-| What could go wrong | and the check that would show it |
+| What should come out | written before anything runs, with the one check that shows it, and what could go wrong |
 | The way back | how to take it out so that the base is as it was |
 
 A place you haven't opened is a guess, so mark it as one and settle it with a small try-out first. Count the cuts: when a part needs many, or the same file twice, look for a way in higher in the table. When the work shows that a cut belongs somewhere else, stop, correct the list, and then go on.
@@ -77,11 +77,13 @@ Put all of it in one question, with your recommendation. Show the plan with it. 
 
 ## 5. Build
 
+Prepare fully, then cut once. What is needed is known before this starts, so test only what a cut touches, against the result you wrote down. Don't run whole programs to find out afterwards what they needed. A surprise is a gap in the preparation: correct the list, see whether the same gap sits under another cut, and go on.
+
 1. **Take the measure first.** Install and start the base untouched, and note the result of its tests, type check and build. Most attempts to reuse a repo fail right here, at the setup. Faults that were already there are then known, and aren't yours. Look at what an install would run before you let it.
-2. **See each part work in its old home.** Do one normal thing with it and one that it should refuse, and write down what happens. That pair is the check for its new home. When a part can't run by itself, use its tests, and say so.
+2. **Know what each part does in its old home.** Take one normal thing and one that it should refuse from its own tests or code, and write down what comes out. That pair is the check for its new home. Start its old program only when neither tells you.
 3. **One part at a time, by the list of cuts, the riskiest join first,** each in its own commit, so any part can be taken out again. Pin the exact version.
 4. **Put one thin file between the base and each part.** The base talks only to that file, so a part can be updated or replaced without touching the rest. A plugin needs none.
-5. **Before the next part:** the pair from step 2 gives the same results in the new place, and the base's tests, type check and build are no worse than in step 1. When something fails, `bug-free` finds the cause. When the same join fails twice, change its way in instead of patching on.
+5. **Before the next part:** the pair from step 2 gives the same results in the new place, and the type check and the tests around the cut are no worse than in step 1. The base's full tests run once, at the end. When something fails, `bug-free` finds the cause. When the same join fails twice, change its way in instead of patching on.
 
 Add to `PARTS.md` as you go: the files of each part and what was changed in it. Someone who updates a part later starts there.
 
@@ -92,7 +94,7 @@ On a fresh copy, in a new folder, following only the written steps:
 1. It installs and starts.
 2. Each thing from section 1 works from start to finish, through all the parts, used the way a person would.
 3. The base's tests give the same result as before, and there are no new type or build errors.
-4. Every part's pair gives the same results as in its old home.
+4. Every part's pair gives the results written down for it.
 5. `PARTS.md` names every part, and the notices are inside what gets shipped, not only in the source.
 
 Run them for real; `proof` keeps the record. Then tell the person how to start it, which parts are in it, what was left out and why, and what wasn't tried, such as another system or many users at once. Passing these shows that what was tried works. It doesn't show there are no bugs, so don't say so, and don't let a page for clients promise it.
