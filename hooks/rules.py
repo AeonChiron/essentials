@@ -284,7 +284,7 @@ def before_tool(e, sid):
     name, given = str(e.get("tool_name")), e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
     skill = str(given.get("skill", "")).split(":")[-1] if name == "Skill" else ""
     if skill:
-        reason = closed(skill, sid) or config.session_state(sid)["skill_mode"] in config.ACTIVE and route.before_no_return(sid, name, given)
+        reason = closed(skill, sid) or route.before_no_return(sid, name, given)       # director waits for a yes in every mode, also when the pack is off
         if reason:
             return deny(reason)
         if skill == "essentials":

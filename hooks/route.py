@@ -135,8 +135,8 @@ def new_message(sid, prompt, project=False):
     rebuild = [] if off else before.get("rebuild") or []
     if project:
         note_file(sid, project=True)
-    answers = bool(before.get("no_return")) or any(t["state"] == "waiting" for t in tickets(sid))         # a short yes now answers something
-    note_file(sid, said=said, yes="", no_return={}, answers=answers, no_rebuild=off, rebuild=rebuild, unshown=0)
+    asked = (before.get("no_return") or {}).get("call") or ""        # the step that was stopped last: a plain yes now answers that one
+    note_file(sid, said=said, yes="", no_return={}, asked_call=asked, no_rebuild=off, rebuild=rebuild, unshown=0)
     typed = re.match(r"/(?:[\w-]+:)?([\w-]+)", prompt)
     rules_of = ""
     if typed:
@@ -214,16 +214,19 @@ def before_no_return(sid, name, given):
     kind = undo.cannot(name, given)
     if not kind:
         return ""
-    call = hashlib.sha256(json.dumps([name, given], sort_keys=True, default=str).encode()).hexdigest()[:16]
+    does = {"command": given.get("command")} if name in ("Bash", "PowerShell") else {} if kind == undo.DIRECTOR else given     # not how Claude describes it
+    call = hashlib.sha256(json.dumps([kind if kind == undo.DIRECTOR else name, does], sort_keys=True, default=str).encode()).hexdigest()[:16]
     if note_file(sid).get("yes") == call:
         note_file(sid, yes="", no_return={})
         return ""
-    note_file(sid, no_return={"kind": kind, "call": call})
+    groups = undo.named(kind, name, given)
+    note_file(sid, no_return={"kind": kind, "call": call, "names": [sorted(g)[:40] for g in groups or []]})
     if kind == undo.DIRECTOR:
-        return (f"The person decides about a long run ({kind}). When they said yes to director, name their words and load it again: {command(sid, 'yes')} \"their exact words\". "
-                "Otherwise offer it in one line with your answer: what it would finish while they are away, and what it would still ask them.")
+        return (f"The person decides about a long run ({kind}). If they asked for one or just said yes to it, name their words and load it again: {command(sid, 'yes')} \"their exact words\". "
+                "Otherwise offer it now, in one line of your answer: what it would finish while they are away, and what it would still ask them. A plain yes in their next message starts it.")
     return (f"This can't be undone ({kind}). If the person ordered exactly this, name their words, and then run the same call again: {command(sid, 'yes')} \"their exact words\". "
-            "The words must order this step, and they open the gate for this one call, once. Otherwise prepare everything up to this step, show what will happen, and ask them once.")
+            "The words must order this step and name what it is done to: everyone who gets it, every folder that goes. They open this one call, once. "
+            "Otherwise prepare everything up to this step, show exactly what will happen, and ask them. A plain yes in their next message then opens this same call, and no other.")
 
 
 @one_at_a_time
@@ -287,14 +290,15 @@ def yes(sid, words):
             if not given or f" {given} " not in f" {flat(sentence)} ":
                 continue
             found = True
-            if not undo.orders(kind, words, sentence, i == len(said) - 1 and (now.get("answers") or kind == undo.DIRECTOR)):
+            agreed = i == len(said) - 1 and now.get("asked_call") == step["call"] and undo.agrees(kind, sentence)
+            if not agreed and not undo.orders(kind, words, sentence, [set(g) for g in step.get("names") or []]):
                 continue
             order = hashlib.sha256(f"{kind}|{message}|{sentence}".encode()).hexdigest()[:16]
             if order in used:
                 return "that order was used already, for one call. Put what is left into one call and ask them, or show them what comes next"
             note_file(sid, yes=step["call"], used=[*used, order][-40:])
             return ""
-    return (f"those words don't order this step ({kind}). Ask them" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
+    return (f"those words don't order this step ({kind}), or don't name what it is done to. Show them exactly what will happen and ask; a plain yes then opens this call" if found else "the person didn't write those words, in one sentence, in their last messages. Ask them")
 
 
 def line(t):
@@ -437,8 +441,8 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
                    (f" Together with that answer, run {command(sid, 'shown')} \"its first words\" \"first words of the rebuilt prompt\"." if note_file(sid).get("project") else ""))
     if kind in ("make", "problem", "continue") and skill_enabled(sid, "director") and not note_file(sid).get("offered") and not is_open(sid, "director"):
         note_file(sid, offered=True)
-        out.append("Could this go on for many steps without their eyes? Then offer director in one line of your answer: what it would finish while they are away, and what it would still ask them. "
-                   "On their yes, load director. Don't offer it for a short job, and start on the work meanwhile.")
+        out.append("Could this go on for many steps without their eyes? Then offer director: load it, which a script stops until they said yes, and put the offer in one line of your answer: what it would finish while they are away, and what it would still ask them. "
+                   "On their yes, load it again. Don't offer it for a short job, and start on the work meanwhile.")
     if not is_open(sid, skill):
         out.append(f"Now load {skill} with the Skill tool. The ticket can't be closed before it is open.")
     if needs_cobra(sid, t):

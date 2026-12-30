@@ -17,7 +17,7 @@ The first answer in a chat opens with one line that says so (`settings_line`), a
 A chat's `skill_mode` is "auto", "custom", None after skip, or "pending" while someone who had skipped is asked again.
 
 Settings from outside: ESSENTIALS_PROJECTS_DIR (or the older PROJECTS_HOME), ESSENTIALS_SHARED_DIR, ESSENTIALS_NEW_TAB_TOKENS,
-ESSENTIALS_BREAK_MINUTES, ESSENTIALS_GUIDES (two paths under skills/, with a comma between them), and
+ESSENTIALS_PERSON (who uses this copy, where it wasn't synced from an account), ESSENTIALS_BREAK_MINUTES, ESSENTIALS_GUIDES (two paths under skills/, with a comma between them), and
 ESSENTIALS_DEBUG=1, which writes swallowed errors to handoffs/seen/debug.log.
 """
 import contextlib
@@ -79,7 +79,7 @@ SECRETS = re.compile(
     r"|(?i:(?<=\bbearer )[\w.~+/=-]{8,})"
     r"|(?i:(?:\bpass(?:word|wd|code|wort|phrase)|\bpwd|\bapi[_ -]?key|\bsecret|\btoken)\b[\"']?\s*(?:[:=]|->)\s*)[\"']?[^\s\"']{4,}"
     r"|(?i:\b(?:password|passcode|passphrase|passwort|pwd)\s+(?:is|ist|was)\s+)[\"']?[^\s\"']{4,}"
-    r"|(?i:\b(?:key|secret|token)\s+is\s+)[\"']?(?=[^\s\"']*\d)[^\s\"']{6,}"
+    r"|(?i:\b(?:key|pass|login|secret|token)\s+is\s+)[\"']?(?=[^\s\"']*\d)[^\s\"']{6,}"
     r"|(?<![\w/\\.-])[A-Za-z0-9_\-#+=]{40,}(?![\w/\\.-])")
 
 
@@ -194,11 +194,14 @@ def shared():
 
 def own_file(name):
     """A file that belongs to one person. On their PC that is their own folder. In a claude.ai project several people share the
-    files, so the name carries a print of the account this copy of the pack was synced for; it doesn't say who that is."""
+    files, so the name carries a print of the account this copy of the pack was synced for; it doesn't say who that is. None when
+    there is no such account."""
     parts = HOOKS.parts
-    who = parts[parts.index("synced") + 1] if "synced" in parts[:-2] else ""
+    who = os.environ.get("ESSENTIALS_PERSON") or (parts[parts.index("synced") + 1] if "synced" in parts[:-2] else "")
     folder = shared()
-    if folder and who:
+    if in_project() and not (folder and who):
+        return None             # nobody can tell whose it would be, so it holds just for this chat
+    if folder:
         name = f"-{hashlib.sha256(who.encode()).hexdigest()[:12]}.".join(name.rsplit(".", 1))
     return (folder or HOME / "handoffs") / name
 
@@ -211,12 +214,14 @@ def saved_settings():
     try:
         found = json.loads(settings_file().read_text(encoding="utf-8"))
         return found if isinstance(found, dict) else {}
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         return {}
 
 
 def write_settings(found):
     path = settings_file()
+    if not path:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(found, indent=1), encoding="utf-8")
 
@@ -247,7 +252,7 @@ def begin(sid, cwd=""):
     mode = chosen.get("mode") if chosen.get("mode") in (*ACTIVE, "skip") else "auto"
     host = chosen.get("host") if chosen.get("host") in HOST_CHOICES else "none"
     note_file(sid, skill_mode=None if mode == "skip" else mode, skipped=mode == "skip", enabled_skills=chosen.get("skills") or [],
-              host=pick_host(sid, host), host_choice=host, kept="project" if mine else "every" if every else "", asked_settings=bool(found.get("asked")),
+              host=pick_host(sid, host), host_choice=host, kept="project" if mine else "every" if every else "", asked_settings=bool(found.get("asked")) or not settings_file(),
               early=in_project() and not shared())          # the shared files weren't there yet: look once more when they are
 
 
@@ -419,6 +424,8 @@ def set_mode(sid, mode, chosen=(), host=None, keep=""):
         return f"unknown host: {host}. Choose from: {', '.join(HOST_CHOICES)}"
     if keep and keep not in ("project", "every"):
         return "--keep takes project or every"
+    if keep and not settings_file():
+        return "nothing can be kept here: this copy of the pack belongs to no account, and other people of this project may share its files. Record it without --keep, for this chat"
     if unknown:
         return f"unknown: {', '.join(unknown)}. Choose from: {', '.join(SKILLS)}"
     if mode == "custom" and not chosen:
@@ -443,7 +450,7 @@ def set_new_work(sid, choice, keep=False):
     if not re.fullmatch(r"[\w-]+", sid) or choice not in NEW_WORK:
         return "usage: config.py new-work SESSION open|ask|stay, and --keep for every chat"
     note_file(sid, new_work=choice)
-    if keep:
+    if keep and kept_file():
         kept_file().parent.mkdir(parents=True, exist_ok=True)
         kept_file().write_text(json.dumps({"choice": choice}), encoding="utf-8")
     return ""

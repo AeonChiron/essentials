@@ -18,7 +18,7 @@ class Routing(unittest.TestCase):
         self.addCleanup(self.box.cleanup)
         self.dir = Path(self.box.name)
         self.env = {**os.environ, "CLAUDE_CONFIG_DIR": str(self.dir / "claude"), "ESSENTIALS_PROJECTS_DIR": str(self.dir / "projects"), "ESSENTIALS_DEBUG": "1",
-                    "ESSENTIALS_SHARED_DIR": str(self.dir / "shared"), "CLAUDE_CODE_ENTRYPOINT": "cli"}
+                    "ESSENTIALS_SHARED_DIR": str(self.dir / "shared"), "CLAUDE_CODE_ENTRYPOINT": "cli", "ESSENTIALS_PERSON": "me"}
         (self.dir / "shared").mkdir()
         self.note(greeted=True)             # the first answer of a chat has its own tests
         self.mode("auto")
@@ -273,11 +273,11 @@ class Routing(unittest.TestCase):
         for cmd in ("rm -rf /home/me/work", "rm -rf .", "rm -rf ../other", "rm -rf .git", "rm -rf *", "rm -r ~/x", "git push origin main --force", "git push -f", "git reset --hard HEAD~1", "psql -c 'DROP TABLE users'", "npm publish",
                     "gh api -X PUT repos/a/b/pulls/1/merge", "gh api -X DELETE repos/a/b", "cd x && git clean -fd", "Remove-Item C:/x -Recurse",
                     "git push origin +main", "git push origin :old", "git push origin 'main' '+dev'", "rm -rf build ~/Documents", "rm -rf /tmp/x /home/me", "rm -rf /tmp/../home", "rm -rf src/../../x",
-                    "sudo rm -rf /srv", "bash -c 'rm -rf ~/x'", "find ~ -delete", "find /srv -name '*.log' -exec rm {} +", "find . -delete"):
+                    "sudo rm -rf /srv", "bash -c 'rm -rf ~/x'", "find ~ -delete", "find /srv -name '*.log' -exec rm {} +", "find . -delete", "cd ~ && rm -rf Documents", "cd && rm -rf Documents", "ls ~ | xargs rm -rf"):
             self.assertTrue(undo.cannot("Bash", {"command": cmd}), cmd)
         for cmd in ("rm file.txt", "rm -rf src/old", "rm -rf ./build", "rm -rf node_modules", "rm -rf /tmp/x", "git push origin main", "git push --force-with-lease", "git commit -m 'npm publish docs'", "grep -r 'DROP TABLE' .",
                     "cat > a.sh <<'E'\nrm -rf /x\nE", "npm run build", "gh api repos/a/b/pulls/1/merge", "python -m unittest",
-                    "git push origin HEAD:main", "git push -u origin feature", "rm -rf build dist /tmp/x", "rm -rf app/node_modules", "git rm -r /x/y", "find . -name '*.pyc' -delete", "find src -type f"):
+                    "git push origin HEAD:main", "git push -u origin feature", "rm -rf build dist /tmp/x", "rm -rf app/node_modules", "git rm -r /x/y", "find . -name '*.pyc' -delete", "find src -type f", "cd ~/app && rm -rf src/old", "cd ~ && rm -rf /tmp/x"):
             self.assertFalse(undo.cannot("Bash", {"command": cmd}), cmd)
         for tool, want in (("mcp__Gmail__send_email", "send"), ("mcp__x__deleteFile", "delete"), ("mcp__x__get_share_status", ""), ("mcp__hearthbot__post_message", ""), ("mcp__x__list_orders", ""), ("mcp__x__update_page", ""),
                            ("mcp__Higgsfield__gpu_rent", "spend"), ("mcp__Higgsfield__gpu_job_start", "spend"), ("mcp__Higgsfield__meta_ads_write", "spend"), ("mcp__ElevenLabs__workspace_invite_member", "send"),
@@ -385,6 +385,7 @@ class Routing(unittest.TestCase):
         for who in ("org_ann", "org_bob"):
             shutil.copytree(HOOKS.parent, self.dir / "synced" / who / "essentials", ignore=shutil.ignore_patterns(".git", "__pycache__"))
         self.env["CLAUDE_CODE_ENTRYPOINT"] = "remote_projects"
+        del self.env["ESSENTIALS_PERSON"]
         def run(who, name, *args, event=None):
             return subprocess.run([sys.executable, "-I", str(self.dir / "synced" / who / "essentials/hooks" / name), *args], input=json.dumps(event) if event else "",
                                   text=True, encoding="utf-8", capture_output=True, env=self.env).stdout
@@ -393,6 +394,11 @@ class Routing(unittest.TestCase):
         self.assertIn("your usual settings, Rosa and auto", hello("org_ann", "x2"))
         self.assertIn("nothing saved yet", hello("org_bob", "x3"))
         self.assertNotIn("ann", " ".join(p.name for p in (self.dir / "shared").rglob("*")))         # the files don't name anyone
+        self.assertIn("nothing can be kept here", self.cli("config.py", "set-mode", "x4", "auto", "--host", "rosa", "--keep", "every")[1])      # a copy without an account
+        self.assertEqual(self.cli("config.py", "set-mode", "x4", "auto", "--host", "rosa")[0], 0)
+        told = self.chat("x5", "Hello", project=True)
+        self.assertIn("nothing saved yet", told)
+        self.assertNotIn("Rosa", self.line(told))
 
     def test_saved_settings_hold_in_later_chats(self):
         self.chat("a", "Hello")
@@ -596,52 +602,86 @@ class Routing(unittest.TestCase):
 
     # --- what the look at 1.9.0 found ---------------------------------------------------------------------------
 
+    def held(self, name, **given):
+        return self.tool(name, **given).get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+
     def mail(self, to):
-        return self.tool("mcp__Gmail__send_email", to=to).get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+        return self.held("mcp__Gmail__send_email", to=to)
 
     def test_only_an_order_for_this_call_opens_the_gate(self):
         yes = lambda words: self.route("yes", words)[0]
         self.say("please make my site nicer, this is how it was")
         self.take("make", "site")
-        self.assertIn("(send)", self.mail("a"))
+        self.assertIn("(send)", self.mail("ann@x.org"))
         for words in ("is", "please make my site nicer", "nicer, this is how it was"):
             self.assertNotEqual(yes(words), 0, words)
         self.say("Don't send the mail to Ann yet. Should I send it to Bob? Write it first")
-        self.assertIn("(send)", self.mail("a"))
+        self.assertIn("(send)", self.mail("ann@x.org"))
         for words in ("send the mail to Ann", "send it to Bob"):
             self.assertNotEqual(yes(words), 0, words)
         self.say("Okay, send the mail to Ann now")
-        self.assertIn("(send)", self.mail("a"))
+        for other in ("bob@x.org", "ann@x.org, bob@x.org"):         # someone they didn't name
+            self.assertIn("(send)", self.mail(other))
+            self.assertNotEqual(yes("send the mail to Ann now"), 0)
+        self.assertIn("(send)", self.mail("ann@x.org"))
         self.assertEqual(yes("send the mail to Ann now"), 0)
-        self.assertIn("(send)", self.mail("b"))                     # another call than the one that was ordered
-        self.assertEqual(self.mail("a"), "")
-        self.assertIn("(send)", self.mail("a"))                     # and only once
+        self.assertIn("(send)", self.mail("bob@x.org"))             # another call than the one that was ordered
+        self.assertEqual(self.mail("ann@x.org"), "")
+        self.assertIn("(send)", self.mail("ann@x.org"))             # and only once
         self.assertNotEqual(yes("send the mail"), 0)
+
+    def test_words_that_only_sound_like_an_order_open_nothing(self):
+        """Each of these once opened the gate."""
+        home, page, mail = ("Bash", {"command": "rm -rf ~/Documents"}), ("mcp__X__publish_website", {}), ("mcp__Gmail__send_message", {"to": "a"})
+        self.take("find", "x")
+        for words, (name, given) in (("make it nice and clean", home), ("please clean up the design", home), ("remove the red border", home), ("make a page and call it Luna", mail),
+                                     ("please share your thoughts", page), ("please make my site nicer, this is how it was", mail), ("ok", ("Skill", {"skill": "essentials:director"})),
+                                     ("yes, blue is nice", ("Skill", {"skill": "essentials:director"}))):
+            self.say(words)
+            self.assertTrue(self.held(name, **given), words)
+            self.assertNotEqual(self.route("yes", words)[0], 0, words)
+            self.assertTrue(self.held(name, **given), words)
+        self.say("delete my Documents folder")
+        self.held("Bash", command="rm -rf ~/Documents ~/Pictures")
+        self.assertNotEqual(self.route("yes", "delete my Documents folder")[0], 0)      # they named one of the two
+        self.held(*home[:1], **home[1])
+        self.assertEqual(self.route("yes", "delete my Documents folder")[0], 0)
+        self.assertEqual(self.held(home[0], description="said another way", **home[1]), "")
+
+    def test_a_plain_yes_opens_only_what_was_asked(self):
+        self.say("Yes, make the site nicer")
+        self.take("make", "site")
+        self.mail("a@x.org")
+        self.assertNotEqual(self.route("yes", "Yes")[0], 0)         # nothing was asked yet
+        self.say("yes, do it")
+        for other in (lambda: self.mail("b@x.org"), lambda: self.held("Bash", command="rm -rf ~/Documents")):
+            self.assertTrue(other())
+            self.assertNotEqual(self.route("yes", "yes, do it")[0], 0)
+        self.assertIn("(send)", self.mail("a@x.org"))
+        self.assertEqual(self.route("yes", "yes, do it")[0], 0)
+        self.assertEqual(self.mail("a@x.org"), "")
+        for answer in ("no, don't do it", "yes, blue is good"):
+            self.mail("b@x.org")
+            self.say(answer)
+            self.mail("b@x.org")
+            self.assertNotEqual(self.route("yes", answer)[0], 0, answer)
+        self.route("wait", "t1", "their choice of colour")          # an open question of another kind
+        self.say("yes")
+        self.held("Bash", command="rm -rf ~/Documents")
+        self.assertNotEqual(self.route("yes", "yes")[0], 0)
 
     def test_what_counts_as_an_order(self):
         sys.path.insert(0, str(HOOKS))
         import undo
-        for kind, words in (("send", "Can you send the invites to everyone?"), ("publish", "Great, put it live"), ("merge", "yes, merge it"), ("delete files", "You can delete the old folder, not the new one"),
-                            ("publish", "Clean up the page and publish the website when it is ready"), (undo.DIRECTOR, "keep going"), (undo.DIRECTOR, "finish this project without me")):
-            self.assertTrue(undo.orders(kind, words, words, False), words)
-        for kind, words in (("publish", "the live site looks bad"), ("publish", "the blog post is ugly"), ("send", "this mail is too long"), ("send", "Show me before you send it"), ("send", "Don't send it"),
-                            ("send", "send it, but not yet"), ("merge", "Should I merge it?"), ("merge", "yes"), (undo.DIRECTOR, "finish the page"), ("spend", "start with the header"), ("delete files", "why did you delete that?")):
-            self.assertFalse(undo.orders(kind, words, words, False), words)
-
-    def test_a_short_yes_answers_what_was_asked_before(self):
-        self.say("Yes, make the site nicer")
-        self.take("make", "site")
-        self.mail("a")
-        self.assertNotEqual(self.route("yes", "Yes")[0], 0)         # nothing was asked yet
-        self.say("yes, do it")
-        self.assertIn("(send)", self.mail("a"))
-        self.assertEqual(self.route("yes", "yes, do it")[0], 0)
-        self.assertEqual(self.mail("a"), "")
-        self.mail("b")
-        self.assertNotEqual(self.route("yes", "yes, do it")[0], 0)  # one yes, one step
-        self.say("no, don't do it")
-        self.mail("b")
-        self.assertNotEqual(self.route("yes", "do it")[0], 0)
+        site, ann = ("mcp__X__publish_website", {}), ("mcp__Gmail__send_email", {"to": ["Ann Lee <ann@x.org>"], "body": "the old folder"})
+        for kind, words, call in (("send", "Can you send the invite to Ann?", ann), ("publish", "Great, put the website live", site), ("merge", "yes, merge it", ("Bash", {})),
+                                  ("delete files", "You can delete the old folder, not the new one", ("Bash", {"command": "rm -rf ../old"})), (undo.DIRECTOR, "keep going", ("Skill", {})),
+                                  (undo.DIRECTOR, "finish this project without me", ("Skill", {})), ("publish", "publish essentials on npm", ("Bash", {"command": "npm publish"}))):
+            self.assertTrue(undo.orders(kind, words, words, undo.named(kind, *call)), words)
+        for kind, words, call in (("publish", "the live website looks bad", site), ("publish", "the website post is ugly", site), ("send", "this mail to Ann is too long", ann), ("send", "Show Ann's mail to me before you send it", ann),
+                                  ("send", "send it", ann), ("send", "send it to Ann, but not yet", ann), ("send", "send the old folder", ann), ("merge", "Should I merge it?", ("Bash", {})), ("merge", "yes", ("Bash", {})),
+                                  (undo.DIRECTOR, "finish the page", ("Skill", {})), ("delete files", "why did you delete old?", ("Bash", {"command": "rm -rf ../old"})), ("delete files", "delete everything", ("Bash", {"command": "rm -rf ~"}))):
+            self.assertFalse(undo.orders(kind, words, words, undo.named(kind, *call)), words)
 
     def test_tickets_taken_side_by_side_are_all_kept(self):
         self.say("Look up twelve things")
@@ -653,7 +693,7 @@ class Routing(unittest.TestCase):
         self.assertEqual(len({t["id"] for t in kept}), 12)
 
     def test_no_password_is_kept(self):
-        for i, secret in enumerate(("use sk-ant-abc123def456 for it", "my password is hunter2!", "password: swordfish", "Passwort: geheim99", "the api key = abcd1234", "postgres://me:s3cretpw@db/x", "Bearer abc.def-123456")):
+        for i, secret in enumerate(("use sk-ant-abc123def456 for it", "my password is hunter2!", "password: swordfish", "Passwort: geheim99", "the api key = abcd1234", "postgres://me:s3cretpw@db/x", "Bearer abc.def-123456", "the pass is hunter2xyz")):
             self.chat(f"k{i}", secret, project=bool(i % 2))
         self.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
         self.say("my password is hunter2!")
@@ -679,6 +719,13 @@ class Routing(unittest.TestCase):
         self.say("yes please")
         start()
         self.assertEqual(self.route("yes", "yes please")[0], 0)
+        self.assertEqual(start(), "")
+        self.mode("skip")
+        self.say("What a nice day")
+        self.assertIn("(run without them)", start())                                    # also when the pack is off
+        self.say("yes, use director")
+        start()
+        self.assertEqual(self.route("yes", "yes, use director")[0], 0)
         self.assertEqual(start(), "")
         self.mode("custom", "coordinator", "proof")
         self.say("Build the whole blog too")

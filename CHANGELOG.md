@@ -3,9 +3,9 @@
 ## [1.9.0] - 2026-12-30
 - The skills are on from the first message, in auto, without anyone switching them on. Before, a chat where nobody had chosen stayed silent.
 - The first answer in every chat opens with the settings. With nothing saved it asks once: Rosa, Jarvis, both by turns or no host, auto or custom, and whether to keep that as your usual settings.
-- Every later chat names your usual settings and offers different ones just for now, which leave the usual ones alone. In a claude.ai project they live in its shared files, one file for each person, so they reach each new thread and nobody gets another's.
+- Every later chat names your usual settings and offers different ones just for now, which leave the usual ones alone. In a claude.ai project they live in its shared files, one file for each account, so they reach each new thread and nobody gets another's.
 - `director` is offered by itself when a job can go on for many steps without you, and a yes starts it. Before, only typing `/director` did.
-- A step that can't be undone needs words that order that step. They open the gate for one call, once. Before, any word you had written did, for every call of that kind.
+- A step that can't be undone needs words that order that step and name what it is done to, or a plain yes to exactly that step. They open one call, once. Before, any word you had written did, for every call of that kind.
 - More of those steps are recognised: forced pushes with `+` or `:`, every target of `rm` and `find -delete`, renting, ads, invitations and calendar events with guests.
 - Passwords and keys are taken out before anything is kept, and only you can open the folder with a chat's notes.
 - Scripts that run side by side no longer lose each other's tickets.

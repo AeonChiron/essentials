@@ -8,6 +8,7 @@ import re
 FAR = r"(?=.*\s[\"']?(?:/|~|\$|\.\./|\.{1,2}(?:/?[\"']?(?:\s|$)|/\.)|\*|[A-Za-z]:|\S*\.git\b))"
 OURS = re.compile(r"^(?:/tmp/|/var/tmp/|\$\{?TMP)[^\s]|^(?:\S*/)?(?:node_modules|dist|build|out|coverage|target|\.cache|__pycache__|\.venv|venv)/?$")
 AWAY = re.compile(r"^(?:/|~|\$|\*|[A-Za-z]:|\.{1,2}/?$|\./?[.*])|(?:^|/)\.\.(?:/|$)|(?:^|/)\.git(?:/|$)")
+WHOLE = re.compile(r"^(?:~|\$\{?HOME\}?|/|\.\.|/[^/]+|/(?:home|Users)/[^/]+|[A-Za-z]:|[A-Za-z]:[\\/](?:Users[\\/][^\\/]+)?)[\\/]?$")
 RM = re.compile(r"(?<!git )\brm\s+(.*)")
 FIND = re.compile(r"\bfind\s+(.*?(?:\s-delete\b|\s-exec(?:dir)?\s+(?:\S*/)?rm\b))")
 SHELL = (
@@ -38,29 +39,45 @@ def far(target, inside=False):
     return bool(AWAY.search(target)) and not (OURS.search(target) and ".." not in target)
 
 
-def deletes_far(part):
-    """rm with -r, or find that deletes, on any target that is far. Every target counts, not only the first."""
+def deleted(part, home=False):
+    """The far places that rm with -r, or a find that deletes, would take. Every target counts, not only the first.
+    home: a cd before it went to a whole home or drive, where a plain name is no longer a folder inside the work."""
     rm, find = RM.search(part), FIND.search(part)
     if rm:
         words = rm[1].split()
-        if any(re.match(r"-\w*[rR]|--recursive", w) for w in words) and any(far(w) for w in words if not w.startswith("-")):
-            return True
+        if any(re.match(r"-\w*[rR]|--recursive", w) for w in words):
+            places = [w for w in words if not w.startswith("-")]
+            if not places and re.search(r"\bxargs\b", part):
+                return ["*"]                # whatever comes through the pipe
+            return [w for w in places if far(w) or home and not OURS.search(w.strip("\"'"))]
     if find:
         places = re.split(r"\s[-(!]|\s\\\(", " " + find[1], maxsplit=1)[0].split() or ["."]
-        return any(far(p, bool(re.search(r"\s-i?(?:name|path|regex)\b", find[1]))) for p in places)
-    return False
+        some = bool(re.search(r"\s-i?(?:name|path|regex)\b", find[1]))
+        return [p for p in places if far(p, some) or home and not some]
+    return []
+
+
+def shell(command):
+    """[(kind, the part of the command that does it, the places it deletes)] for each part that can't be taken back."""
+    out, home = [], False
+    for part in re.split(r"\n|;|&&|\|\|?", NOTE.sub(r"\1\3", command)):
+        went = re.match(r"^\s*[({]?\s*(?:cd|pushd|Set-Location)(?:\s+(?:--\s+)?[\"']?([^\"'\s]*))?", part)
+        if went:
+            home = bool(WHOLE.match(went[1] or "~"))
+        if TALK.match(part):
+            continue
+        # "ls ~ | xargs rm" is one deletion, though the pipe cuts it in two
+        places = deleted(part, home)
+        kind = "delete files" if places else next((kind for kind, pattern in SHELL if pattern.search(part)), "")
+        if kind:
+            out.append((kind, part, places))
+    return out
 
 
 def cannot(name, given):
     """What this call does that can't be taken back: "publish", "delete files"... Empty when it can."""
     if name in ("Bash", "PowerShell"):
-        text = NOTE.sub(r"\1\3", str(given.get("command", "")))
-        for part in re.split(r"\n|;|&&|\|\|?", text):
-            if not TALK.match(part):
-                found = "delete files" if deletes_far(part) else next((kind for kind, pattern in SHELL if pattern.search(part)), "")
-                if found:
-                    return found
-        return ""
+        return next((kind for kind, _, _ in shell(str(given.get("command", "")))), "")
     if name == "Skill":
         return DIRECTOR if str(given.get("skill", "")).split(":")[-1] == "director" else ""
     if not name.startswith("mcp__") or INSIDE.match(name):
@@ -88,17 +105,72 @@ ORDER["delete files"] = ORDER["delete data"] = ORDER["delete"]
 # An order stands where a request begins. "The post is ugly" names a post and orders nothing.
 LEADS = {"", ",", "please", "and", "then", "now", "you", "to", "just", "also", "ok", "okay", "yes", "yeah", "yep", "sure", "can", "great", "good", "perfect", "ahead", "let", "lets", "s", "or", "directly", "immediately"}
 ASSENT = re.compile(r"(?:yes|yeah|yep|yup|sure|ok(?:ay)?|go ahead|do it|go for it|please do|you do it|sounds good|approved?|confirm(?:ed)?|oui|ja|si|s\u00ed)\b", re.I)
+FILLS = set("yes yeah yep yup sure ok okay go ahead for it do please you sounds good approve approved confirm confirmed oui ja si s\u00ed that this is s fine great perfect thanks thank now both all of course exactly right".split())
 AGAINST = re.compile(r"\b(?:don t|dont|do not|doesn t|can t|cannot|never|not|no|without|stop|wait|before|after|when|once|if|unless|should (?:i|we)|shall (?:i|we)|how|what|why|did you|have you)\b")
 LATER = re.compile(r"\b(?:not yet|yet|until|unless|only (?:if|after|when)|but (?:not|wait|first))\b")
 
 
-def orders(kind, words, sentence, asked):
-    """Do these words of the person, in the sentence they come from, order this kind of step? A short yes does when a question was
-    open. In doubt the answer is no: asking once more costs less than a step that can't be undone."""
-    flat = lambda text: " ".join(re.sub(r"[^\w, ]", " ", text.lower()).replace(",", " , ").split())
+PEOPLE = re.compile(r"^(?:to|cc|bcc|recipients?|channel|user|email|emails|attendees|guests|invitees|phone|number|contact|thread)(?:_?\w*)$", re.I)
+EMPTY = set("the and for with that this from your you our all http https www com org net html true false none main origin head git api put post delete remove force bash sudo users home".split())
+
+
+def tokens(text):
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", str(text))
+    return {w for w in re.split(r"[\W_]+", text.lower()) if len(w) >= 3 or len(w) == 2 and w.isdigit()} - EMPTY
+
+
+def values(given, people=False):
+    """The short values of a call, each on its own: names, addresses, titles. A long text isn't a name for anything."""
+    out = []
+    def walk(value, takes):
+        if isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, not people or takes and people == "in" or bool(PEOPLE.match(str(k))))
+        elif isinstance(value, (list, tuple)):
+            for v in value:
+                walk(v, takes)
+        elif takes and isinstance(value, (str, int)) and not isinstance(value, bool) and len(str(value)) <= 120:
+            out.extend(p for p in (re.split(r"[,;]", value) if people and isinstance(value, str) else [str(value)]) if p.strip())
+    walk(given, False)
+    return out
+
+
+def named(kind, name, given):
+    """What the person has to name for this call: a list of word sets, one word from each. None when nothing in it can be named.
+    Everyone who gets a message and every folder that goes has to be named, not only one of them."""
+    if name in ("Bash", "PowerShell"):
+        groups = []
+        for found, part, places in shell(str(given.get("command", ""))):
+            verbs = re.compile(rf"^(?:{ORDER.get(found, '')})$")
+            groups += [tokens(p.strip("\"'").rstrip("/\\").replace("\\", "/").rsplit("/", 1)[-1]) for p in places] or [{t for t in tokens(part) if not verbs.match(t)}]
+    elif kind == "send":
+        groups = [tokens(v.split("@")[0]) for v in values(given, people=True)]
+    else:
+        groups = [set().union(*map(tokens, values(given)))]
+        if kind == "publish":           # publish_website: "the website" names it
+            groups[0] |= {t for t in tokens(name.split("__")[-1]) if not re.match(rf"^(?:{ORDER[kind]}|files?|version)$", t)}
+    return groups if groups and all(groups) else None
+
+
+def orders(kind, words, sentence, groups):
+    """Do these words of the person, in the sentence they come from, order this step? They have to ask for this kind of step, and
+    name what it is done to (`named`). In doubt the answer is no: asking once more costs less than a step that can't be undone."""
     whole, given = flat(sentence), flat(words)
+    if kind not in ("merge", DIRECTOR) and not (groups and all(g & (set(whole.split()) - {","}) for g in groups)):
+        return False
     for verb in re.finditer(rf"\b(?:{ORDER[kind]})\b", whole):
         before = whole[:verb.start()].split()
         if verb[0] in given and (before[-1] if before else "") in LEADS and not AGAINST.search(whole[:verb.start()]) and not LATER.search(whole[verb.end():]):
             return True
-    return bool(asked and ASSENT.match(words.strip()) and ASSENT.match(sentence.strip()) and len(whole.split()) <= 12 and not AGAINST.search(whole))
+    return False
+
+
+def agrees(kind, sentence):
+    """Is this a plain yes to what was just asked, and nothing else? "Yes, blue is good" answers another question."""
+    whole = flat(sentence)
+    rest = set(re.sub(rf"\b(?:{ORDER[kind]})\b", " ", whole).replace(",", " ").split()) - FILLS
+    return bool(ASSENT.match(whole)) and not rest and not AGAINST.search(whole)
+
+
+def flat(text):
+    return " ".join(re.sub(r"[^\w, ]", " ", text.lower()).replace(",", " , ").split())
