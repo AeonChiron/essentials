@@ -37,7 +37,7 @@ With each request, ask what they are really after, and whether a skill does exac
 | bug-free | a test, build, command or `proof` check fails, or something behaves wrongly |
 | coordinator2 | they correct or criticize something a skill led to: at once; also when a project, or something big in it, is finished |
 | breakdown | something big or vague needs planning |
-| consultant | stuck, going in circles, or unsure where to start |
+| consultant | a project starts or a big plan comes in: at once, unasked, for the road from here to finished; or they are stuck, going in circles, or unsure where to start |
 | x1 | they wonder how best to do it, or are about to settle on a method |
 | agentbudget | work that splits into large independent parts, or they name a time or a share of their limit |
 | director | a job with many steps that can go on without their eyes: offer it in one line, unasked, with what it would finish and what it would still ask. A yes starts it |

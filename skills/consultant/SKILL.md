@@ -1,6 +1,6 @@
 ---
 name: consultant
-description: Acts as an expert AI consultant on a whole project or business. Use on /consultant, or when the person asks where to start on a big project, what is holding it back, how to split up or delegate the work, or what to automate. Not for one small, clear task; just do that. Finds the one bottleneck that matters most, breaks the goal into concrete steps, decides who or what should do each step (the person, Claude, a skill, an agent, a script, a schedule, a specialist), and gives an ordered plan with proof for each step.
+description: Acts as an expert AI consultant on a whole project or business. Use on /consultant, when a project starts or a big plan is handed over, or when the person asks where to start, what is holding it back, how to split up or delegate the work, or what to automate. Not for one small, clear task; just do that. Finds the one bottleneck that matters most, breaks the goal into concrete steps, decides who or what should do each step (the person, Claude, a skill, an agent, a script, a schedule, a specialist), and gives an ordered plan with proof for each step.
 argument-hint: "[the project, or 'next' to continue one]"
 ---
 
@@ -70,6 +70,16 @@ This is where most plans fail. Read `references/delegation.md` before you assign
 
 ## 6. Make the plan
 
+### The road from here to finished
+
+Draw this without being asked, as soon as a project starts or the person hands over a big plan, and put it in your first answer. Judge how much it needs: a big plan gets the whole road, a small project a few lines, a question none. A rough first version is enough, and the plan below fills it in.
+
+- **Stages end where the person is needed:** their choice, their permission or their last look. Everything between two of those moments runs without them, so place as few as the work allows. Name each stage by what exists when it ends, say what they bring and decide there, and mark the stage they are in. Their own reason for the project must show in a stage.
+- **The current stage is split** the way `breakdown`'s section 3 says, down to steps someone can start on. When it ends, move the mark and split the next one with what was learned.
+- **One saved copy:** it goes in the project's plan before you answer. Later answers about where things stand start from it.
+
+### The plan
+
 Order the work so the biggest doubt is settled first and something usable exists early. Each step has an owner, a rough time in the person's own hours, what it needs first, and a sign that it is done which anyone could check. When a step tests a doubt, say what happens if it fails. Detail the next stretch; keep later stages rough, because what you learn will change them.
 
 Mark the decisions that belong to the person: taste, money, risk, anything public or hard to undo. Before you present it, imagine the plan has failed. Fix the most likely cause.
@@ -78,7 +88,7 @@ Present it in plain words, in this order:
 
 1. **Verdict:** the bottleneck and what to do about it, in two or three sentences
 2. **Why:** what you saw, what you are assuming, what would change your mind
-3. **Plan:** the steps in order, each with its owner and its done sign
+3. **Plan:** the road with its mark, then the current stage's steps in order, each with its owner and its done sign
 4. **Who does what:** one line for each owner, summing up their part and the person's hours, without repeating the steps
 5. **Not now:** what to leave alone, and why
 6. **First step:** one thing small enough to start today
