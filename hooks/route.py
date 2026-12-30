@@ -434,6 +434,7 @@ def take(sid, kind, what, check="", skill="", reach="", home="", reader="", work
         return f"say what kind of work a person will look at or read: --work film, website, letter... or none. Pages about their taste: {', '.join(taste().kinds()) or 'none yet'}"
     if kind == "make" and work != "none" and not examples.strip():
         return ("say what it builds on: --examples \"the ones they picked\", or what is already theirs, such as their look, their voice or the piece you change. "
+                "Taste decides nothing here, as in a plan or a report? Say so there in a few words. "
                 "Nothing yet? Then don't make it. Take a `find` ticket, show them real examples from online, not drafts of your own, and let them pick; the `make` route says how.")
     broken = [t for t in tickets(sid) if t["state"] == "failed"]
     if broken:
