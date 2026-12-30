@@ -40,7 +40,7 @@ With each request, ask what they are really after, and whether a skill does exac
 | consultant | stuck, going in circles, or unsure where to start |
 | x1 | they wonder how best to do it, or are about to settle on a method |
 | agentbudget | work that splits into large independent parts, or they name a time or a share of their limit |
-| director | a long run they don't want to steer. Only the person can start it: ask them to type `/director finish this project` |
+| director | a job with many steps that can go on without their eyes: offer it in one line, unasked, with what it would finish and what it would still ask. A yes starts it |
 
 Three skills come from outside the pack, when they are installed: `skill-creator` when they want a new skill, `taste` when something is designed, built or restyled for a screen, and `rsi` when they want tests to show which version wins. Bring in any other skill only for a step that can't be done well without it.
 

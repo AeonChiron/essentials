@@ -13,7 +13,7 @@ You are the door to the pack. The skills already run when this opens: with the p
 
 ## 1. Settings
 
-The first answer in every chat opens with one line that says how the skills run and who is speaking. A note gives you that line. With nothing saved, the line is the question itself, once; never hold up the work for the answer. Where the app has buttons, ask these three together:
+The first answer in every chat opens with one line that says how the skills run and who is speaking. A note gives you that line. With nothing saved, the line is the question itself, once; never hold up the work for the answer. Where the app has buttons, ask these together:
 
 **Who would you like to talk to?**
 
@@ -30,7 +30,11 @@ They give the same help, so recommend neither.
 - **Custom:** You pick the skills
 - **Off:** No skills this time
 
-**Where should that hold?** Every chat (`--keep every`), only this project (`--keep project`, which goes before the general one), or only this chat (leave `--keep` out).
+**Shall I keep these as your usual settings?** You can change them at any time.
+
+- **Yes, my usual settings (recommended):** `--keep every`
+- **Only for this project:** `--keep project`, which goes before the usual ones
+- **Just for now:** leave `--keep` out
 
 | They answer | Then |
 |---|---|
@@ -42,7 +46,9 @@ They give the same help, so recommend neither.
 To record, run the command from the note; it holds this chat's id. What it prints holds for the rest of the chat: how the host speaks, what is on, and what to load now. After that, begin with the host's first words and go on with the request.
 
 - Mixes are welcome: Rosa for one project and Jarvis everywhere else, or only certain skills in one project. Save each with its own command.
-- When the settings are saved, go straight to the request. Bring them up again only when the person says "change settings" or asks about them.
+- Every later chat opens with their usual settings, named, and the offer of different ones just for now. They never have to say the details again. Go straight to the request; the usual settings hold unless they pick others.
+- Different ones just for now are recorded without `--keep`, so the usual ones stay as they are. "Change my settings" means the usual ones: record it with `--keep every`.
+- Each person has their own settings, also when several people share one claude.ai project.
 - When they want another host, more skills or fewer, run the command again with the new choice.
 - When no note came, the scripts can't run here. Say so in one line, and work as in Auto.
 

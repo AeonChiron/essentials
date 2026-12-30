@@ -51,7 +51,6 @@ NOT_A_PERSON = (
     "Background (from the session that started this one)", "Written by Claude",
     "<wake", "<relay", "<project_claude_message", "A message arrived in the bound thread",
 )
-SECRET = re.compile(r"(?<![\w/\\.-])[A-Za-z0-9_\-#+=]{40,}(?![\w/\\.-])")
 REPO = re.compile(r"(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|huggingface\.co)/[\w.-]+/[\w.-]+", re.I)
 PACKAGE = re.compile(r"npmjs\.com/package/|pypi\.org/project/|/plugin (?:install|marketplace)|claude plugin|\.(?:skill|plugin)\b", re.I)
 # A paste ends at the closing tag with its own id, as in proof.py: another tag can stand inside it.
@@ -172,7 +171,7 @@ def words(content):
     if command:
         args = re.search(r"<command-args>(.*?)</command-args>", text, re.S)
         text = f"/{command[1]} {args[1] if args else ''}".strip()
-    return "" if text.startswith(NOT_A_PERSON) else SECRET.sub("[long code hidden]", text)
+    return "" if text.startswith(NOT_A_PERSON) else config.hide(text)
 
 
 def by_person(r):
@@ -311,7 +310,7 @@ def write_handoff(sid, transcript, prompt, said, files, answer, now):
     if said:
         parts.append("## What the person said before that, oldest first\n\n" + "\n\n".join(quote(cut(t, 600)) for t in said[-5:]))
     if answer:
-        parts.append("## Claude's last answer\n\n" + cut(SECRET.sub("[long code hidden]", answer), 3000))
+        parts.append("## Claude's last answer\n\n" + cut(config.hide(answer), 3000))
     if files:
         parts.append("## Files changed last\n\n" + "\n".join(f"- {f}" for f in files[-15:]))
     parts.append(f"## The old chat\n\n{transcript}\n\nSearch it for one missing thing. Don't read it whole.")
@@ -496,7 +495,7 @@ def main():
         config.begin(sid, event.get("cwd"))
         size.add(sid, raw)
     prompt = words(raw)
-    person = prompt or SECRET.sub("[long code hidden]", route.person_in_wake(raw))
+    person = prompt or config.hide(route.person_in_wake(raw))
     ticket = route.new_message(sid, person, project=not prompt) if person and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
     if person and not prompt and (ticket or config.greeting(sid)):       # a message in a project: only the sorting works there, the other notes need the chat's record
         config.note_file(sid, long=long_message(person), asked=False, plan=False)

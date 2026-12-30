@@ -13,6 +13,7 @@ When a worker opens, Claude gets the rules for Claude and for any model. Before 
 `route.py not`, and the page shows what came of it last time. Rules for GPT are never given to Claude: `show WORKER --for gpt`
 prints the list to paste there, where no script checks it.
 """
+import functools
 import re
 import sys
 import time
@@ -21,7 +22,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
-from config import note_file
+from config import alone, note_file
 
 MODELS = {"any": "For any model", "claude": "Only for Claude", "gpt": "Only for GPT"}
 MOST, MOST_EVERYONE, LONG = 12, 5, 200
@@ -75,6 +76,16 @@ def tidy(text, limit):
     return " ".join(text.split()).replace('"', "'").replace(" | ", " / ")[:limit]
 
 
+def on_its_page(work):
+    """Two chats can change the same checklist, so one at a time reads it and writes it back. The worker is the first argument, or stands in the path."""
+    @functools.wraps(work)
+    def inside(worker, *a, **k):
+        with alone(f"workers-{Path(worker).stem}"):
+            return work(worker, *a, **k)
+    return inside
+
+
+@on_its_page
 def add(worker, model, rule, said, only=""):
     found, most = read(file(worker)), MOST_EVERYONE if worker == "everyone" else MOST
     if model not in MODELS or not rule.strip() or not said.strip():
@@ -96,13 +107,15 @@ def opened(sid, worker):
     found = [r for r in rules(worker) if r["model"] != "gpt"]
     if not found:
         return ""
-    note_file(sid, due={**(note_file(sid).get("due") or {}), worker: {r["id"]: r["rule"] for r in found}})
+    with alone(sid):
+        note_file(sid, due={**(note_file(sid).get("due") or {}), worker: {r["id"]: r["rule"] for r in found}})
     import route
     return (f"Checklist of {worker}. The person made these rules; do each one:\n"
             + "\n".join(f"- {r['id']}: {r['rule']}" + (f" (only in {r['only']})" if r["only"] else "") for r in found)
             + f"\nAnswer each before you finish: {route.command(sid, 'did')} {worker} RULE \"what shows it\", or `not` in place of `did`, with the reason it has no place here.")
 
 
+@on_its_page
 def certified(path, words):
     """Cobra's short look passed: the page says so next to the rule."""
     worker, flat = Path(path).stem, " ".join(words.split())
@@ -116,6 +129,11 @@ def left(sid):
 
 
 def answer(sid, worker, number, done, why):
+    with alone(sid), alone(f"workers-{worker}"):
+        return _answer(sid, worker, number, done, why)
+
+
+def _answer(sid, worker, number, done, why):
     due = note_file(sid).get("due") or {}
     if number not in (due.get(worker) or {}):
         return f"{worker} has no open rule {number}. Open: {', '.join(f'{w} {n}' for w, n, _ in left(sid)) or 'none'}"
@@ -152,10 +170,11 @@ def main(argv):
         problem = add(worker, argv[2], argv[3], given.get("--said", ""), given.get("--only", ""))
         return sys.exit(problem) if problem else print(f"On the checklist of {worker}: {file(worker)}")
     if verb == "drop" and len(argv) == 3:
-        found = read(file(worker))
-        if not any(r["id"] == argv[2] for r in found):
-            sys.exit(f"{worker} has no rule {argv[2]} of its own")
-        save(worker, [r for r in found if r["id"] != argv[2]])
+        with alone(f"workers-{worker}"):
+            found = read(file(worker))
+            if not any(r["id"] == argv[2] for r in found):
+                sys.exit(f"{worker} has no rule {argv[2]} of its own")
+            save(worker, [r for r in found if r["id"] != argv[2]])
         return print(f"Dropped {argv[2]}")
     sys.exit(__doc__)
 

@@ -10,7 +10,7 @@ Pairs with **Essentials Design** (companion visual design plugin).
 
 Essentials separates **events**, **triggers**, **judgment**, **computation**, and **storage**:
 
-- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart` via `wake.json`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
+- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart`, tool calls and `Stop` via `rules.py`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
 - **Skills** (`skills/`): 16 focused skills loaded only when needed.
 - **Scripts**: Python standard-library-only scripts (`memory.py`, `proof.py`, `cost.py`, `measure.py`, etc.) for deterministic checks, retrieval, and cost calculations.
 - **Files**: Plain-text project folders for persistent state, checks, handoffs, and sources.
@@ -84,14 +84,16 @@ Then install or point Claude Code to the plugin directory according to your Clau
 │   └── plugin.json          # Plugin manifest (v1.9.0)
 ├── hooks/
 │   ├── hooks.json           # Which events run the hooks
-│   ├── config.py            # Settings, saved for every chat or one project
+│   ├── config.py            # Each person's settings: usual, for one project, or just for one chat
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders
 │   ├── route.py             # Sorts each message and holds its ticket until the check passes
 │   ├── size.py              # Knows how big a chat is and when a new one costs less
 │   ├── workers.py           # The checklist of rules for each skill
 │   ├── certify.py           # Checks that a rule is remembered, well placed and worded for its model
 │   ├── undo.py              # Knows which steps can't be undone and need the person's words
-│   └── wake.json            # SessionStart context injection
+│   ├── rules.py             # Runs at the start of a chat, around tool calls and before Claude stops
+│   └── wake.json            # The text rules.py gives at the start of a chat
+├── tests/                   # Runs the hooks the way Claude Code does, on every change
 ├── skills/                  # 16 core skills (SKILL.md, references/, scripts/, templates/)
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
@@ -105,7 +107,7 @@ Then install or point Claude Code to the plugin directory according to your Clau
 
 Essentials evolved from separate skills backed by plain files into a consolidated plugin. Version 1.4.0 brought architectural rework, debugging and verification work; versions 1.4.1–1.4.5 restored a single source and fixed reproduced defects.
 
-The Essentials weekly progress report for 22–27 December 2026 records 404 of 404 tests across the proof, memory, reminder and new-chat suites, and 33 of 33 offline harness tests. It also records 45 skill-ablation and 21 routing stress trials (pp. 4, 51–53).
+The Essentials weekly progress report for 22–27 December 2026 records 404 of 404 tests across the proof, memory, reminder and new-chat suites, and 33 of 33 offline harness tests. Those suites aren't part of this repository; the tests that are here are in `tests/` and run on every change. The report also records 45 skill-ablation and 21 routing stress trials (pp. 4, 51–53).
 
 The trials used scripted replies and do not measure general live Claude performance. The live Claude pilot was prepared but not started; daily token savings and individual skills’ effects on answer quality were unmeasured, and adaptive routing remained experimental.
 

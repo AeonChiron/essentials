@@ -284,7 +284,7 @@ def before_tool(e, sid):
     name, given = str(e.get("tool_name")), e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
     skill = str(given.get("skill", "")).split(":")[-1] if name == "Skill" else ""
     if skill:
-        reason = closed(skill, sid)
+        reason = closed(skill, sid) or config.session_state(sid)["skill_mode"] in config.ACTIVE and route.before_no_return(sid, name, given)
         if reason:
             return deny(reason)
         if skill == "essentials":
@@ -292,7 +292,7 @@ def before_tool(e, sid):
         route.opened(sid, skill)
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
-    reason, told = route.before_no_return(sid, name, given) or route.before_verdict(sid, name, given, False), ""
+    reason, told = not skill and route.before_no_return(sid, name, given) or route.before_verdict(sid, name, given, False), ""
     if not reason:
         reason, told = route.before_change(sid, name, given)
     if not reason and not told:

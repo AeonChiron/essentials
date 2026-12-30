@@ -1,6 +1,6 @@
 # Let them choose the skills
 
-Pick the two to four skills that would help most with what they asked, and start with those: "For this I'd take breakdown, proof and bug-free." Then show the whole list, so they can choose freely. Buttons that allow several answers work best. With four to a question, Core takes two questions, and `director` stays in the text, because only the person can start it.
+Pick the two to four skills that would help most with what they asked, and start with those: "For this I'd take breakdown, proof and bug-free." Then show the whole list, so they can choose freely. Buttons that allow several answers work best. With four to a question, Core and Planning & Cost take two questions each.
 
 **Core**
 
@@ -30,6 +30,6 @@ Pick the two to four skills that would help most with what they asked, and start
 | consultant | finds what is holding a project back |
 | x1 | finds the best current way to do something |
 | agentbudget | fits helper agents to their time and limit |
-| director | keeps a long run going without them; they start it by typing `/director` |
+| director | keeps a long run going without them; Claude offers it, and starts on their yes |
 
 What they pick is on, and the rest stays off. If they agree with your suggestion, that is their choice.

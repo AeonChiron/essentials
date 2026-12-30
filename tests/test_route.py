@@ -259,6 +259,8 @@ class Routing(unittest.TestCase):
         self.assertNotEqual(self.route("yes", "yes go ahead")[0], 0)
         self.assertEqual(self.route("yes", "publish the website when it is ready")[0], 0)
         self.assertEqual(site(), "")
+        self.assertIn("(publish)", site())                          # one order, one time
+        self.assertNotEqual(self.route("yes", "publish the website")[0], 0)
         self.assertIn("(send)", self.tool("mcp__Gmail__send_email", to="a")["hookSpecificOutput"]["permissionDecisionReason"])
         self.say("Now make the header blue")
         self.assertIn("(publish)", site())
@@ -269,13 +271,20 @@ class Routing(unittest.TestCase):
         sys.path.insert(0, str(HOOKS))
         import undo
         for cmd in ("rm -rf /home/me/work", "rm -rf .", "rm -rf ../other", "rm -rf .git", "rm -rf *", "rm -r ~/x", "git push origin main --force", "git push -f", "git reset --hard HEAD~1", "psql -c 'DROP TABLE users'", "npm publish",
-                    "gh api -X PUT repos/a/b/pulls/1/merge", "gh api -X DELETE repos/a/b", "cd x && git clean -fd", "Remove-Item C:/x -Recurse"):
+                    "gh api -X PUT repos/a/b/pulls/1/merge", "gh api -X DELETE repos/a/b", "cd x && git clean -fd", "Remove-Item C:/x -Recurse",
+                    "git push origin +main", "git push origin :old", "git push origin 'main' '+dev'", "rm -rf build ~/Documents", "rm -rf /tmp/x /home/me", "rm -rf /tmp/../home", "rm -rf src/../../x",
+                    "sudo rm -rf /srv", "bash -c 'rm -rf ~/x'", "find ~ -delete", "find /srv -name '*.log' -exec rm {} +", "find . -delete"):
             self.assertTrue(undo.cannot("Bash", {"command": cmd}), cmd)
         for cmd in ("rm file.txt", "rm -rf src/old", "rm -rf ./build", "rm -rf node_modules", "rm -rf /tmp/x", "git push origin main", "git push --force-with-lease", "git commit -m 'npm publish docs'", "grep -r 'DROP TABLE' .",
-                    "cat > a.sh <<'E'\nrm -rf /x\nE", "npm run build", "gh api repos/a/b/pulls/1/merge", "python -m unittest"):
+                    "cat > a.sh <<'E'\nrm -rf /x\nE", "npm run build", "gh api repos/a/b/pulls/1/merge", "python -m unittest",
+                    "git push origin HEAD:main", "git push -u origin feature", "rm -rf build dist /tmp/x", "rm -rf app/node_modules", "git rm -r /x/y", "find . -name '*.pyc' -delete", "find src -type f"):
             self.assertFalse(undo.cannot("Bash", {"command": cmd}), cmd)
-        for tool, want in (("mcp__Gmail__send_email", "send"), ("mcp__x__deleteFile", "delete"), ("mcp__x__get_share_status", ""), ("mcp__hearthbot__post_message", ""), ("mcp__x__list_orders", ""), ("mcp__x__update_page", "")):
+        for tool, want in (("mcp__Gmail__send_email", "send"), ("mcp__x__deleteFile", "delete"), ("mcp__x__get_share_status", ""), ("mcp__hearthbot__post_message", ""), ("mcp__x__list_orders", ""), ("mcp__x__update_page", ""),
+                           ("mcp__Higgsfield__gpu_rent", "spend"), ("mcp__Higgsfield__gpu_job_start", "spend"), ("mcp__Higgsfield__meta_ads_write", "spend"), ("mcp__ElevenLabs__workspace_invite_member", "send"),
+                           ("mcp__Higgsfield__generate_image", ""), ("mcp__Calendar__create_event", ""), ("mcp__claude-artifacts__publish_files", "")):
             self.assertEqual(undo.cannot(tool, {}), want, tool)
+        self.assertEqual(undo.cannot("mcp__Calendar__create_event", {"attendees": ["a@b.c"]}), "send")      # guests get a mail
+        self.assertEqual(undo.cannot("mcp__claude-artifacts__publish_files", {"shared_live": "public"}), "publish")
 
     def test_director_goes_on_while_checks_pass(self):
         limit = HOOKS.parent / "skills/director/limit.py"
@@ -345,7 +354,7 @@ class Routing(unittest.TestCase):
     def test_a_chat_where_nothing_was_set_works_and_asks_once(self):
         told = self.chat("new1", "What does this function do? I don't get it at all.")
         line = self.line(told)
-        for part in ("skills auto", "only Rosa", "only Jarvis", "sometimes one", "every chat", "this project"):
+        for part in ("skills auto", "Rosa", "Jarvis", "auto or custom", "usual settings", "change them at any time"):
             self.assertIn(part, line)
         self.assertIn("Sort this message", told)                                     # on without anyone choosing
         self.assertIn("open with this line", self.ends("new1", "It adds two numbers.")["reason"])
@@ -353,17 +362,47 @@ class Routing(unittest.TestCase):
         self.assertNotIn("above anything else", self.chat("new1", "And the other function?"))
         other = self.line(self.chat("new2", "Hello there"))
         self.assertIn("skills auto", other)                                           # said again, not asked again
-        self.assertNotIn("only Rosa", other)
+        self.assertNotIn("Would you like", other)
+
+    def test_usual_settings_are_offered_and_others_hold_just_for_now(self):
+        self.chat("a", "Hello")
+        code, out = self.cli("config.py", "set-mode", "a", "auto", "--host", "rosa")
+        self.assertIn("usual settings", out)                                          # chosen, not kept yet: Claude asks whether to keep it
+        self.assertNotIn("Essentials: your usual settings", self.line(self.chat("b", "Hello")))
+        self.cli("config.py", "set-mode", "a", "auto", "--host", "rosa", "--keep", "every")
+        told = self.chat("c", "Hello")
+        self.assertIn("your usual settings, Rosa and auto", self.line(told))
+        self.assertIn("different ones just for now", self.line(told))
+        self.assertIn("two buttons", told)
+        self.assertIn("holds a task", told)                                           # the offer never holds up the work
+        out = self.cli("config.py", "set-mode", "c", "custom", "proof", "--host", "jarvis")[1]
+        self.assertIn("just for this chat", out)
+        self.assertIn("your usual settings, Rosa and auto", self.line(self.chat("d", "Hello")))
+
+    def test_settings_belong_to_one_person(self):
+        """In a shared claude.ai project two people use the same files, and each has their own settings."""
+        import shutil
+        for who in ("org_ann", "org_bob"):
+            shutil.copytree(HOOKS.parent, self.dir / "synced" / who / "essentials", ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "remote_projects"
+        def run(who, name, *args, event=None):
+            return subprocess.run([sys.executable, "-I", str(self.dir / "synced" / who / "essentials/hooks" / name), *args], input=json.dumps(event) if event else "",
+                                  text=True, encoding="utf-8", capture_output=True, env=self.env).stdout
+        hello = lambda who, sid: run(who, "user_prompt.py", event={"session_id": sid, "hook_event_name": "UserPromptSubmit", "prompt": WAKE.format(who="human", trust="principal", text="Hello")})
+        run("org_ann", "config.py", "set-mode", "x1", "auto", "--host", "rosa", "--keep", "every")
+        self.assertIn("your usual settings, Rosa and auto", hello("org_ann", "x2"))
+        self.assertIn("nothing saved yet", hello("org_bob", "x3"))
+        self.assertNotIn("ann", " ".join(p.name for p in (self.dir / "shared").rglob("*")))         # the files don't name anyone
 
     def test_saved_settings_hold_in_later_chats(self):
         self.chat("a", "Hello")
         keep = lambda *a: self.assertEqual(self.cli("config.py", "set-mode", "a", *a)[0], 0)
         keep("auto", "--host", "jarvis", "--keep", "every")
         keep("custom", "proof", "cobra", "--host", "rosa", "--keep", "project")
-        self.assertIn('skills custom (proof, cobra), host Rosa, kept for this project', self.chat("b", "Hello"))
+        self.assertIn("your settings for this project, Rosa and custom (proof, cobra)", self.chat("b", "Hello"))
         self.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
         far = self.hook("user_prompt.py", session_id="c", hook_event_name="UserPromptSubmit", prompt="Hello", cwd="/work/other")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("skills auto, host Jarvis, kept for every chat", far)
+        self.assertIn("your usual settings, Jarvis and auto", far)
         keep("auto", "--host", "both", "--keep", "every")
         said = {("Rosa this time" in t) for t in (self.chat(f"turn{i}", "Hello") for i in range(12))}
         self.assertEqual(said, {True, False})
@@ -376,11 +415,11 @@ class Routing(unittest.TestCase):
         self.chat("p1", "Hello", project=True)
         self.assertEqual(self.cli("config.py", "set-mode", "p1", "auto", "--host", "rosa", "--keep", "project")[0], 0)
         self.env["CLAUDE_CONFIG_DIR"] = str(self.dir / "fresh machine")
-        self.assertIn("host Rosa, kept for this project", self.chat("p2", "Hello", project=True))
+        self.assertIn("your settings for this project, Rosa and auto", self.chat("p2", "Hello", project=True))
         (self.dir / "shared").rename(self.dir / "later")                             # the shared files can arrive after the chat began
         self.assertIn("nothing saved", self.chat("p4", "Hello", project=True))
         (self.dir / "later").rename(self.dir / "shared")
-        self.assertIn("host Rosa, kept for this project", self.chat("p4", "Hello", project=True))
+        self.assertIn("your settings for this project, Rosa and auto", self.chat("p4", "Hello", project=True))
         start = self.hook("rules.py", session_id="p3", hook_event_name="SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
         self.assertIn("You are Rosa", start)
 
@@ -538,6 +577,15 @@ class Routing(unittest.TestCase):
         self.assertIn("Put it on the page for GPT", look(skill / "SKILL.md", "use headings", "--for", "gpt"))
         self.assertIn("doesn't hold", look(skill / "SKILL.md", "never written", "--for", "any"))
 
+    def test_a_rule_in_a_script_is_certified_only_with_its_test(self):
+        look = lambda words, *a: self.cli("certify.py", str(HOOKS / "undo.py"), words, "--for", "claude", *a)[1]
+        rule = "Which steps can't be taken back"
+        self.assertIn("--test", look("import re"))
+        self.assertIn("--test", look(rule))
+        self.assertIn("no test called", look(rule, "--test", "test_nobody_wrote"))
+        self.assertIn("COBRA CERTIFIED", look(rule, "--test", "test_what_can_and_cannot_be_undone"))
+        self.assertIn("isn't a rule", look("import re", "--test", "test_what_can_and_cannot_be_undone"))
+
     @unittest.skipIf(os.name == "nt", "Windows gives its own folders two names; elsewhere a link does")
     def test_a_folder_with_two_names_is_one_folder(self):
         (self.dir / "real").mkdir()
@@ -545,6 +593,97 @@ class Routing(unittest.TestCase):
         self.env["ESSENTIALS_PROJECTS_DIR"] = str(self.dir / "link")
         self.cli("workers.py", "add", "bug-free", "any", "Name the cause first", "--said", "cause first")
         self.assertIn("COBRA CERTIFIED", self.cli("certify.py", str(self.dir / "link/_workers/bug-free.md"), "Name the cause", "--for", "any")[1])
+
+    # --- what the look at 1.9.0 found ---------------------------------------------------------------------------
+
+    def mail(self, to):
+        return self.tool("mcp__Gmail__send_email", to=to).get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+
+    def test_only_an_order_for_this_call_opens_the_gate(self):
+        yes = lambda words: self.route("yes", words)[0]
+        self.say("please make my site nicer, this is how it was")
+        self.take("make", "site")
+        self.assertIn("(send)", self.mail("a"))
+        for words in ("is", "please make my site nicer", "nicer, this is how it was"):
+            self.assertNotEqual(yes(words), 0, words)
+        self.say("Don't send the mail to Ann yet. Should I send it to Bob? Write it first")
+        self.assertIn("(send)", self.mail("a"))
+        for words in ("send the mail to Ann", "send it to Bob"):
+            self.assertNotEqual(yes(words), 0, words)
+        self.say("Okay, send the mail to Ann now")
+        self.assertIn("(send)", self.mail("a"))
+        self.assertEqual(yes("send the mail to Ann now"), 0)
+        self.assertIn("(send)", self.mail("b"))                     # another call than the one that was ordered
+        self.assertEqual(self.mail("a"), "")
+        self.assertIn("(send)", self.mail("a"))                     # and only once
+        self.assertNotEqual(yes("send the mail"), 0)
+
+    def test_what_counts_as_an_order(self):
+        sys.path.insert(0, str(HOOKS))
+        import undo
+        for kind, words in (("send", "Can you send the invites to everyone?"), ("publish", "Great, put it live"), ("merge", "yes, merge it"), ("delete files", "You can delete the old folder, not the new one"),
+                            ("publish", "Clean up the page and publish the website when it is ready"), (undo.DIRECTOR, "keep going"), (undo.DIRECTOR, "finish this project without me")):
+            self.assertTrue(undo.orders(kind, words, words, False), words)
+        for kind, words in (("publish", "the live site looks bad"), ("publish", "the blog post is ugly"), ("send", "this mail is too long"), ("send", "Show me before you send it"), ("send", "Don't send it"),
+                            ("send", "send it, but not yet"), ("merge", "Should I merge it?"), ("merge", "yes"), (undo.DIRECTOR, "finish the page"), ("spend", "start with the header"), ("delete files", "why did you delete that?")):
+            self.assertFalse(undo.orders(kind, words, words, False), words)
+
+    def test_a_short_yes_answers_what_was_asked_before(self):
+        self.say("Yes, make the site nicer")
+        self.take("make", "site")
+        self.mail("a")
+        self.assertNotEqual(self.route("yes", "Yes")[0], 0)         # nothing was asked yet
+        self.say("yes, do it")
+        self.assertIn("(send)", self.mail("a"))
+        self.assertEqual(self.route("yes", "yes, do it")[0], 0)
+        self.assertEqual(self.mail("a"), "")
+        self.mail("b")
+        self.assertNotEqual(self.route("yes", "yes, do it")[0], 0)  # one yes, one step
+        self.say("no, don't do it")
+        self.mail("b")
+        self.assertNotEqual(self.route("yes", "do it")[0], 0)
+
+    def test_tickets_taken_side_by_side_are_all_kept(self):
+        self.say("Look up twelve things")
+        runs = [subprocess.Popen([sys.executable, "-I", str(HOOKS / "route.py"), "take", "s", "find", f"thing {i}", "--check", "c", "--skill", "none", "--prompt", "clear"],
+                                 env=self.env, stdout=subprocess.DEVNULL) for i in range(12)]
+        self.assertEqual([r.wait() for r in runs], [0] * 12)
+        kept = self.note()["tickets"]
+        self.assertEqual(sorted(t["what"] for t in kept), sorted(f"thing {i}" for i in range(12)))
+        self.assertEqual(len({t["id"] for t in kept}), 12)
+
+    def test_no_password_is_kept(self):
+        for i, secret in enumerate(("use sk-ant-abc123def456 for it", "my password is hunter2!", "password: swordfish", "Passwort: geheim99", "the api key = abcd1234", "postgres://me:s3cretpw@db/x", "Bearer abc.def-123456")):
+            self.chat(f"k{i}", secret, project=bool(i % 2))
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+        self.say("my password is hunter2!")
+        self.take("find", "log in with password: swordfish")
+        kept = " ".join(p.read_text(encoding="utf-8", errors="ignore") for p in (self.dir / "claude").rglob("*") if p.is_file())
+        for secret in ("sk-ant-abc123", "hunter2", "swordfish", "geheim99", "abcd1234", "s3cretpw", "abc.def-123456"):
+            self.assertNotIn(secret, kept)
+        self.say("the password field is too small")
+        self.assertIn("the password field is too small", self.note()["said"])
+        if os.name != "nt":
+            seen = self.dir / "claude/handoffs/seen"
+            self.assertEqual({oct(p.stat().st_mode & 0o77) for p in [seen, *seen.glob("k*-now.json")]}, {"0o0"})
+
+    # --- director -----------------------------------------------------------------------------------------------
+
+    def test_director_is_offered_by_itself_and_starts_on_a_yes(self):
+        start = lambda: self.tool("Skill", skill="essentials:director").get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+        self.say("Build the whole shop: pages, basket and payment")
+        self.assertIn("offer director", self.take("make", "shop")[1])
+        self.assertNotIn("offer director", self.take("make", "basket")[1])              # once in a chat
+        self.assertIn("(run without them)", start())
+        self.assertNotEqual(self.route("yes", "Build the whole shop")[0], 0)
+        self.say("yes please")
+        start()
+        self.assertEqual(self.route("yes", "yes please")[0], 0)
+        self.assertEqual(start(), "")
+        self.mode("custom", "coordinator", "proof")
+        self.say("Build the whole blog too")
+        self.note(offered=False)
+        self.assertNotIn("offer director", self.take("make", "blog")[1])                # they left it out
 
 
 if __name__ == "__main__":

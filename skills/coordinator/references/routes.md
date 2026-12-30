@@ -37,7 +37,7 @@ Judge by what they are after, not by the words. "The button is ugly" is a correc
 
 4. **Who reads it?** `--for claude`, `--for gpt` or `--for any`. Take the model they were talking about, and `any` only when it holds for every model; don't generalize what was said about one. The ticket names the guide to write it by.
 5. **Does it clash?** With an older rule, their newest word counts: change the old line. Ask only when it would undo a safety rule or a decision they made on purpose.
-6. **Check it twice.** Take the message that led to it and see that the new text would have made it go right. Then close the ticket with `seen ID FILE "words of the rule"`. It looks in the file itself and gives cobra's short look: will it be remembered, is this the right place, what does it cost there, and is it worded for its model. `COBRA CERTIFIED` is a second mark, apart from done; tell the person both. When it is refused, move or reword the rule. Don't argue with it.
+6. **Check it twice.** Take the message that led to it and see that the new text would have made it go right. Then close the ticket with `seen ID FILE "words of the rule"`. It looks in the file itself and gives cobra's short look: will it be remembered, is this the right place, what does it cost there, and is it worded for its model. `COBRA CERTIFIED` is a second mark, apart from done; tell the person both. A rule in a script also needs `--test NAME`, the test that shows it. When it is refused, move or reword the rule. Don't argue with it.
 
 ## make: they want something new, changed, built or written
 
