@@ -120,9 +120,9 @@ def scan(path):
 def owed(c, turn, sid, last=""):
     """Every rule that should have been kept by now and wasn't: (short name, what to do)."""
     out = []
-    promised = note_file(sid).get("rebuild") or []
+    promised = note_file(sid).get("promised") or []
     if promised and (turn["sent"] or max(turn["now"], up.prompts_in(last)) or not skill_enabled(sid, "prompt-engineer")):
-        note_file(sid, rebuild=[])
+        note_file(sid, promised=[])
     elif promised:
         out.append(("rebuilt prompt", "a ticket promised a rebuilt prompt and none arrived whole: " + "; ".join(f'"{m}..."' for m in promised) +
                     ". Open the closing message with it in a code block, by the prompt-engineer skill, then the answer."))

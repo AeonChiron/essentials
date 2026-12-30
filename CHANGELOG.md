@@ -3,6 +3,7 @@
 ## [1.9.1] - 2026-12-30
 - Works for someone who installs it on a computer where Python is only called `python3`, as on a Mac. There, `memory-engine` and `coordinator2` could not load at all.
 - What you correct in a skill of the pack goes on that skill's own checklist, where an update leaves it alone. Before, Claude would have made you a second copy of the whole plugin.
+- A chat that was open during the update to 1.9.0 no longer asks for prompts that were answered long ago.
 - The README opens with the install, step by step, with automatic updates included.
 
 ## [1.9.0] - 2026-12-30

@@ -640,6 +640,12 @@ class Routing(unittest.TestCase):
         self.take("make", "a page about bees")
         self.assertIn("python3 -I", self.edit(page))
 
+    def test_a_chat_that_was_open_during_an_update_owes_nothing_from_before(self):
+        """1.8 kept a list of long messages under "rebuild". 1.9 asked for all of them again."""
+        self.note(rebuild=["an old message from long", "another one answered hours ago"], project=True)
+        self.say("yes")
+        self.assertNotIn("old message", json.dumps(self.stop()))
+
     def test_memory_opens_with_its_skill(self):
         said = self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Skill", tool_input={"skill": "essentials:memory-engine"}, tool_response={}, cwd=str(self.dir))
         self.assertTrue(said["hookSpecificOutput"]["additionalContext"].strip())
