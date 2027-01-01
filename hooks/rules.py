@@ -456,6 +456,12 @@ def answered(name, given, sid):
         note_file(sid, showed=", ".join(shown)[:120])
 
 
+def page_read(given):
+    """The skill whose page this call read, for when the Skill tool can't open it."""
+    found = re.search(r"/skills/([\w-]+)/SKILL\.md", str(given.get("file_path") or given.get("command") or "").replace("\\", "/"))
+    return found[1] if found and found[1] in config.SKILLS and found[1] not in workers.APART else ""
+
+
 def after_tool(e, sid):
     """Counts the chat, and speaks at two moments: the size where a new chat costs less, and a skill that just opened."""
     size.add(sid, e.get("tool_input"), e.get("tool_response"))
@@ -471,6 +477,8 @@ def after_tool(e, sid):
         read = guides_in(json.dumps(e.get("tool_response"), ensure_ascii=False))
         if read:
             note_file(sid, guides=sorted({*(note_file(sid).get("guides") or []), *read}))
+    if name in ("Read", "Bash", "PowerShell") and page_read(given):
+        route.loaded(sid, page_read(given))
     if name == "Skill":
         name = str(given.get("skill", "")).split(":")[-1]
         route.loaded(sid, name)

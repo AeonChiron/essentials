@@ -50,7 +50,7 @@ ENOUGH = re.compile(r"\b(?:tweak|small|cobra)", re.I)       # why something was 
 
 # The moment of each skill, in the few words that come with every message. Its own page says the rest.
 CUES = (
-    (("x1",), "the best way, tool, repo or method"),
+    (("x1",), "something has to be found or picked, such as a way, a tool or a repo"),
     (("bug-free",), "something broken"),
     (("coordinator2",), "they are unhappy with what was done, or say it again"),
     (("cobra",), "a first or final version they will look at, hear or read"),
@@ -148,6 +148,11 @@ def missing(sid):
     """The skills that were named and not opened for this message."""
     now = note_file(sid)
     return [n for n in (now.get("skills") or {}).get("names", []) if n not in (now.get("loaded") or []) and n not in (*config.OPENED_BY_SCRIPT, "essentials")]
+
+
+def instead(name):
+    """What counts when the app refuses to open a skill. Cobra only counts with other eyes than the maker's."""
+    return "say so in the answer and leave it out of the line" if name in workers.APART else f"read {(config.SKILLS_DIR / name / 'SKILL.md').as_posix()}, which counts too"
 
 
 def undecided(sid):
@@ -285,7 +290,7 @@ def owed(sid):
                                         f"Then {say}: `Skills: NAME, NAME` or `Skills: none, because ...`. Only when you answered without words: {command(sid, 'skills')} NAME, or none \"why\"."))
         for name in missing(sid):
             out.append((f"{name} was named, not opened", f"the answer names {name}, but it wasn't opened for this message. Open it with the Skill tool, do what it says, and correct the answer where that changes it. "
-                                                         f"If it has no place here after all, take it out of the line: {say}."))
+                                                         f"If the Skill tool can't open it, {instead(name)}. If it has no place here after all, take it out of the line: {say}."))
     last = now.get("verdict") or {}
     if last.get("says") == "repair" and skill_enabled(sid, "cobra"):
         if last["looks"] < LOOKS:

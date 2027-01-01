@@ -103,6 +103,16 @@ class Routing(unittest.TestCase):
         self.say("where is it")
         self.assertEqual(self.closes("Skills: none, because you only ask where it is.\n\nOn your desk."), "")
 
+    def test_reading_the_page_counts_when_the_app_cannot_open_a_skill(self):
+        self.say("What is the best tool for graphs?")
+        self.assertIn("skills/x1/SKILL.md, which counts too", self.closes("Skills: x1\n\nUse ECharts."))
+        for page in ("x1", "cobra"):
+            self.hook("rules.py", hook_event_name="PostToolUse", tool_name="Read", tool_input={"file_path": f"C:\\pack\\skills\\{page}\\SKILL.md"}, tool_response={})
+        told = self.closes("Skills: x1, cobra\n\nUse ECharts.")
+        self.assertNotIn("x1 was named", told)
+        self.assertIn("names cobra", told)                      # the maker reading her page is no second pair of eyes
+        self.assertIn("leave it out of the line", told)
+
     def test_how_an_answer_names_its_skills(self):
         sys.path.insert(0, str(HOOKS))
         import route
