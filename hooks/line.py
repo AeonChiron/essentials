@@ -2,7 +2,9 @@
 """The line: every open request of a claude.ai project in one numbered order, in a plain file that all its chats share.
 
     python -I line.py show                                      the whole line
-    python -I line.py add "what they want"                      at the end, before any work on it starts; prints its number
+    python -I line.py add "what they want" ["and this"] ...     at the end, before any work on it starts; prints the numbers
+    python -I line.py word N "what they want now"               they changed the request itself
+    python -I line.py aside "why"                               this message's work is no request of its own, so it needs no number
     python -I line.py now N --thread "this thread's title"      this thread starts on it
     python -I line.py set N next|needs|unproven|done|parked|past ["what is missing, where it can be used, or what replaced it"]
     python -I line.py move N TO --said "their words"            only the person changes the order
@@ -12,8 +14,10 @@ request that is free, unless --said holds the person's words for it. `done` mean
 needs the request that replaced it. Rows stay, so a number keeps its meaning. A page that shows the
 line to the person is a copy of this file.
 
-The file is essentials/line.md in the project's files. Without it nothing here costs anything; `add` begins it.
+The file is essentials/line.md in the project's files; `add` begins it. The first change of a chat for a message waits once until the chat has
+a request on Now (rules.py asks `ask` below), so work that isn't in the line gets noticed.
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -50,12 +54,39 @@ def tidy(words):
     return " ".join(config.hide(words).split()).replace(" | ", " / ")[:300]
 
 
-def note():
-    """What the question for each message adds, in a project that keeps a line."""
-    path = file()
-    if not path or not path.is_file():
+def command():
+    return f"{config.python()} -I \"{Path(__file__).resolve().as_posix()}\""
+
+
+def note(sid):
+    """What the question for each message adds in a claude.ai project. The long command comes once, and again after a summary of the chat."""
+    if not file():
         return ""
-    return f"\nA new request goes in the line before any work on it, and they hear its number: {config.python()} -I \"{Path(__file__).resolve().as_posix()}\" add \"what they want\"."
+    now = config.note_file(sid)
+    part = (now.get("summaries") or 0) + 1
+    if now.get("line_told") == part:
+        return "\nNew requests go in the line first (line.py add); they hear the numbers."
+    config.note_file(sid, line_told=part)
+    return f"\nNew requests go in the line before any work, and they hear the numbers: {command()} add \"what they want\" \"and this\"; then `now N --thread \"this thread's title\"` on the one you start."
+
+
+def ask(sid):
+    """Why the first change for a message waits: this chat works on nothing in the line. Asked once for each message."""
+    if not file():
+        return ""
+    now = config.note_file(sid)
+    message = now.get("message") or 0
+    if message in (now.get("aside"), now.get("line_asked")) or any(r["state"] == "Now" and r["what"] == now.get("line") for r in read()):
+        return ""
+    config.note_file(sid, line_asked=message)
+    return (f"Which request in the line is this? {command()} show; `add` it if it isn't there, then `now N --thread \"this thread's title\"`. One at a time: finish or set the last one first. "
+            "If this is no request of its own, `aside \"why\"`. Then run this call again.")
+
+
+def chat(**new):
+    """This chat's own note, when the app says which chat a command runs in."""
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    return config.note_file(sid, **new) if re.fullmatch(r"[\w-]+", sid) else {}
 
 
 def start(items, n, thread, said):
@@ -81,18 +112,25 @@ def change(verb, plain, thread="", said=""):
         items = read()
         n = int(plain[0]) if verb != "add" and plain[0].isdigit() else 0
         if verb == "add":
-            what = tidy(plain[0])
-            known = next((i for i, r in enumerate(items, 1) if r["what"].casefold() == what.casefold()), 0)
-            if known:
-                return f"it is in the line already: {known}", ""
-            items.append({"state": "Next", "what": what, "thread": thread, "note": ""})
-            n = len(items)
+            new = []
+            for what in map(tidy, plain):
+                known = next((i for i, r in enumerate(items, 1) if r["what"].casefold() == what.casefold()), 0)
+                if known and len(plain) == 1:
+                    return f"it is in the line already: {known}", ""
+                if not known:
+                    items.append({"state": "Next", "what": what, "thread": thread, "note": ""})
+                new.append(known or len(items))
         elif not 1 <= n <= len(items):
             return f"there is no number {plain[0]}; the line has {len(items)}", ""
         elif verb == "now":
             problem = start(items, n, thread, said)
             if problem:
                 return problem, ""
+            chat(line=items[n - 1]["what"])
+        elif verb == "word":
+            if chat().get("line") == items[n - 1]["what"]:
+                chat(line=tidy(plain[1]))
+            items[n - 1]["what"] = tidy(plain[1])
         elif verb == "set":
             if plain[1] not in STATES or plain[1] == "now":
                 return "the state is next, needs, unproven, done, parked or past; `now` is a command of its own", ""
@@ -106,7 +144,8 @@ def change(verb, plain, thread="", said=""):
             n = int(plain[1])
         file().parent.mkdir(parents=True, exist_ok=True)
         file().write_text(TOP + text(items), encoding="utf-8", newline="\n")
-        return "", text(items).splitlines()[n - 1]
+        rows = text(items).splitlines()
+        return "", "\n".join(rows[i - 1] for i in (new if verb == "add" else [n]))
 
 
 def main(argv):
@@ -120,7 +159,9 @@ def main(argv):
         sys.exit("there is no line here: it belongs to a claude.ai project, where chats share files. On a computer, memory-engine keeps the requests of each project")
     if verb == "show" and not plain:
         return print(text(read()).strip() or "the line is empty")
-    if (verb, len(plain)) not in (("add", 1), ("now", 1), ("set", 2), ("set", 3), ("move", 2)) or not all(p.strip() for p in plain):
+    if verb == "aside" and len(plain) == 1 and plain[0].strip():
+        return print("Noted." if chat(aside=chat().get("message") or 0) else "this app doesn't say which chat this is; go on")
+    if (verb, 1 if verb == "add" and plain else len(plain)) not in (("add", 1), ("now", 1), ("word", 2), ("set", 2), ("set", 3), ("move", 2)) or not all(p.strip() for p in plain):
         sys.exit(__doc__)
     problem, told = change(verb, plain, given.get("--thread", ""), given.get("--said", ""))
     return sys.exit(problem) if problem else print(told)

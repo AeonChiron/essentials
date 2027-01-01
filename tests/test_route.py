@@ -82,10 +82,10 @@ class Routing(unittest.TestCase):
         told = self.say("The save button does nothing when I click it, can you look?")
         self.assertIn("Which skill does this message need?", told)
         question = told[told.index("Which skill"):].split("If this message corrects")[0]
-        self.assertLess(len(question), 800)                     # about 200 tokens, with every message
+        self.assertLess(len(question), 680)                     # about 160 tokens, with every message
         self.mode("custom", "coordinator", "bug-free")
         told = self.say("And the second button too")
-        self.assertIn("something broken: bug-free", told)
+        self.assertIn("bug-free: something broken", told)
         self.assertNotIn("x1", told)                            # only what is on
 
     def test_a_named_skill_has_to_be_opened_for_this_message(self):
@@ -111,7 +111,7 @@ class Routing(unittest.TestCase):
         told = self.closes("Skills: x1, cobra\n\nUse ECharts.")
         self.assertNotIn("x1 was named", told)
         self.assertIn("names cobra", told)                      # the maker reading her page is no second pair of eyes
-        self.assertIn("leave it out of the line", told)
+        self.assertIn("take her out of the line", told)
 
     def test_how_an_answer_names_its_skills(self):
         sys.path.insert(0, str(HOOKS))
@@ -255,13 +255,34 @@ class Routing(unittest.TestCase):
         picture = {"attached_outputs": [{"kind": "file", "ref": "/mnt/project-files/lobby.png"}]}
         self.project("Show me the lobby")
         self.posts("Skills: none, because you asked to see it.", **picture)
-        self.assertIn("lobby.png and cobra hasn't looked", self.stop()["reason"])
+        self.assertIn("lobby.png and there is no verdict of cobra", self.stop()["reason"])
         self.route("skills", "none", "a small tweak on the way")
         self.assertEqual(self.stop(), {})
+        (self.dir / "lobby.png").write_text("x")
         self.project("Show me the whole new lobby")
-        self.opens("cobra")
+        self.opens("cobra")                                     # opened while nothing was there yet: no look at the picture
         self.posts("Skills: cobra\n\nHere.", **picture)
+        self.assertIn("no verdict of cobra", self.stop()["reason"])
+        self.cobra("good", thing="lobby.png")                   # a late look counts too
         self.assertEqual(self.stop(), {})
+        self.project("And the menu")
+        self.opens("cobra")
+        self.cobra("good", thing="lobby.png")
+        self.posts("Skills: cobra\n\nHere.", **picture)        # judged first, shown after
+        self.assertEqual(self.stop(), {})
+        self.project("And the menu now")
+        self.opens("cobra")
+        self.cobra("good", thing="lobby.png")
+        self.posts("Skills: cobra\n\nHere.", attached_outputs=[{"kind": "file", "ref": "/mnt/project-files/menu.png"}])
+        self.assertIn("menu.png", self.stop()["reason"])        # another picture needs its own look
+        self.project("A page then")
+        self.opens("cobra")
+        self.cobra("good", thing="lobby.png")
+        page = {"attached_outputs": [{"kind": "frame", "ref": "https://claude.ai/x", "title": "Lobby"}]}
+        self.posts("Skills: cobra\n\nHere.", **page)
+        self.assertEqual(self.stop(), {})
+        self.posts("Skills: cobra\n\nAnd a second.", **page)
+        self.assertIn("no verdict of cobra", self.stop()["reason"])
         self.project("Give me the zip")
         self.posts("Skills: none, because you only want the file.", attached_outputs=[{"kind": "file", "ref": "/mnt/project-files/app.zip"}])
         self.assertEqual(self.stop(), {})
@@ -282,7 +303,8 @@ class Routing(unittest.TestCase):
         self.assertIn("no line here", line("show")[1])                                  # on a computer memory-engine has them
         self.env["CLAUDE_CODE_ENTRYPOINT"] = "remote_projects"
         self.note("p", greeted=True, skill_mode="auto")
-        self.assertNotIn("line.py", self.chat("p", "Hello", project=True))              # it costs nothing until there is one
+        self.assertIn("/hooks/line.py\" add", self.chat("p", "Hello", project=True))    # the whole command once, also before there is a line
+        self.assertNotIn("/hooks/line.py", self.chat("p", "Hello there", project=True))
         for i, what in enumerate(("Request log", "Left menu", "Soft sounds | quiet"), 1):
             self.assertIn(f"{i}. [Next]", line("add", what)[1])
         self.assertIn("already: 2", line("add", "left menu")[1])
@@ -300,6 +322,33 @@ class Routing(unittest.TestCase):
         self.assertNotEqual(line("move", "3", "1")[0], 0)                                # the order is the person's
         self.assertIn("1. [Now] Soft sounds / quiet", line("move", "3", "1", "--said", "sounds first please")[1])
         self.assertEqual(len(line("show")[1].splitlines()), 3)
+        self.assertEqual(len(line("add", "One", "left MENU", "Two")[1].splitlines()), 3)  # several at once, and what is there keeps its number
+        self.assertIn("4. [Next] One more", line("word", "4", "One more")[1])
+
+    def test_a_change_waits_until_the_work_is_in_the_line(self):
+        self.env.update(CLAUDE_CODE_ENTRYPOINT="remote_projects", CLAUDE_CODE_SESSION_ID="s")
+        line = lambda *a: self.cli("line.py", *a)[1]
+        self.project("Make the lobby")
+        self.opens("x1")
+        self.assertIn("Which request in the line", self.edit())
+        self.assertEqual(self.edit(), "")                       # asked once, never a wall
+        line("add", "Lobby", "Menu")
+        line("now", "1", "--thread", "Build")
+        self.project("A bit bigger")
+        self.opens("x1")
+        self.assertEqual(self.edit(), "")
+        line("word", "1", "Bigger lobby")
+        self.project("And bolder")
+        self.opens("x1")
+        self.assertEqual(self.edit(), "")
+        line("set", "1", "done", "in the app")
+        self.project("Go on")
+        self.opens("x1")
+        self.assertIn("Which request in the line", self.edit())
+        self.project("Fix that typo")
+        self.opens("x1")
+        line("aside", "a typo in what is there")
+        self.assertEqual(self.edit(), "")
 
     def test_requests_added_side_by_side_are_all_kept(self):
         self.env["CLAUDE_CODE_ENTRYPOINT"] = "remote_projects"

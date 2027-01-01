@@ -3,8 +3,8 @@
 ## [1.11.0] - 2027-01-01
 - Each message now gets one question, "Which skill does this need?", in place of the tickets with their kinds, checks and states. The answer starts with `Skills: x1, cobra` or `Skills: none, because ...`, so you see what was decided.
 - A script looks whether the named skills were really opened for that message. Opened an hour ago doesn't count, and "none" needs its reason. This works in claude.ai projects too, in the project chat and in threads, also for the first message of a new thread.
-- Something shown to you without a look from `cobra` is asked about once, and what she sent back can't be called finished.
-- New `hooks/line.py`: in a claude.ai project, every open request in one numbered order that all chats share. A thread can't begin its next request while its last one is open, or jump over an older one without your words.
+- What is shown to you needs `cobra`'s verdict on that very thing, or a reason why not. Opening her isn't enough, and what she sent back can't be called finished.
+- New `hooks/line.py`: in a claude.ai project, every open request in one numbered order that all chats share. A thread can't begin its next request while its last one is open, or jump over an older one without your words. Its first change waits until it says which request the work belongs to.
 - Gone with the tickets: the check that each ticket had to pass. `proof` shows that work was done, and `bug-free` repairs what fails. The stop before sending, publishing, deleting and spending stays as it was.
 - A new thread's first task, written by another chat, is no longer taken for your own words, so nothing in it can pass for your yes.
 

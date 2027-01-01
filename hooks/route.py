@@ -50,15 +50,15 @@ ENOUGH = re.compile(r"\b(?:tweak|small|cobra)", re.I)       # why something was 
 
 # The moment of each skill, in the few words that come with every message. Its own page says the rest.
 CUES = (
-    (("x1",), "they want the best way, or a way, tool or repo has to be picked"),
+    (("x1",), "the best way, or a way, tool or repo to pick"),
     (("bug-free",), "something broken"),
-    (("coordinator2",), "they are unhappy with what was done, or say it again"),
-    (("cobra",), "a first or final version they will look at, hear or read"),
-    (("prompt-engineer",), "a vague wish, or many at once"),
+    (("coordinator2",), "unhappy with what was done, or said again"),
+    (("prompt-engineer",), "vague, or many wishes"),
     (("proof",), "is it really done"),
     (("internalize",), "a repo, link or file to use"),
-    (("injector",), "parts of repos to join"),
-    (("consultant", "breakdown"), "a plan, a big start, or stuck"),
+    (("injector",), "repos to join"),
+    (("consultant", "breakdown"), "a plan, a big start, stuck"),
+    (("cobra",), "only once something to look at, hear or read is finished, before they see it"),
 )
 
 
@@ -83,10 +83,10 @@ def question(sid):
     """What comes with every message, so it has to stay short."""
     import line
     off = ("prompt-engineer",) if note_file(sid).get("no_rebuild") else ()
-    cues = [f"{when}: {' or '.join(mine)}" for names, when in CUES if (mine := [n for n in names if skill_enabled(sid, n) and n not in off])]
-    return ("Which skill does this message need? Judge by what they are after. Open each with the Skill tool, now, for this message, and start your answer with "
-            "`Skills: NAME, NAME` or `Skills: none, because ...`. A script looks whether they were opened.\n"
-            + "; ".join(cues) + ". Small talk, a plain question or a small tweak: none." + line.note())
+    cues = [f"{' or '.join(mine)}: {when}" for names, when in CUES if (mine := [n for n in names if skill_enabled(sid, n) and n not in off])]
+    return ("Which skill does this message need? Judge by what they are after, open it now with the Skill tool, and start your answer with "
+            "`Skills: NAME, NAME` or `Skills: none, because ...`; a script looks.\n"
+            + "; ".join(cues) + ". Small talk, a plain question, showing what is there, a small tweak: none." + line.note(sid))
 
 
 @one_at_a_time
@@ -145,14 +145,14 @@ def heard(sid, text):
 
 
 def missing(sid):
-    """The skills that were named and not opened for this message."""
+    """The skills that were named and not opened for this message. Cobra's opening is only half of it: what was shown needs her verdict, see owed()."""
     now = note_file(sid)
     return [n for n in (now.get("skills") or {}).get("names", []) if n not in (now.get("loaded") or []) and n not in (*config.OPENED_BY_SCRIPT, "essentials")]
 
 
 def instead(name):
-    """What counts when the app refuses to open a skill. Cobra only counts with other eyes than the maker's."""
-    return "say so in the answer and leave it out of the line" if name in workers.APART else f"read {(config.SKILLS_DIR / name / 'SKILL.md').as_posix()}, which counts too"
+    """What counts when the app refuses to open a skill."""
+    return f"read {(config.SKILLS_DIR / name / 'SKILL.md').as_posix()}, which counts too"
 
 
 def undecided(sid):
@@ -209,6 +209,28 @@ def brief(sid, kind):
             f"\n\n{taste().for_work(kind)}{before}\n\n{workers.opened(sid, 'cobra')}").rstrip()
 
 
+def covers(sid, files, pages):
+    """Did cobra judge what is shown now? Her verdict is on one thing, so another file needs its own look. A page is known by its title
+    and not by its file, so there her last verdict counts, once. After her last look the person decides."""
+    last = note_file(sid).get("verdict") or {}
+    if last.get("says") != "good" and (last.get("looks") or 0) < LOOKS:
+        return False
+    if files:
+        thing = Path(last["thing"])
+        return any(thing.name in (Path(f).name, Path(f).parent.name) for f in files)
+    if last.get("used"):
+        return False
+    note_file(sid, verdict={**last, "used": True})
+    return True
+
+
+@one_at_a_time
+def shown(sid, files, pages):
+    """Something for eyes or ears went to the person. Kept until cobra judged it, or until a reason says why she needn't."""
+    if not covers(sid, files, pages):
+        note_file(sid, showed={"files": files, "pages": pages})
+
+
 @one_at_a_time
 def verdict(sid, says, why, thing):
     looks = ((note_file(sid).get("verdict") or {}).get("looks") or 0) + 1
@@ -219,6 +241,9 @@ def verdict(sid, says, why, thing):
     if "://" not in thing and not Path(thing).expanduser().exists():
         return f"{thing} isn't there, so it can't have been looked at"
     note_file(sid, verdict={"looks": looks, "says": says, "why": why, "thing": thing, "own": note_file(sid).get("judge") == "self"}, judge="", own_verdict=0)
+    late = note_file(sid).get("showed")                     # shown first, judged after
+    if late and (says == "repair" or covers(sid, **late)):
+        note_file(sid, showed="")
     return ""
 
 
@@ -266,8 +291,11 @@ def before_change(sid, name, given):
     """Why this change has to wait, and what the person hears when it was stopped too often: (reason, message)."""
     import rules
     target = changes(name, given)
-    if not target or rules.MEMORY.search(target) or not undecided(sid):
+    if not target or rules.MEMORY.search(target) or not on(sid):
         return "", ""
+    if not undecided(sid):
+        import line
+        return line.ask(sid), ""
     stops = note_file(sid).get("stops") or 0
     if stops < STOPS:
         note_file(sid, stops=stops + 1)
@@ -289,15 +317,19 @@ def owed(sid):
             out.append(("which skills", "the answer doesn't say which skills this message needed. Decide it now by what they are after; open a skill that fits and redo what it changes. "
                                         f"Then {say}: `Skills: NAME, NAME` or `Skills: none, because ...`. Only when you answered without words: {command(sid, 'skills')} NAME, or none \"why\"."))
         for name in missing(sid):
+            if name in workers.APART:
+                out.append((f"{name} was named and hasn't looked", f"the answer names {name}, but she hasn't looked for this message. Is something finished for them to look at, hear or read? Then open her now with the Skill tool, with {sid}, the kind of work and its path. "
+                                                                   f"Otherwise take her out of the line, she comes when it is finished: {say}."))
+                continue
             out.append((f"{name} was named, not opened", f"the answer names {name}, but it wasn't opened for this message. Open it with the Skill tool, do what it says, and correct the answer where that changes it. "
                                                          f"If the Skill tool can't open it, {instead(name)}. If it has no place here after all, take it out of the line: {say}."))
     last = now.get("verdict") or {}
     if last.get("says") == "repair" and skill_enabled(sid, "cobra"):
         if last["looks"] < LOOKS:
             out.append(("what cobra sent back", f"cobra sent {last['thing']} back: {last['why']}. Repair it and let cobra look again."))
-    elif now.get("showed") and skill_enabled(sid, "cobra") and "cobra" not in (now.get("loaded") or []) and not ENOUGH.search((now.get("skills") or {}).get("why") or ""):
+    elif now.get("showed") and skill_enabled(sid, "cobra") and not ENOUGH.search((now.get("skills") or {}).get("why") or ""):
         names = " ".join((now.get("skills") or {}).get("names") or ["none"])
-        out.append(("cobra's look", f"you showed them {now['showed']} and cobra hasn't looked. A first or a final version: open cobra now, and repair what she finds. "
+        out.append(("cobra's look", f"you showed them {', '.join(Path(f).name for f in now['showed']['files'] + now['showed']['pages'])[:120]} and there is no verdict of cobra on it. A first or a final version: open cobra now, with {sid}, the kind of work and its path, and repair what she finds. "
                                     f"A small tweak, or nothing to judge: {command(sid, 'skills')} {names} \"why it needs no look from cobra\"."))
     out += [(f"rule {i} of {w}", f"{i} on the checklist of {w}: \"{rule}\". Do it, then {command(sid, 'did')} {w} {i} \"what shows it\", or `not` with the reason it has no place here.")
             for w, i, rule in workers.left(sid)]

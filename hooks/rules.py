@@ -449,11 +449,12 @@ def answered(name, given, sid):
     """An answer or a page went to the person: which skills it names, and whether it shows something that cobra judges."""
     if POSTS.search(name):
         route.heard(sid, str(given.get("text", "")))
-    shown = [str(a.get("title") or a.get("ref", "")).rsplit("/", 1)[-1] for a in given.get("attached_outputs") or [] if isinstance(a, dict)
-             and (a.get("kind") == "frame" or a.get("kind") == "file" and TO_JUDGE.search(str(a.get("ref", ""))))]
-    shown += [str(given.get("title") or "a page")] if SHOWS.search(name) else []
-    if shown:
-        note_file(sid, showed=", ".join(shown)[:120])
+    given_out = [a for a in given.get("attached_outputs") or [] if isinstance(a, dict)]
+    files = [str(a["ref"]) for a in given_out if a.get("kind") == "file" and TO_JUDGE.search(str(a.get("ref", "")))]
+    pages = [str(a.get("title") or a.get("ref", "")) for a in given_out if a.get("kind") == "frame"]
+    pages += [str(given.get("title") or "a page")] if SHOWS.search(name) else []
+    if files or pages:
+        route.shown(sid, files, pages)
 
 
 def page_read(given):
