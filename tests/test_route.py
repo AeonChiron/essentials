@@ -95,6 +95,9 @@ class Routing(unittest.TestCase):
         self.assertIn("x1, but it wasn't opened", self.closes("**Skills:** x1, Cobra\n\nUse ECharts."))
         self.opens("x1")
         self.opens("cobra")
+        self.assertIn("no verdict of hers", self.closes("Skills: x1, Cobra\n\nUse ECharts."))     # opened, and judged nothing
+        (self.dir / "film.txt").write_text("one")
+        self.cobra("good")
         self.assertEqual(self.closes("Skills: x1, Cobra\n\nUse ECharts."), "")
         self.say("And the best one for maps?")
         self.assertIn("x1, but it wasn't opened", self.closes("Skills: x1\n\nUse Leaflet."))       # opened for the last message doesn't count

@@ -497,7 +497,7 @@ def main():
     prompt = words(raw)
     person = prompt or config.hide(route.person_in_wake(raw))
     handed_on = not person and bool(route.PASSED_ON.search(raw))
-    which = route.new_message(sid, person, project=not prompt, passed_on=handed_on) if (person or handed_on) and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
+    which = route.new_message(sid, person or raw, project=not prompt, passed_on=handed_on) if (person or handed_on) and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
     if (person or handed_on) and not prompt and (which or config.greeting(sid)):       # a message in a project: only the question works there, the other notes need the chat's record
         config.note_file(sid, long=handed_on or long_message(person), asked=False, plan=False)
         say("\n".join([*first_words(sid), *filter(None, [which, size.reminder(sid)])]))

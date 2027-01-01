@@ -146,9 +146,10 @@ def heard(sid, text):
 
 
 def missing(sid):
-    """The skills that were named and not opened for this message. Cobra's opening is only half of it: what was shown needs her verdict, see owed()."""
+    """The skills that were named and not opened for this message. For cobra only her verdict counts."""
     now = note_file(sid)
-    return [n for n in (now.get("skills") or {}).get("names", []) if n not in (now.get("loaded") or []) and n not in (*config.OPENED_BY_SCRIPT, "essentials")]
+    done = {*(now.get("loaded") or []), *config.OPENED_BY_SCRIPT, "essentials"} - set(workers.APART) | (set(workers.APART) if now.get("verdict") else set())
+    return [n for n in (now.get("skills") or {}).get("names", []) if n not in done]
 
 
 def instead(name):
@@ -319,7 +320,7 @@ def owed(sid):
                                         f"Then {say}: `Skills: NAME, NAME` or `Skills: none, because ...`. Only when you answered without words: {command(sid, 'skills')} NAME, or none \"why\"."))
         for name in missing(sid):
             if name in workers.APART:
-                out.append((f"{name} was named and hasn't looked", f"the answer names {name}, but she hasn't looked for this message. Is something finished for them to look at, hear or read? Then open her now with the Skill tool, with {sid}, the kind of work and its path. "
+                out.append((f"{name} was named and hasn't looked", f"the answer names {name}, but there is no verdict of hers for this message. Is something finished for them to look at, hear or read? Then open her now with the Skill tool, with {sid}, the kind of work and its path. "
                                                                    f"Otherwise take her out of the line, she comes when it is finished: {say}."))
                 continue
             out.append((f"{name} was named, not opened", f"the answer names {name}, but it wasn't opened for this message. Open it with the Skill tool, do what it says, and correct the answer where that changes it. "
