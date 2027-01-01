@@ -96,6 +96,7 @@ def new_message(sid, prompt, project=False, passed_on=False):
     import user_prompt as up
     before = note_file(sid)
     prompt = config.hide(prompt)
+    note_file(sid, handed_over=prompt[:6000] if passed_on else "")
     if not passed_on:
         asked = (before.get("no_return") or {}).get("call") or ""        # the step that was stopped last: a plain yes now answers that one
         note_file(sid, said=[*(before.get("said") or []), prompt[:6000]][-SAID:], yes="", no_return={}, asked_call=asked,
@@ -206,7 +207,7 @@ def brief(sid, kind):
     last = now.get("verdict") or {}
     before = f"\n\nYour last findings, look {last['looks']}, on {last['thing']}:\n{last['why']}" if last else ""
     return ("The person wrote, newest last:\n" + "\n---\n".join(now.get("said") or ["(nothing of theirs reached this chat itself; take their words from the request)"]) +
-            f"\n\n{taste().for_work(kind)}{before}\n\n{workers.opened(sid, 'cobra')}").rstrip()
+            (f"\n\nWhat another chat handed over for this work:\n{now['handed_over']}" if now.get("handed_over") else "") + f"\n\n{taste().for_work(kind)}{before}\n\n{workers.opened(sid, 'cobra')}").rstrip()
 
 
 def covers(sid, files, pages):
@@ -295,7 +296,7 @@ def before_change(sid, name, given):
         return "", ""
     if not undecided(sid):
         import line
-        return line.ask(sid), ""
+        return line.ask(sid)
     stops = note_file(sid).get("stops") or 0
     if stops < STOPS:
         note_file(sid, stops=stops + 1)

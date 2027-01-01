@@ -21,7 +21,7 @@ The person wants the right skill for the job, but often doesn't know it exists. 
 - **How something should be from now on** is a rule. [three-layers.md](../coordinator2/references/three-layers.md) says how far it reaches and where it lives.
 - **Each worker has a checklist** of the rules the person made for it. It arrives when that skill opens, and a script asks for each rule before you finish: `route.py did`, or `not` with the reason. `hooks/workers.py show` prints them all, and the person can open the same pages.
 - A script stops sending, publishing, deleting for good and spending until the person's own words for it are there.
-- In a claude.ai project, `hooks/line.py` keeps every open request in one numbered order that all its chats share. A request goes in before work on it starts, and a thread begins its next one when the last is done or waits for the person. A script asks once, at the first change for a message, which number the work belongs to.
+- In a claude.ai project, `hooks/line.py` keeps every open request in one numbered order that all its chats share. A request goes in before work on it starts, and a thread begins its next one when the last is done or waits for the person. A script holds the first change for a message until it knows which number the work belongs to.
 
 **In auto,** open the skill when its moment comes, and say so in one line. Don't ask first.
 

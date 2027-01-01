@@ -14,8 +14,8 @@ request that is free, unless --said holds the person's words for it. `done` mean
 needs the request that replaced it. Rows stay, so a number keeps its meaning. A page that shows the
 line to the person is a copy of this file.
 
-The file is essentials/line.md in the project's files; `add` begins it. The first change of a chat for a message waits once until the chat has
-a request on Now (rules.py asks `ask` below), so work that isn't in the line gets noticed.
+The file is essentials/line.md in the project's files; `add` begins it. A change waits until the chat has a request on Now, or says
+why its work is none (rules.py asks `ask` below). After three times the work goes on and the person hears it.
 """
 import os
 import re
@@ -26,6 +26,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 
+STOPS = 3                   # how often a change outside the line is stopped for one message
 STATES = {"now": "Now", "next": "Next", "needs": "Needs you", "unproven": "Not proven", "done": "Done", "parked": "Parked", "past": "Moved past"}
 SHOWN = {"done": "where the person can use it. Built but not seen working for real is `unproven`", "past": "which newer request replaced it"}
 LINE = re.compile(r"^\d+\. \[(" + "|".join(STATES.values()) + r")\] (.+?)(?: \| thread: (.+?))?(?: \| note: (.+))?$")
@@ -71,16 +72,20 @@ def note(sid):
 
 
 def ask(sid):
-    """Why the first change for a message waits: this chat works on nothing in the line. Asked once for each message."""
+    """Why a change waits, and what the person hears when it was stopped too often: this chat works on nothing in the line. (reason, message)"""
     if not file():
-        return ""
+        return "", ""
     now = config.note_file(sid)
     message = now.get("message") or 0
-    if message in (now.get("aside"), now.get("line_asked")) or any(r["state"] == "Now" and r["what"] == now.get("line") for r in read()):
-        return ""
-    config.note_file(sid, line_asked=message)
+    asked, times = now.get("line_asked") or (0, 0)
+    times = times if asked == message else 0
+    if message == now.get("aside") or times > STOPS or any(r["state"] == "Now" and r["what"] == now.get("line") for r in read()):
+        return "", ""
+    config.note_file(sid, line_asked=(message, times + 1))
+    if times == STOPS:
+        return "", "Claude works on something that isn't marked as its current request in the line, and was stopped three times for it. The work goes on."
     return (f"Which request in the line is this? {command()} show; `add` it if it isn't there, then `now N --thread \"this thread's title\"`. One at a time: finish or set the last one first. "
-            "If this is no request of its own, `aside \"why\"`. Then run this call again.")
+            "If this is no request of its own, `aside \"why\"`. Then run this call again."), ""
 
 
 def chat(**new):
