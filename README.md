@@ -1,6 +1,6 @@
 # Essentials
 
-**Version 1.10.0** — A Claude Code plugin of 17 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
+**Version 1.11.0** — A Claude Code plugin of 17 cooperating skills that turn rough messages into clear prompts, keep project memory in plain files outside the conversation, verify finished work with recorded evidence, debug root causes, and control context cost.
 
 Pairs with **Essentials Design** (companion visual design plugin).
 
@@ -31,7 +31,7 @@ The skills work everywhere. The automatic parts, such as the settings line and t
 
 Essentials separates **events**, **triggers**, **judgment**, **computation**, and **storage**:
 
-- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart`, tool calls and `Stop` via `rules.py`, `UserPromptSubmit` via `user_prompt.py`, tickets for each message via `route.py`) that run outside the model.
+- **Hooks** (`hooks/`): Deterministic triggers (`SessionStart`, tool calls and `Stop` via `rules.py`, `UserPromptSubmit` via `user_prompt.py`, one question for each message, which skill it needs, via `route.py`) that run outside the model.
 - **Skills** (`skills/`): 17 focused skills loaded only when needed.
 - **Scripts**: Python standard-library-only scripts (`memory.py`, `proof.py`, `cost.py`, `measure.py`, etc.) for deterministic checks, retrieval, and cost calculations.
 - **Files**: Plain-text project folders for persistent state, checks, handoffs, and sources.
@@ -92,7 +92,8 @@ Then install or point Claude Code to the plugin directory according to your Clau
 │   ├── hooks.json           # Which events run the hooks
 │   ├── config.py            # Each person's settings: usual, for one project, or just for one chat
 │   ├── user_prompt.py       # Transcript inspection, sizing, and reminders
-│   ├── route.py             # Sorts each message and holds its ticket until the check passes
+│   ├── route.py             # Asks which skill each message needs, and looks whether it was opened
+│   ├── line.py              # The open requests of a claude.ai project, in one order
 │   ├── size.py              # Knows how big a chat is and when a new one costs less
 │   ├── workers.py           # The checklist of rules for each skill
 │   ├── certify.py           # Checks that a rule is remembered, well placed and worded for its model

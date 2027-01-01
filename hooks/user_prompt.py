@@ -7,7 +7,7 @@ Reads the chat transcript tail at most once per message, and stays silent when t
 - Saves handed-over repos, package links, or long pasted text to Projects/_handed-over/ and nudges internalize.
 - On idle big chats: blocks once, writes a handoff note, and offers a new tab (zero tokens spent).
 - On active big chats: calculates whether a new chat costs less and injects a one-line handoff note.
-- Asks for a ticket for each message of the person (route.py), also inside a claude.ai project.
+- Asks with each message which skill it needs (route.py), also inside a claude.ai project and for work another chat hands over.
 - Reminds Claude when a project chat isn't filed.
 
 A fault never loses a message: the message goes on, and the person hears once that a check didn't run.
@@ -49,7 +49,7 @@ NOT_A_PERSON = (
     "<agent-message", "<<", "Another Claude session", "[Request interrupted", "Stop hook feedback",
     "Base directory for this skill", "This session is being continued", "Caveat:", "[auto-continue]",
     "Background (from the session that started this one)", "Written by Claude",
-    "<wake", "<relay", "<project_claude_message", "A message arrived in the bound thread",
+    "<wake", "<relay", "<project_claude_message", "A message arrived in the bound thread", "A message from this project", "A message from another thread",
 )
 REPO = re.compile(r"(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|huggingface\.co)/[\w.-]+/[\w.-]+", re.I)
 PACKAGE = re.compile(r"npmjs\.com/package/|pypi\.org/project/|/plugin (?:install|marketplace)|claude plugin|\.(?:skill|plugin)\b", re.I)
@@ -496,10 +496,11 @@ def main():
         size.add(sid, raw)
     prompt = words(raw)
     person = prompt or config.hide(route.person_in_wake(raw))
-    ticket = route.new_message(sid, person, project=not prompt) if person and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
-    if person and not prompt and (ticket or config.greeting(sid)):       # a message in a project: only the sorting works there, the other notes need the chat's record
-        config.note_file(sid, long=long_message(person), asked=False, plan=False)
-        say("\n".join([*first_words(sid), *filter(None, [ticket, size.reminder(sid)])]))
+    handed_on = not person and bool(route.PASSED_ON.search(raw))
+    which = route.new_message(sid, person, project=not prompt, passed_on=handed_on) if (person or handed_on) and isinstance(sid, str) and re.fullmatch(r"[\w-]+", sid) else ""
+    if (person or handed_on) and not prompt and (which or config.greeting(sid)):       # a message in a project: only the question works there, the other notes need the chat's record
+        config.note_file(sid, long=handed_on or long_message(person), asked=False, plan=False)
+        say("\n".join([*first_words(sid), *filter(None, [which, size.reminder(sid)])]))
         return
     if not prompt or not isinstance(sid, str) or not re.fullmatch(r"[\w-]+", sid):
         return
@@ -522,7 +523,7 @@ def main():
         more = reminders(prompt, sid, transcript)
         if more is None:            # the message was stopped, and the person was told why
             return
-        notes += [ticket] * bool(ticket) + more
+        notes += [which] * bool(which) + more
     if notes:
         say("\n".join(notes))
 

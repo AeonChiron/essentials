@@ -4,8 +4,8 @@
     python -I certify.py FILE "words of the rule" --for claude|gpt|any [--always "why every chat has to read it"] [--test NAME]
 
 It answers what a file can answer, so it costs one command and no second chat: whether the words are there, what opens that file
-and when, how many tokens it takes there, and whether the rule names a model it isn't meant for. route.py runs it by itself when a
-lasting rule is closed. Whether the wording is good stays with prompt-engineer, whose page has to be open for it. Work that people
+and when, how many tokens it takes there, and whether the rule names a model it isn't meant for. coordinator2 runs it when a lasting
+rule was written. Whether the wording is good stays with prompt-engineer, whose page has to be open for it. Work that people
 look at still gets cobra's whole look.
 
 A rule inside a script is only kept when the script works, so it also needs --test: the name of the test that shows it, which is run
@@ -63,8 +63,6 @@ def opens(path):
     if "skills" in parts and name == "SKILL.md":
         skill = path.parent.name
         return f"when {skill} opens" + (", which is at the start of real work" if skill in ALWAYS_OPEN else ""), "work"
-    if name == "routes.md":
-        return "one route at a time, printed by a script for each ticket", "step"
     if "skills" in parts and linked(path):
         return f"when {parts[parts.index('skills') + 1]} reaches the step that names it", "step"
     if name in ("CONTEXT.md", "MEMORY.md", "commands.md", "lessons.md") or "threads" in parts or "memory" in parts:
@@ -133,7 +131,9 @@ def main(argv):
     problems, found = look(*argv, given["--for"], given.get("--always", ""), given.get("--test", ""))
     if problems:
         sys.exit("NOT CERTIFIED: " + "; ".join(problems) + ".")
-    print("COBRA CERTIFIED. " + found)
+    import workers
+    workers.certified(Path(argv[0]).expanduser().resolve(), argv[1])
+    print("COBRA CERTIFIED. " + found + " Say so to the person.")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """Hard limit for Director: at most 6 replies in a row without progress, and 24 in all, then control returns to the person.
-Progress is a ticket whose check passed (hooks/route.py counts them), so a run that gets somewhere isn't cut off."""
+Progress is a check of `proof` that passed (hooks/rules.py counts them), so a run that gets somewhere isn't cut off."""
 import hashlib, json, os, sys, tempfile
 from pathlib import Path
 

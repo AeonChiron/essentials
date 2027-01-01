@@ -16,6 +16,20 @@ Open this for every lesson, before deciding where it goes.
 3. Split a lesson that has parts in several layers. "The pause before 'Your age' went from 2.25 to 0.61 seconds, and then it was too short" gives three: a small request gets a small change (everywhere), a small pause change is 0.3 to 0.6 seconds (AI films), and this pause stays at 1.26 (only this film).
 4. In doubt between two, take the narrower one. It moves up when it is needed in a second project or a second kind of work.
 
+## Where a rule lives
+
+A rule has one home. First search the pages that could hold it already, and change that line instead of adding a second one. Their newest word wins over an older rule; ask only when it would undo a safety rule or a decision they made on purpose.
+
+| It must | Its home |
+|---|---|
+| hold in this project only | the project's memory, by `memory-engine`; in a claude.ai project, its memory folder |
+| be done by one skill each time it works | that worker's checklist: `hooks/workers.py add WORKER claude\|gpt\|any "the rule" --said "their words"`. A script asks for it before Claude finishes |
+| guide one job of a skill | that skill, at the step where it matters |
+| hold in every chat, in a line or two | the checklist of `everyone`, five rules at most, because every chat pays for it |
+| happen every time, without judgement | a hook or a script; text can be skipped |
+
+Mark it for the model they were talking about, and `any` only when it holds for every model. Then take the message that led to it, and see that the new text would have made it go right. Last, run `hooks/certify.py FILE "words of the rule" --for claude|gpt|any`: cobra's short look at whether it will be remembered, sits in the right place, and is worded for its model. A rule in a script also needs `--test NAME`. When it is refused, move or reword the rule. `COBRA CERTIFIED` is a mark apart from done; tell the person both.
+
 ## What every lesson holds
 
 - **They said:** their words with the time, and how many times they had to say it.

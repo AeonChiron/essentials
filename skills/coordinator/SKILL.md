@@ -7,19 +7,21 @@ description: "Keeps the right skill within reach. Use at the start of real work,
 
 The person wants the right skill for the job, but often doesn't know it exists. You notice the moment, so they never have to think about it. A note in the chat says how skills run here: auto or custom, and which are on.
 
-## 1. Sort the message, then act by the mode
+## 1. Which skill does this message need?
 
-**Every message of theirs is sorted before you work on it:** what kind it is, what kind of that, which skill leads, and what will show that it worked. You judge, and `route.py take` writes it down as a ticket and prints the route. A question you only answer needs none. A clarification halfway goes through the same door as the first request.
+**Every message of theirs gets this question before you work on it,** and the answer starts with what you decided: `Skills: x1, cobra`, or `Skills: none, because ...`. Judge by what they are after, not by their words: "the button is ugly" is a correction, "the button does nothing" is a fault, and "buttons should always be round" is a rule.
 
-- A script stops the first change without a ticket, and won't let you finish while one is open.
-- **A failed check stops the line.** Fix it before anything else starts. Don't soften the check, and don't drop it without telling them.
-- **They make only the decisions that are theirs:** taste, money, risk, something public, or what only they know. For anything else take the choice you would recommend, say so in a line, and go on. `wait` holds a ticket for them; their next message opens it again.
-- What someone will look at or read isn't closed until `cobra` called it good. For a small correction it is enough to name the weakest point and repair it.
+- **Open what you name, for this message.** A page you opened an hour ago for something else no longer steers the work. A script looks, in a project chat too, and sends you back when a name was only written down.
+- **None is a good answer** for small talk, a plain question or a small tweak. If you would do the job just as well without a skill, bring in none, and give the real reason, because they read it.
+- **Several wishes in one message** can need several skills. Name the ones that change a result, and load each when its part begins.
+- **Cobra looks at first versions and final ones.** A tweak on the way to them can go without her.
+- **They make only the decisions that are theirs:** taste, money, risk, something public, or what only they know. For anything else take the choice you would recommend, say so in a line, and go on.
+- **What rests on taste never starts from nothing.** Before the first version of a design, a film or anything else where they decide what is beautiful, show real examples that are already online, which really differ, each with the one idea worth borrowing. Then stop: which ones to build on is their choice, also in a run by `director`. Examples they brought and a look that is already theirs count.
+- **Something new that others have needed too,** such as a program, a feature or a skill, starts with a search for open source that already does it well: recent releases, tests that pass, a licence that allows it. Use it or build on it, and write only what is left.
+- **How something should be from now on** is a rule. [three-layers.md](../coordinator2/references/three-layers.md) says how far it reaches and where it lives.
 - **Each worker has a checklist** of the rules the person made for it. It arrives when that skill opens, and a script asks for each rule before you finish: `route.py did`, or `not` with the reason. `hooks/workers.py show` prints them all, and the person can open the same pages.
 - A script stops sending, publishing, deleting for good and spending until the person's own words for it are there.
-- To change what happens for a kind of message, edit [routes.md](references/routes.md); the script reads it from there.
-
-With each request, ask what they are really after, and whether a skill does exactly that. If you would do the job just as well without one, bring in none.
+- In a claude.ai project, `hooks/line.py` keeps every open request in one numbered order that all its chats share. A request goes in before work on it starts, and a thread begins its next one when the last is done or waits for the person.
 
 **In auto,** open the skill when its moment comes, and say so in one line. Don't ask first.
 
