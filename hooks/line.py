@@ -4,11 +4,12 @@
     python -I line.py show                                      the whole line
     python -I line.py add "what they want"                      at the end, before any work on it starts; prints its number
     python -I line.py now N --thread "this thread's title"      this thread starts on it
-    python -I line.py set N next|needs|unproven|done|parked ["what is missing, or what shows it"]
+    python -I line.py set N next|needs|unproven|done|parked|past ["what is missing, where it can be used, or what replaced it"]
     python -I line.py move N TO --said "their words"            only the person changes the order
 
 One thread builds one thing: `now` is refused while that thread's last one is still open, and when it would jump over an older
-request that is free, unless --said holds the person's words for it. `done` means the person can use it. A page that shows the
+request that is free, unless --said holds the person's words for it. `done` means the person can use it, so it needs a note on where; `past`
+needs the request that replaced it. Rows stay, so a number keeps its meaning. A page that shows the
 line to the person is a copy of this file.
 
 The file is essentials/line.md in the project's files. Without it nothing here costs anything; `add` begins it.
@@ -21,7 +22,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 
-STATES = {"now": "Now", "next": "Next", "needs": "Needs you", "unproven": "Not proven", "done": "Done", "parked": "Parked"}
+STATES = {"now": "Now", "next": "Next", "needs": "Needs you", "unproven": "Not proven", "done": "Done", "parked": "Parked", "past": "Moved past"}
+SHOWN = {"done": "where the person can use it. Built but not seen working for real is `unproven`", "past": "which newer request replaced it"}
 LINE = re.compile(r"^\d+\. \[(" + "|".join(STATES.values()) + r")\] (.+?)(?: \| thread: (.+?))?(?: \| note: (.+))?$")
 TOP = "# The line\n\nEverything open, in the order it gets done. Changed with hooks/line.py of Essentials, so the numbers and states stay right.\n\n"
 
@@ -93,7 +95,9 @@ def change(verb, plain, thread="", said=""):
                 return problem, ""
         elif verb == "set":
             if plain[1] not in STATES or plain[1] == "now":
-                return "the state is next, needs, unproven, done or parked; `now` is a command of its own", ""
+                return "the state is next, needs, unproven, done, parked or past; `now` is a command of its own", ""
+            if plain[1] in SHOWN and len(plain) < 3:
+                return f"say in a note {SHOWN[plain[1]]}", ""
             items[n - 1].update(state=STATES[plain[1]], note=tidy(" ".join(plain[2:])))
         elif verb == "move":
             if not said or not plain[1].isdigit() or not 1 <= int(plain[1]) <= len(items):

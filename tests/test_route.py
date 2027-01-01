@@ -284,6 +284,9 @@ class Routing(unittest.TestCase):
         self.assertEqual(line("now", "2", "--thread", "Design")[0], 0)
         self.assertIn("[Needs you] Request log | thread: Build | note: the picture", line("set", "1", "needs", "the picture")[1])
         self.assertEqual(line("now", "3", "--thread", "Build")[0], 0)
+        self.assertIn("where the person can use it", line("set", "2", "done")[1])
+        self.assertIn("newer request", line("set", "2", "past")[1])
+        self.assertIn("[Moved past] Left menu", line("set", "2", "past", "the new menu, 7")[1])
         self.assertNotEqual(line("move", "3", "1")[0], 0)                                # the order is the person's
         self.assertIn("1. [Now] Soft sounds / quiet", line("move", "3", "1", "--said", "sounds first please")[1])
         self.assertEqual(len(line("show")[1].splitlines()), 3)
