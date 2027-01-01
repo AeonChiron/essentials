@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What a person likes and rejects, one short page for each kind of work. Nothing here is read at the start of a chat:
-a ticket names the kind of work, and only that page opens.
+cobra's brief names the kind of work, and only that page opens.
 
     python -I taste.py show [KIND]                                   the pages there are, or one page
     python -I taste.py add KIND likes|avoid "one line" --said "their exact words"
@@ -33,7 +33,7 @@ def kinds():
 
 
 def for_work(kind):
-    """What a ticket prints for this kind of work: the page itself, because it is short."""
+    """What cobra's brief prints for this kind of work: the page itself, because it is short."""
     found = [*lines("always"), *lines(kind)]
     if found:
         return f"What they like and reject in {kind}:\n" + "\n".join(found)

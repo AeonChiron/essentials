@@ -7,9 +7,10 @@ A page or a reminder can be skipped; these moments can't:
   who hasn't opened the guide of the model that reads it, and work that starts in a big chat or on a handed-over repo without the choice being made.
 - just before the closing message (the app's wrap_up tool): says what that message still has to hold, for no extra step.
 - before a step that can't be undone: the person's own words for it are there (undo.py).
-- before a file changes: the message is sorted and has its ticket (route.py), and no failed check is left behind.
+- before a file changes: it is settled which skill the message needs (route.py).
 - after a tool ran (PostToolUse): counts how big the chat is, and says once when a new one costs less (size.py). When a skill
-  opened, gives the checklist of rules the person made for it (workers.py).
+  opened, notes it for this message and gives the checklist of rules the person made for it (workers.py). When an answer was
+  posted in a claude.ai project, reads which skills it names.
 - before Claude may finish (Stop): looks whether it is there, sends Claude back at most twice, then tells the person.
 - after a summary (SessionStart, compact): puts the host, coordinator and token-optimization back.
 
@@ -120,12 +121,6 @@ def scan(path):
 def owed(c, turn, sid, last=""):
     """Every rule that should have been kept by now and wasn't: (short name, what to do)."""
     out = []
-    promised = note_file(sid).get("promised") or []
-    if promised and (turn["sent"] or max(turn["now"], up.prompts_in(last)) or not skill_enabled(sid, "prompt-engineer")):
-        note_file(sid, promised=[])
-    elif promised:
-        out.append(("rebuilt prompt", "a ticket promised a rebuilt prompt and none arrived whole: " + "; ".join(f'"{m}..."' for m in promised) +
-                    ". Open the closing message with it in a code block, by the prompt-engineer skill, then the answer."))
     if c["project"] and skill_enabled(sid, "memory-engine"):
         up.flush(sid, c["project"])
         ids = up.unsorted(c["project"], sid)
@@ -226,7 +221,7 @@ def pages(sid, again=False):
     """The pages of coordinator and token-optimization, each once, and only while its skill is on. again: a summary removed them."""
     names = [s for s in config.OPENED_BY_SCRIPT if skill_enabled(sid, s) and (up.first_time(f"{sid}-{s}") or again)]
     lists = [t for s in names if (t := workers.opened(sid, s))]
-    texts = [page(f"{s}/SKILL.md").replace("](references/", f"]({(SKILLS / s / 'references').as_posix()}/").replace("The request: $ARGUMENTS\n\n", "")
+    texts = [page(f"{s}/SKILL.md").replace("](references/", f"]({(SKILLS / s / 'references').as_posix()}/").replace("](../", f"]({SKILLS.as_posix()}/").replace("The request: $ARGUMENTS\n\n", "")
              .replace("${CLAUDE_SKILL_DIR}", (SKILLS / s).as_posix()) for s in names]
     return "\n\n".join([f"Already open, so don't load again: {' and '.join(names)}.", *texts, *lists]) if names else ""
 
@@ -277,8 +272,8 @@ def start_pack(sid, again=False):
         out.append("They left coordinator out, so don't offer other skills in this chat.")
     if state["host"] and (up.first_time(f"{sid}-host-{state['host']}") or again):
         out += [config.host_page(state["host"])[0]] + ["The first words were already said in this chat."] * again
-    if route.on(sid):
-        out.append(route.how(sid))
+    if route.on(sid) and not again and not note_file(sid).get("skills"):
+        out.append(route.question(sid))
     return [*out, *filter(None, [pages(sid, again)])]
 
 
@@ -328,14 +323,13 @@ def before_tool(e, sid):
             return deny(reason)
         if skill == "essentials":
             return say("PreToolUse", additionalContext=open_essentials(sid))
-        route.opened(sid, skill)
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
     reason, told = not skill and route.before_no_return(sid, name, given) or route.before_verdict(sid, name, given, False), ""
-    if not reason:
+    if not reason and route.changes(name, given):
+        if route.undecided(sid) and Path(str(e.get("transcript_path"))).is_file():
+            route.heard(sid, scan(e["transcript_path"])[1]["said"])
         reason, told = route.before_change(sid, name, given)
-    if not reason and not told:
-        reason, told = route.before_answer(sid, name, given)
     if reason:
         return deny(reason)
     if told:
@@ -345,6 +339,7 @@ def before_tool(e, sid):
         return
     if name.endswith("wrap_up") and Path(str(e.get("transcript_path"))).is_file():
         c, turn = scan(e.get("transcript_path"))
+        route.heard(sid, turn["said"])
         todo = [*route.owed(sid), *owed(c, turn, sid)]
         out = ["Before you finish, a check will look for this:\n- " + "\n- ".join(t for _, t in todo)] if todo else []
         told = up.news(sid, c["project"], turn["inputs"]) if c["project"] and skill_enabled(sid, "memory-engine") else ""
@@ -445,22 +440,56 @@ def who_has(path, sid):
     return None
 
 
+POSTS = re.compile(r"hearthbot__(?:post|edit)_message$")
+SHOWS = re.compile(r"__(?:publish_files|publish_version|create_from_type|deploy_website)$")
+TO_JUDGE = re.compile(r"\.(?:png|jpe?g|gif|webp|svg|mp4|mov|webm|mp3|wav|pdf|html?|pptx|docx|md)$", re.I)      # what a person looks at, hears or reads
+
+
+def answered(name, given, sid):
+    """An answer or a page went to the person: which skills it names, and whether it shows something that cobra judges."""
+    if POSTS.search(name):
+        route.heard(sid, str(given.get("text", "")))
+    given_out = [a for a in given.get("attached_outputs") or [] if isinstance(a, dict)]
+    files = [str(a["ref"]) for a in given_out if a.get("kind") == "file" and TO_JUDGE.search(str(a.get("ref", "")))]
+    pages = [str(a.get("title") or a.get("ref", "")) for a in given_out if a.get("kind") == "frame"]
+    pages += [str(given.get("title") or "a page")] if SHOWS.search(name) else []
+    if files or pages:
+        route.shown(sid, files, pages)
+
+
+def page_read(given):
+    """The skill whose page this call read, for when the Skill tool can't open it."""
+    found = re.search(r"/skills/([\w-]+)/SKILL\.md", str(given.get("file_path") or given.get("command") or "").replace("\\", "/"))
+    return found[1] if found and found[1] in config.SKILLS and found[1] not in workers.APART else ""
+
+
 def after_tool(e, sid):
     """Counts the chat, and speaks at two moments: the size where a new chat costs less, and a skill that just opened."""
     size.add(sid, e.get("tool_input"), e.get("tool_response"))
     if config.session_state(sid)["skill_mode"] not in config.ACTIVE:
         return
-    out = []
+    out, name, given = [], str(e.get("tool_name")), e.get("tool_input") if isinstance(e.get("tool_input"), dict) else {}
+    if config.in_project() and not note_file(sid).get("message"):       # a new thread gets its first message before the pack has arrived
+        out.append(route.new_message(sid, "", project=True, passed_on=True))
+    answered(name, given, sid)
+    if name in ("Bash", "PowerShell") and "proof.py" in str(given.get("command", "")) and re.search(r"\b[\w-]+: passes\b", json.dumps(e.get("tool_response"), ensure_ascii=False, default=str)):
+        note_file(sid, proved=(note_file(sid).get("proved") or 0) + 1)      # director's limit counts from the last real progress
     if not Path(str(e.get("transcript_path"))).is_file():
         read = guides_in(json.dumps(e.get("tool_response"), ensure_ascii=False))
         if read:
             note_file(sid, guides=sorted({*(note_file(sid).get("guides") or []), *read}))
-    if e.get("tool_name") == "Skill" and isinstance(e.get("tool_input"), dict):
-        name = str(e["tool_input"].get("skill", "")).split(":")[-1]
+    if name in ("Read", "Bash", "PowerShell") and page_read(given):
+        route.loaded(sid, page_read(given))
+    if name == "Skill":
+        name = str(given.get("skill", "")).split(":")[-1]
+        route.loaded(sid, name)
         if name not in workers.APART:
             out.append(workers.opened(sid, name))
         if name == "memory-engine":
             out.append(memory_opens(e))
+        if name in ("consultant", "breakdown") and skill_enabled(sid, "director") and not note_file(sid).get("offered"):
+            note_file(sid, offered=True)
+            out.append("Is this a job with many steps that can go on without their eyes? Then offer director in one line of your answer: what it would finish, and what it would still ask. Their yes starts it.")
     out.append(size.alert(sid, e.get("transcript_path")))
     if any(out):
         say("PostToolUse", additionalContext="\n\n".join(filter(None, out)))
@@ -471,31 +500,30 @@ def stop(e, sid):
         return
     said = str(e.get("last_assistant_message") or "")
     size.add(sid, said)
-    todo, key = route.owed(sid), f"m{note_file(sid).get('message') or 0}"
+    route.heard(sid, said)
+    todo, key = [], f"m{note_file(sid).get('message') or 0}"
     try:
         c, turn = scan(e.get("transcript_path"))
-    except (OSError, TypeError):            # a cloud project keeps no record on disk; the tickets are still there
+    except (OSError, TypeError):            # a cloud project keeps no record on disk; what the other hooks noted is still there
         config.log_error("rules.py: no record")
-        if note_file(sid).get("project"):
-            todo += route.unseen(sid)
     else:
         key = turn["key"]
+        route.heard(sid, turn["said"] + said)
         if c["project"] and skill_enabled(sid, "memory-engine"):
             up.news(sid, c["project"], turn["inputs"], quiet=True)
         todo += owed(c, turn, sid, said)
-        said = turn["said"] + said
-    if note_file(sid).get("message") and not note_file(sid).get("greeted") and not note_file(sid).get("project"):
-        if config.plain(config.settings_line(sid)) in config.plain(said):
-            config.greeted(sid)
-        else:
-            todo.append(("settings line", f'your first answer has to open with this line, word for word: "{config.settings_line(sid)}"'))
+    todo += route.owed(sid)
+    now = note_file(sid)
+    if now.get("message") and not now.get("greeted"):
+        how = "Edit that answer; don't post it again. It" if now.get("project") else "Your first answer"
+        todo.append(("settings line", f'{how} has to open with this line, word for word: "{config.settings_line(sid)}"'))
     if not todo:
-        lost = route.given_up(sid) if route.on(sid) else ""
-        if lost:
-            print(json.dumps({"systemMessage": f"Claude gave up a check that had failed: {lost}."}))
+        note_file(sid, finished=True)
         return
+    close = "correct the answer you posted with an edit, and post only what is new" if now.get("project") else "close with your whole answer again"
     if any(up.first_time(f"{sid}-stop-{key}-{i}") for i in range(TRIES)):
-        return print(json.dumps({"decision": "block", "reason": "Not finished yet. Do this, then close with your whole answer again:\n- " + "\n- ".join(t for _, t in todo)}))
+        return print(json.dumps({"decision": "block", "reason": f"Not finished yet. Do this, then {close}:\n- " + "\n- ".join(t for _, t in todo)}))
+    note_file(sid, finished=True)
     if up.first_time(f"{sid}-stop-{key}-told"):
         print(json.dumps({"systemMessage": "Claude was sent back twice and still skipped: " + ", ".join(n for n, _ in todo) + "."}))
 
