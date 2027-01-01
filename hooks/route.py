@@ -50,7 +50,7 @@ ENOUGH = re.compile(r"\b(?:tweak|small|cobra)", re.I)       # why something was 
 
 # The moment of each skill, in the few words that come with every message. Its own page says the rest.
 CUES = (
-    (("x1",), "something has to be found or picked, such as a way, a tool or a repo"),
+    (("x1",), "they want the best way, or a way, tool or repo has to be picked"),
     (("bug-free",), "something broken"),
     (("coordinator2",), "they are unhappy with what was done, or say it again"),
     (("cobra",), "a first or final version they will look at, hear or read"),
