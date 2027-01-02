@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.11.1] - 2027-01-01
+- In a claude.ai project, Claude hears about a skill it named and didn't open right after the answer is posted. Before, the check came at the end of the turn, where the chat could fall asleep until the next message.
+- Scratch files in the temporary folder no longer wait for the skill question or a number in the line.
+
 ## [1.11.0] - 2027-01-01
 - Each message now gets one question, "Which skill does this need?", in place of the tickets with their kinds, checks and states. The answer starts with `Skills: x1, cobra` or `Skills: none, because ...`, so you see what was decided.
 - A script looks whether the named skills were really opened for that message. Opened an hour ago doesn't count, and "none" needs its reason. This works in claude.ai projects too, in the project chat and in threads, also for the first message of a new thread.

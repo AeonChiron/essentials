@@ -24,6 +24,7 @@ import html
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -280,7 +281,8 @@ def yes(sid, words):
 def changes(name, given):
     """Does this call change something? The path of the file, "shell" for a command that writes, or empty."""
     if name in ("Edit", "Write", "NotebookEdit"):
-        return str(given.get("file_path") or given.get("notebook_path") or "")
+        path = str(given.get("file_path") or given.get("notebook_path") or "")
+        return "" if path.replace("\\", "/").startswith(("/tmp/", "/var/tmp/", tempfile.gettempdir().replace("\\", "/") + "/")) else path      # scratch
     if name in ("Bash", "PowerShell"):
         import rules
         text = str(given.get("command", ""))
@@ -308,13 +310,20 @@ def before_change(sid, name, given):
 
 
 @one_at_a_time
+def posted(sid):
+    """Said right after an answer went out in a claude.ai project: the check at the end of the turn can find the chat asleep already."""
+    left = missing(sid) if on(sid) else []
+    return (f"Your answer names {' and '.join(left)}, which {'has' if len(left) == 1 else 'have'} no opening or verdict for this message. Put that right before you end the turn: "
+            "open it and correct the answer, or edit it out of the line.") if left else ""
+
+
 def owed(sid):
     """What keeps Claude from finishing: (short name, what to do)."""
     if not on(sid):
         return []
     now, out = note_file(sid), []
     if now.get("message"):
-        say = "edit the answer you posted so that it starts with it" if now.get("project") else "start the closing message with it"
+        say = "edit the answer you posted so that it starts with the right line" if now.get("project") else "start the closing message with the right line"
         if not now.get("skills"):
             out.append(("which skills", "the answer doesn't say which skills this message needed. Decide it now by what they are after; open a skill that fits and redo what it changes. "
                                         f"Then {say}: `Skills: NAME, NAME` or `Skills: none, because ...`. Only when you answered without words: {command(sid, 'skills')} NAME, or none \"why\"."))

@@ -472,6 +472,8 @@ def after_tool(e, sid):
     if config.in_project() and not note_file(sid).get("message"):       # a new thread gets its first message before the pack has arrived
         out.append(route.new_message(sid, "", project=True, passed_on=True))
     answered(name, given, sid)
+    if POSTS.search(name):
+        out.append(route.posted(sid))
     if name in ("Bash", "PowerShell") and "proof.py" in str(given.get("command", "")) and re.search(r"\b[\w-]+: passes\b", json.dumps(e.get("tool_response"), ensure_ascii=False, default=str)):
         note_file(sid, proved=(note_file(sid).get("proved") or 0) + 1)      # director's limit counts from the last real progress
     if not Path(str(e.get("transcript_path"))).is_file():
