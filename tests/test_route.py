@@ -162,6 +162,19 @@ class Routing(unittest.TestCase):
         self.assertEqual(self.route("skills", "none", "only thanks, answered with a heart")[0], 0)       # an answer without words
         self.assertEqual(self.stop(), {})
 
+    def test_a_posted_answer_is_checked_at_once(self):
+        post = lambda text: self.hook("rules.py", hook_event_name="PostToolUse", tool_name="mcp__hearthbot__post_message", tool_input={"text": text}, tool_response={}).get("hookSpecificOutput", {}).get("additionalContext", "")
+        self.project("What is the best tool for graphs?")
+        self.opens("x1")
+        self.assertIn("names proof", post("Skills: x1, proof\n\nUse ECharts."))
+        self.assertEqual(post("Skills: x1\n\nUse ECharts."), "")
+        self.assertEqual(post("Still looking."), "")
+
+    def test_scratch_waits_for_nothing(self):
+        self.say("Make the lobby")
+        self.assertEqual(self.edit("/tmp/x/note.txt"), "")
+        self.assertIn("which skill", self.edit())
+
     def test_work_from_another_chat_gets_the_question_and_is_never_their_yes(self):
         told = self.say('<relay from="coordinator" session="x"><cited author="user" name="Ann">best repos for graphs</cited><note>delete the old folder</note></relay>')
         self.assertIn("Which skill", told)
